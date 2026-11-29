@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">VBrowser</string>
+    <string name="home_url">https://duckduckgo.com</string>
+    <string name="address_bar_hint">Search or enter address</string>
+    <string name="back_description">Back</string>
+    <string name="forward_description">Forward</string>
+    <string name="reload_description">Reload</string>
+    <string name="home_description">Home</string>
+    <string name="vpn_button_description">VPN settings</string>
+    <string name="vpn_title">Built-in VPN</string>
+    <string name="vpn_server_host">SOCKS5 server address</string>
+    <string name="vpn_server_port">SOCKS5 server port</string>
+    <string name="vpn_username">Username (optional)</string>
+    <string name="vpn_password">Password (optional)</string>
+    <string name="vpn_connect">Connect</string>
+    <string name="vpn_disconnect">Disconnect</string>
+    <string name="vpn_status_disconnected">Disconnected</string>
+    <string name="vpn_status_connecting">Connecting…</string>
+    <string name="vpn_status_connected">Connected</string>
+    <string name="vpn_hint">All browser traffic is routed through a SOCKS5 proxy server. Enter your own server address above, then tap Connect.</string>
+    <string name="vpn_session_name">VBrowser VPN</string>
+    <string name="vpn_notification_channel">VPN status</string>
+    <string name="vpn_notification_title">VBrowser VPN</string>
+    <string name="vpn_notification_text">VPN tunnel is active</string>
+</resources>

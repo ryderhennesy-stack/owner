@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">VBrowser</string>
+    <string name="address_bar_hint">Поиск или адрес сайта</string>
+    <string name="back_description">Назад</string>
+    <string name="forward_description">Вперёд</string>
+    <string name="reload_description">Обновить</string>
+    <string name="home_description">Домашняя страница</string>
+    <string name="vpn_button_description">Настройки VPN</string>
+    <string name="vpn_title">Встроенный VPN</string>
+    <string name="vpn_server_host">Адрес SOCKS5-сервера</string>
+    <string name="vpn_server_port">Порт SOCKS5-сервера</string>
+    <string name="vpn_username">Имя пользователя (необязательно)</string>
+    <string name="vpn_password">Пароль (необязательно)</string>
+    <string name="vpn_connect">Подключить</string>
+    <string name="vpn_disconnect">Отключить</string>
+    <string name="vpn_status_disconnected">Отключено</string>
+    <string name="vpn_status_connecting">Подключение…</string>
+    <string name="vpn_status_connected">Подключено</string>
+    <string name="vpn_hint">Трафик направляется через SOCKS5-прокси. Укажите адрес вашего сервера и нажмите «Подключить».</string>
+    <string name="vpn_session_name">VBrowser VPN</string>
+    <string name="vpn_notification_channel">Состояние VPN</string>
+    <string name="vpn_notification_title">VBrowser VPN</string>
+    <string name="vpn_notification_text">VPN-туннель активен</string>
+</resources>
