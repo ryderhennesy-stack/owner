@@ -126,14 +126,18 @@ class VpnTunnelService : VpnService() {
         if (profile == null) {
             return null
         }
+        var coreMessage: String? = null
         val started = XrayCoreManager.start(
             applicationContext,
             ShareLinkParser.buildConfig(profile, XRAY_SOCKS_PORT)
         ) { _, message ->
+            coreMessage = message
             updateState(STATE_CONNECTING, message)
         }
         if (!started) {
-            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_core_start))
+            val reason = coreMessage ?: XrayCoreManager.lastStatusMessage
+            val text = getString(R.string.vpn_error_core_start)
+            updateState(STATE_DISCONNECTED, if (reason.isNullOrBlank()) text else text + "\n" + reason)
             return null
         }
         return config.copy(

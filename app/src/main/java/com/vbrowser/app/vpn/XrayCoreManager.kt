@@ -15,8 +15,13 @@ object XrayCoreManager {
     private val running = AtomicBoolean(false)
     private var controller: CoreController? = null
 
+    @Volatile
+    var lastStatusMessage: String? = null
+        private set
+
     @Synchronized
     fun start(context: Context, configJson: String, onStatus: (Int, String) -> Unit): Boolean {
+        lastStatusMessage = null
         return try {
             if (initialized.compareAndSet(false, true)) {
                 Seq.setContext(context.applicationContext)
@@ -31,6 +36,9 @@ object XrayCoreManager {
                 override fun onEmitStatus(level: Long, message: String?): Long {
                     val text = message ?: return 0
                     Log.i(TAG, text)
+                    if (level.toInt() > 0 || !text.startsWith("Started")) {
+                        lastStatusMessage = text
+                    }
                     onStatus(level.toInt(), text)
                     return 0
                 }
@@ -40,9 +48,12 @@ object XrayCoreManager {
             running.set(true)
             newController.startLoop(configJson, 0)
             true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Xray core failed to start", e)
-            onStatus(1, e.message ?: e.javaClass.simpleName)
+            val reason = e.message?.takeIf { it.isNotBlank() }
+                ?: (e.javaClass.simpleName + if (e.cause?.message != null) ": " + e.cause?.message else "")
+            lastStatusMessage = reason
+            onStatus(1, reason)
             running.set(false)
             false
         }

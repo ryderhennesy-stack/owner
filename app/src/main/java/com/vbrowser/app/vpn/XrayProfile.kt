@@ -257,9 +257,10 @@ object ShareLinkParser {
     fun buildConfig(profile: XrayProfile, socksPort: Int): String {
         val builder = StringBuilder()
         builder.append("{\"log\":{\"loglevel\":\"warning\"},")
-        builder.append("\"inbounds\":[{\"listen\":\"127.0.0.1\",\"port\":")
+        builder.append("\"inbounds\":[{\"tag\":\"socks-in\",\"listen\":\"127.0.0.1\",\"port\":")
             .append(socksPort)
-            .append(",\"protocol\":\"socks\",\"settings\":{\"auth\":\"noauth\",\"udp\":true}}],")
+            .append(",\"protocol\":\"socks\",\"settings\":{\"auth\":\"noauth\",\"udp\":true,\"userLevel\":0},")
+            .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}],")
         builder.append("\"outbounds\":[").append(buildOutbound(profile))
             .append(",{\"protocol\":\"freedom\",\"tag\":\"direct\"}]}")
         return builder.toString()
@@ -367,7 +368,17 @@ object ShareLinkParser {
             "h2" -> {
                 builder.append(",\"httpSettings\":{\"host\":[")
                     .append(jstr(profile.wsHost.ifEmpty { profile.sni.ifEmpty { profile.address } }))
-                    .append("],\"path\":").append(jstr(profile.wsPath)).append("}")
+                    .append("],\"path\":").append(jstr(profile.wsPath.ifEmpty { "/" })).append("}")
+            }
+            "httpupgrade" -> {
+                builder.append(",\"httpupgradeSettings\":{\"host\":")
+                    .append(jstr(profile.wsHost.ifEmpty { profile.sni.ifEmpty { profile.address } }))
+                    .append(",\"path\":").append(jstr(profile.wsPath.ifEmpty { "/" })).append("}")
+            }
+            "xhttp" -> {
+                builder.append(",\"xhttpSettings\":{\"host\":")
+                    .append(jstr(profile.wsHost.ifEmpty { profile.sni.ifEmpty { profile.address } }))
+                    .append(",\"path\":").append(jstr(profile.wsPath.ifEmpty { "/" })).append("}")
             }
         }
         builder.append("}")
@@ -377,6 +388,8 @@ object ShareLinkParser {
     private fun normalizeNetwork(network: String): String = when (network.lowercase()) {
         "http", "h2" -> "h2"
         "websocket" -> "ws"
+        "httpupgrade", "splithttp" -> "httpupgrade"
+        "xhttp" -> "xhttp"
         else -> network.lowercase().ifEmpty { "tcp" }
     }
 
