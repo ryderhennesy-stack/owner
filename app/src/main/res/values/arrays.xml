@@ -11,4 +11,10 @@
         <item>Bing</item>
         <item>Yandex</item>
     </string-array>
+    <string-array name="link_menu_items">
+        <item>Open in new tab</item>
+        <item>Open in incognito</item>
+        <item>Copy link</item>
+        <item>Share link</item>
+    </string-array>
 </resources>

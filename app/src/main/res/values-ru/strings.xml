@@ -99,4 +99,7 @@
     <string name="network_mobile">Мобильные данные</string>
     <string name="network_none">Нет подключения</string>
     <string name="monitor_cpu_measuring">измерение…</string>
+    <string name="menu_share">Поделиться</string>
+    <string name="menu_copy_link">Копировать ссылку</string>
+    <string name="toast_link_copied">Ссылка скопирована</string>
 </resources>

@@ -156,6 +156,16 @@
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/suggestions_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_url_pill"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:id="@+id/web_container"
         android:layout_width="match_parent"

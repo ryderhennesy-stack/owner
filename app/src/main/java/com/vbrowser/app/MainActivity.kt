@@ -2,6 +2,8 @@ package com.vbrowser.app
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -61,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var findBar: View
     private lateinit var findInput: EditText
     private lateinit var findCount: TextView
+    private lateinit var suggestionsPanel: LinearLayout
 
     private val tabs = mutableListOf<BrowserTab>()
     private var currentTab = -1
@@ -84,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         findBar = findViewById(R.id.find_bar)
         findInput = findViewById(R.id.find_input)
         findCount = findViewById(R.id.find_count)
+        suggestionsPanel = findViewById(R.id.suggestions_panel)
 
         setupEdgeToEdge()
 
@@ -97,6 +101,13 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
+        addressBar.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                updateSuggestions()
+            }
+        })
         findInput.setOnEditorActionListener { _, actionId, event ->
             val confirmed = actionId == EditorInfo.IME_ACTION_SEARCH ||
                 event?.keyCode == KeyEvent.KEYCODE_ENTER
@@ -218,6 +229,7 @@ class MainActivity : AppCompatActivity() {
         switchToTab(tabs.size - 1)
     }
 
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView(tab: BrowserTab) {
         val webView = tab.webView
@@ -250,6 +262,18 @@ class MainActivity : AppCompatActivity() {
                 ""
             }
         }
+        webView.setOnLongClickListener {
+            val result = it.hitTestResult
+            val extra = result.extra
+            val isLink = result.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
+                result.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+            if (extra != null && isLink) {
+                showLinkMenu(extra)
+                true
+            } else {
+                false
+            }
+        }
     }
 
     private fun desktopUserAgentOrDefault(desktop: Boolean): String =
@@ -269,6 +293,7 @@ class MainActivity : AppCompatActivity() {
         container.removeAllViews()
         container.addView(tab.webView)
         currentTab = index
+        if (this::suggestionsPanel.isInitialized) suggestionsPanel.isVisible = false
         val url = tab.webView.url
         addressBar.setText(if (url == SettingsStore.HOME_BASE_URL) "" else (url ?: ""))
         bookmarkButton.setImageResource(
@@ -416,8 +441,99 @@ class MainActivity : AppCompatActivity() {
 
     private fun openAddress(input: String) {
         val url = normalizeAddress(input)
+        suggestionsPanel.isVisible = false
         addressBar.setText(url)
         activeWebView()?.loadUrl(url)
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(addressBar.windowToken, 0)
+    }
+
+    private fun updateSuggestions() {
+        val query = addressBar.text.toString().trim()
+        if (query.isEmpty()) {
+            suggestionsPanel.isVisible = false
+            return
+        }
+        val seen = HashSet<String>()
+        val matches = (BrowserStore.bookmarks(this) + BrowserStore.history(this))
+            .filter { it.url.contains(query, true) || it.title.contains(query, true) }
+            .filter { seen.add(it.url) }
+            .take(SUGGESTIONS_COUNT)
+        if (matches.isEmpty()) {
+            suggestionsPanel.isVisible = false
+            return
+        }
+        suggestionsPanel.removeAllViews()
+        matches.forEach { entry ->
+            suggestionsPanel.addView(buildSuggestionRow(entry))
+        }
+        suggestionsPanel.isVisible = true
+    }
+
+    private fun buildSuggestionRow(entry: StoredLink): LinearLayout {
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.VERTICAL
+        row.setPadding(dp(12), dp(8), dp(12), dp(8))
+        row.isClickable = true
+        row.background = rippleDrawable()
+        row.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        val title = TextView(this)
+        title.text = entry.title.ifBlank { entry.url }
+        title.textSize = 15f
+        title.setTypeface(title.typeface, android.graphics.Typeface.DEFAULT_BOLD)
+        title.maxLines = 1
+        val url = TextView(this)
+        url.text = entry.url
+        url.textSize = 13f
+        url.maxLines = 1
+        row.addView(title)
+        row.addView(url)
+        row.setOnClickListener {
+            openAddress(entry.url)
+        }
+        return row
+    }
+
+    private fun showLinkMenu(url: String) {
+        val items = resources.getStringArray(R.array.link_menu_items)
+        AlertDialog.Builder(this)
+            .setTitle(Uri.parse(url).host ?: url)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> openLinkInNewTab(url, incognito = false)
+                    1 -> openLinkInNewTab(url, incognito = true)
+                    2 -> copyToClipboard(url)
+                    3 -> shareLink(url)
+                }
+            }
+            .show()
+    }
+
+    private fun openLinkInNewTab(url: String, incognito: Boolean) {
+        newTab(incognito = incognito)
+        activeWebView()?.loadUrl(url)
+        if (incognito) {
+            Toast.makeText(this, R.string.incognito_started, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun copyToClipboard(text: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("url", text))
+        Toast.makeText(this, R.string.toast_link_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareLink(url: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.menu_share)))
     }
 
     private fun normalizeAddress(input: String): String {
@@ -489,6 +605,24 @@ class MainActivity : AppCompatActivity() {
             },
             SheetAction(R.string.menu_settings, R.drawable.ic_settings, false) {
                 startActivity(Intent(this, SettingsActivity::class.java))
+            },
+            SheetAction(R.string.menu_share, R.drawable.ic_share, false) {
+                val tab = currentTabOrNull()
+                val url = tab?.webView?.url
+                if (!url.isNullOrBlank()) {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, url)
+                        putExtra(Intent.EXTRA_SUBJECT, tab.title)
+                    }
+                    startActivity(Intent.createChooser(intent, getString(R.string.menu_share)))
+                }
+            },
+            SheetAction(R.string.menu_copy_link, R.drawable.ic_copy, false) {
+                val url = currentTabOrNull()?.webView?.url
+                if (!url.isNullOrBlank()) {
+                    copyToClipboard(url)
+                }
             }
         )
         actions.forEach { action ->
@@ -832,6 +966,7 @@ class MainActivity : AppCompatActivity() {
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64; rv:115.0) Gecko/20100101 Firefox/115.0"
         private const val HOME_TILES_COUNT = 12
+        private const val SUGGESTIONS_COUNT = 6
         private var nextTabId = 1L
     }
 }
