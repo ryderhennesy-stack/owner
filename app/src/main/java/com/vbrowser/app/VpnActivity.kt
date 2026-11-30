@@ -17,6 +17,10 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.vbrowser.app.vpn.VpnConfig
 import com.vbrowser.app.vpn.VpnConfigStore
 import com.vbrowser.app.vpn.VpnTunnelService
@@ -54,6 +58,15 @@ class VpnActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_vpn)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val root = findViewById<View>(R.id.vpn_root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars: Insets = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         modeGroup = findViewById(R.id.vpn_mode_group)
         xrayPanel = findViewById(R.id.vpn_xray_panel)

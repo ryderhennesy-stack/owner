@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsLabel"
+            android:text="@string/settings_theme" />
+
+        <Spinner
+            android:id="@+id/settings_theme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            style="@style/SettingsLabel"
+            android:text="@string/settings_engine" />
+
+        <Spinner
+            android:id="@+id/settings_engine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            style="@style/SettingsLabel"
+            android:text="@string/settings_zoom" />
+
+        <Spinner
+            android:id="@+id/settings_zoom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Switch
+            android:id="@+id/settings_javascript"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="16dp"
+            android:text="@string/settings_javascript"
+            android:textSize="16sp" />
+
+        <Switch
+            android:id="@+id/settings_desktop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:text="@string/settings_desktop"
+            android:textSize="16sp" />
+
+        <Switch
+            android:id="@+id/settings_tiles"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:text="@string/settings_tiles"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>
