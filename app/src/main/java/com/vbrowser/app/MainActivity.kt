@@ -615,19 +615,16 @@ class MainActivity : AppCompatActivity() {
         dialog: BottomSheetDialog,
         index: Int,
         tab: BrowserTab,
-        width: Int,
+        cardWidth: Int,
         dp: (Int) -> Int
     ): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(context, R.drawable.bg_tab_card)
             setPadding(dp(14), dp(12), dp(10), dp(14))
-            layoutParams = GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED),
-                GridLayout.spec(GridLayout.UNDEFINED),
-                width,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
+            layoutParams = GridLayout.LayoutParams().apply {
+                width = cardWidth
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
                 setMargins(dp(4), dp(4), dp(4), dp(4))
             }
             isClickable = true
