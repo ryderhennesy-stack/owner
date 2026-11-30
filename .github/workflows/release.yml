@@ -53,7 +53,7 @@ jobs:
           cp "app/$KEYSTORE_PATH" "$KEYSTORE_PATH"
 
       - name: Build release APKs
-        run: ./gradlew :app:assembleRelease :deviceinfo:assembleRelease --no-daemon
+        run: ./gradlew :app:assembleRelease :deviceinfo:assembleRelease :vpnclient:assembleRelease --no-daemon
 
       - name: Prepare APK name
         run: |
