@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "VBrowser"
 include(":app")
+include(":deviceinfo")
