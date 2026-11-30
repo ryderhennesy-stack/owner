@@ -365,11 +365,6 @@ object ShareLinkParser {
                     .append(jstr(profile.serviceName.ifEmpty { profile.wsHost }))
                     .append(",\"multiMode\":false}")
             }
-            "h2" -> {
-                builder.append(",\"httpSettings\":{\"host\":[")
-                    .append(jstr(profile.wsHost.ifEmpty { profile.sni.ifEmpty { profile.address } }))
-                    .append("],\"path\":").append(jstr(profile.wsPath.ifEmpty { "/" })).append("}")
-            }
             "httpupgrade" -> {
                 builder.append(",\"httpupgradeSettings\":{\"host\":")
                     .append(jstr(profile.wsHost.ifEmpty { profile.sni.ifEmpty { profile.address } }))
@@ -386,7 +381,7 @@ object ShareLinkParser {
     }
 
     private fun normalizeNetwork(network: String): String = when (network.lowercase()) {
-        "http", "h2" -> "h2"
+        "http", "h2" -> "xhttp"
         "websocket" -> "ws"
         "httpupgrade", "splithttp" -> "httpupgrade"
         "xhttp" -> "xhttp"

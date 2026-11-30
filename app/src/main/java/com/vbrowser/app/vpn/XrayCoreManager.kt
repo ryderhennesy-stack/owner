@@ -6,7 +6,6 @@ import go.Seq
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.Libv2ray
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 object XrayCoreManager {
@@ -25,7 +24,7 @@ object XrayCoreManager {
         return try {
             if (initialized.compareAndSet(false, true)) {
                 Seq.setContext(context.applicationContext)
-                Libv2ray.initCoreEnv(context.filesDir.absolutePath, UUID.randomUUID().toString())
+                Libv2ray.initCoreEnv(context.filesDir.absolutePath, "")
             }
             stop()
             val handler = object : CoreCallbackHandler {

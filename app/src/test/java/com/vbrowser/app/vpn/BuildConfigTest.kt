@@ -49,6 +49,17 @@ class BuildConfigTest {
     }
 
     @Test
+    fun mapsRemovedH2TransportToXhttp() {
+        val profile = ShareLinkParser.parseLink(
+            "vless://uuid-1@fi.example.com:443?security=tls&type=h2&path=%2Fh2&host=cdn.example.com#FI"
+        ) ?: throw AssertionError("link must parse")
+        val json = JSONObject(ShareLinkParser.buildConfig(profile, 10808))
+        val stream = json.getJSONArray("outbounds").getJSONObject(0).getJSONObject("streamSettings")
+        assertEquals("xhttp", stream.getString("network"))
+        assertEquals("/h2", stream.getJSONObject("xhttpSettings").getString("path"))
+    }
+
+    @Test
     fun buildsValidJsonForPlainVmess() {
         val vmessJson = """{"v":"2","ps":"VM","add":"d.example.com","port":"8880","id":"uuid-2","aid":"0","net":"tcp","type":"none","tls":""}"""
         val encoded = java.util.Base64.getEncoder().encodeToString(vmessJson.toByteArray(Charsets.UTF_8))
