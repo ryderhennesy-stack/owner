@@ -9,8 +9,10 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +23,10 @@ import com.vbrowser.app.vpn.VpnTunnelService
 
 class VpnActivity : AppCompatActivity() {
 
+    private lateinit var modeGroup: RadioGroup
+    private lateinit var xrayPanel: View
+    private lateinit var xrayLinkField: EditText
+    private lateinit var socksPanel: View
     private lateinit var hostField: EditText
     private lateinit var portField: EditText
     private lateinit var usernameField: EditText
@@ -40,7 +46,8 @@ class VpnActivity : AppCompatActivity() {
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val state = intent?.getStringExtra(VpnTunnelService.EXTRA_STATE) ?: return
-            renderState(state)
+            val message = intent.getStringExtra(VpnTunnelService.EXTRA_MESSAGE)
+            renderState(state, message)
         }
     }
 
@@ -48,6 +55,10 @@ class VpnActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_vpn)
 
+        modeGroup = findViewById(R.id.vpn_mode_group)
+        xrayPanel = findViewById(R.id.vpn_xray_panel)
+        xrayLinkField = findViewById(R.id.vpn_xray_link)
+        socksPanel = findViewById(R.id.vpn_socks_panel)
         hostField = findViewById(R.id.vpn_host)
         portField = findViewById(R.id.vpn_port)
         usernameField = findViewById(R.id.vpn_username)
@@ -55,10 +66,19 @@ class VpnActivity : AppCompatActivity() {
         statusView = findViewById(R.id.vpn_status)
 
         val config = VpnConfigStore.load(this)
+        if (config.mode == VpnConfig.MODE_XRAY) {
+            modeGroup.check(R.id.vpn_mode_xray)
+        } else {
+            modeGroup.check(R.id.vpn_mode_socks5)
+        }
+        xrayLinkField.setText(config.xrayLink)
         hostField.setText(config.serverHost)
         portField.setText(config.serverPort.toString())
         usernameField.setText(config.username)
         passwordField.setText(config.password)
+
+        modeGroup.setOnCheckedChangeListener { _, _ -> updatePanels() }
+        updatePanels()
 
         findViewById<Button>(R.id.button_connect).setOnClickListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -77,7 +97,7 @@ class VpnActivity : AppCompatActivity() {
             startService(stopIntent)
         }
 
-        renderState(VpnTunnelService.STATE_DISCONNECTED)
+        renderState(VpnTunnelService.STATE_DISCONNECTED, null)
     }
 
     override fun onStart() {
@@ -95,14 +115,29 @@ class VpnActivity : AppCompatActivity() {
         unregisterReceiver(stateReceiver)
     }
 
+    private fun updatePanels() {
+        val xrayMode = modeGroup.checkedRadioButtonId == R.id.vpn_mode_xray
+        xrayPanel.visibility = if (xrayMode) View.VISIBLE else View.GONE
+        socksPanel.visibility = if (xrayMode) View.GONE else View.VISIBLE
+    }
+
+    private fun selectedMode(): String =
+        if (modeGroup.checkedRadioButtonId == R.id.vpn_mode_xray) {
+            VpnConfig.MODE_XRAY
+        } else {
+            VpnConfig.MODE_SOCKS5
+        }
+
     private fun saveConfig() {
         VpnConfigStore.save(
             this,
             VpnConfig(
+                mode = selectedMode(),
                 serverHost = hostField.text.toString().trim(),
                 serverPort = portField.text.toString().trim().toIntOrNull()?.coerceIn(1, 65535) ?: 1080,
                 username = usernameField.text.toString().trim(),
-                password = passwordField.text.toString()
+                password = passwordField.text.toString(),
+                xrayLink = xrayLinkField.text.toString().trim()
             )
         )
     }
@@ -119,12 +154,15 @@ class VpnActivity : AppCompatActivity() {
         )
     }
 
-    private fun renderState(state: String) {
-        val text = when (state) {
+    private fun renderState(state: String, message: String?) {
+        val textRes = when (state) {
             VpnTunnelService.STATE_CONNECTING -> R.string.vpn_status_connecting
             VpnTunnelService.STATE_CONNECTED -> R.string.vpn_status_connected
             else -> R.string.vpn_status_disconnected
         }
-        statusView.setText(text)
+        statusView.setText(textRes)
+        if (!message.isNullOrBlank()) {
+            statusView.text = getString(textRes) + "\n" + message
+        }
     }
 }

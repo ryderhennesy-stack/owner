@@ -45,10 +45,11 @@ class VpnTunnelService : VpnService() {
     }
 
     private fun startTunnel(config: VpnConfig) {
+        if (running.get()) stopTunnel()
         if (!running.compareAndSet(false, true)) return
         startAsForeground()
         updateState(STATE_CONNECTING)
-        if (config.serverHost.isBlank()) {
+        if (config.mode == VpnConfig.MODE_SOCKS5 && config.serverHost.isBlank()) {
             Log.e(TAG, "VPN server is not configured")
             stopTunnel()
             return
@@ -84,6 +85,11 @@ class VpnTunnelService : VpnService() {
     }
 
     private fun runTunnel(vpnInterface: ParcelFileDescriptor, config: VpnConfig) {
+        val effectiveConfig = resolveEffectiveConfig(config)
+        if (effectiveConfig == null) {
+            stopTunnel()
+            return
+        }
         val output = FileOutputStream(vpnInterface.fileDescriptor)
         val input = FileInputStream(vpnInterface.fileDescriptor)
         val tunWriter = TunWriter { packet ->
@@ -92,8 +98,8 @@ class VpnTunnelService : VpnService() {
                 output.flush()
             }
         }
-        val tcp = TcpStack(this, config, tunWriter)
-        val udp = UdpRelay(this, config, tunWriter)
+        val tcp = TcpStack(this, effectiveConfig, tunWriter)
+        val udp = UdpRelay(this, effectiveConfig, tunWriter)
         tcpStack = tcp
         udpRelay = udp
         updateState(STATE_CONNECTED)
@@ -114,6 +120,41 @@ class VpnTunnelService : VpnService() {
         }
     }
 
+    private fun resolveEffectiveConfig(config: VpnConfig): VpnConfig? {
+        if (config.mode != VpnConfig.MODE_XRAY) return config
+        val link = config.xrayLink.trim()
+        if (link.isEmpty()) {
+            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_empty_link))
+            return null
+        }
+        val profiles = if (link.contains("://")) {
+            ShareLinkParser.parse(link)
+        } else {
+            SubscriptionFetcher.fetch(link)
+        }
+        val profile = profiles.firstOrNull()
+        if (profile == null) {
+            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_invalid_link))
+            return null
+        }
+        val started = XrayCoreManager.start(
+            applicationContext,
+            ShareLinkParser.buildConfig(profile, XRAY_SOCKS_PORT)
+        ) { _, message ->
+            updateState(STATE_CONNECTING, message)
+        }
+        if (!started) {
+            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_core_start))
+            return null
+        }
+        return config.copy(
+            serverHost = LOCAL_SOCKS_HOST,
+            serverPort = XRAY_SOCKS_PORT,
+            username = "",
+            password = ""
+        )
+    }
+
     private fun dispatchPacket(buffer: ByteArray, length: Int, tcp: TcpStack, udp: UdpRelay) {
         if ((buffer[0].toInt() ushr 4) and 0x0F != 4) return
         val packet = Ip4Packet(buffer, length)
@@ -127,6 +168,7 @@ class VpnTunnelService : VpnService() {
         val wasRunning = running.getAndSet(false)
         tcpStack?.shutdown()
         udpRelay?.shutdown()
+        XrayCoreManager.stop()
         val vpnInterface = tunnelInterface
         tunnelInterface = null
         try {
@@ -177,10 +219,11 @@ class VpnTunnelService : VpnService() {
             .build()
     }
 
-    private fun updateState(state: String) {
+    private fun updateState(state: String, message: String? = null) {
         val intent = Intent(ACTION_STATE_CHANGED)
             .setPackage(packageName)
             .putExtra(EXTRA_STATE, state)
+            .putExtra(EXTRA_MESSAGE, message)
         sendBroadcast(intent)
     }
 
@@ -194,6 +237,10 @@ class VpnTunnelService : VpnService() {
         const val ACTION_STOP = "com.vbrowser.app.vpn.action.STOP"
         const val ACTION_STATE_CHANGED = "com.vbrowser.app.vpn.action.STATE_CHANGED"
         const val EXTRA_STATE = "state"
+        const val EXTRA_MESSAGE = "message"
+
+        private const val LOCAL_SOCKS_HOST = "127.0.0.1"
+        private const val XRAY_SOCKS_PORT = 10808
         const val STATE_CONNECTING = "connecting"
         const val STATE_CONNECTED = "connected"
         const val STATE_DISCONNECTED = "disconnected"

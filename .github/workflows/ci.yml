@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build debug APK and run tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out sources
@@ -23,6 +23,18 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Download Xray core (libv2ray.aar)
+        run: |
+          mkdir -p app/libs
+          curl -fsSL -o app/libs/libv2ray.aar \
+            "https://github.com/2dust/AndroidLibXrayLite/releases/download/${LIBV2RAY_TAG}/libv2ray.aar"
+          ls -la app/libs
+        env:
+          LIBV2RAY_TAG: v26.11.26
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon

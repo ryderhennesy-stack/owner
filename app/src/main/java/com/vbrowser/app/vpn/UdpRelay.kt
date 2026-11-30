@@ -104,7 +104,7 @@ class UdpRelay(
         fun forward(payload: ByteArray) {
             val request = ByteArray(SOCKS_UDP_HEADER_LENGTH + payload.size)
             request[2] = 0
-            request[3] = ADDRESS_TYPE_IPV4
+            request[3] = ADDRESS_TYPE_IPV4.toByte()
             targetAddress.address.copyInto(request, 4)
             request[8] = ((targetPort ushr 8) and 0xFF).toByte()
             request[9] = (targetPort and 0xFF).toByte()

@@ -205,7 +205,7 @@ class TcpConnection(
         Thread {
             while (!closed.get()) {
                 try {
-                    Thread.sleep(RETRANSMIT_CHECK_MS)
+                    Thread.sleep(RETRANSMIT_CHECK_MS.toLong())
                 } catch (_: InterruptedException) {
                     return@Thread
                 }

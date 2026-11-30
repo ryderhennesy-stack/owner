@@ -3,11 +3,18 @@ package com.vbrowser.app.vpn
 import android.content.Context
 
 data class VpnConfig(
-    val serverHost: String,
-    val serverPort: Int,
-    val username: String,
-    val password: String
-)
+    val mode: String = MODE_SOCKS5,
+    val serverHost: String = "",
+    val serverPort: Int = 1080,
+    val username: String = "",
+    val password: String = "",
+    val xrayLink: String = ""
+) {
+    companion object {
+        const val MODE_SOCKS5 = "socks5"
+        const val MODE_XRAY = "xray"
+    }
+}
 
 object VpnConfigStore {
     private const val PREFS_NAME = "vpn_config"
@@ -15,25 +22,31 @@ object VpnConfigStore {
     fun load(context: Context): VpnConfig {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return VpnConfig(
+            mode = prefs.getString(KEY_MODE, VpnConfig.MODE_SOCKS5) ?: VpnConfig.MODE_SOCKS5,
             serverHost = prefs.getString(KEY_HOST, "").orEmpty(),
             serverPort = prefs.getInt(KEY_PORT, 1080),
             username = prefs.getString(KEY_USERNAME, "").orEmpty(),
-            password = prefs.getString(KEY_PASSWORD, "").orEmpty()
+            password = prefs.getString(KEY_PASSWORD, "").orEmpty(),
+            xrayLink = prefs.getString(KEY_XRAY_LINK, "").orEmpty()
         )
     }
 
     fun save(context: Context, config: VpnConfig) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit()
+            .putString(KEY_MODE, config.mode)
             .putString(KEY_HOST, config.serverHost)
             .putInt(KEY_PORT, config.serverPort)
             .putString(KEY_USERNAME, config.username)
             .putString(KEY_PASSWORD, config.password)
+            .putString(KEY_XRAY_LINK, config.xrayLink)
             .apply()
     }
 
+    private const val KEY_MODE = "mode"
     private const val KEY_HOST = "host"
     private const val KEY_PORT = "port"
     private const val KEY_USERNAME = "username"
     private const val KEY_PASSWORD = "password"
+    private const val KEY_XRAY_LINK = "xray_link"
 }

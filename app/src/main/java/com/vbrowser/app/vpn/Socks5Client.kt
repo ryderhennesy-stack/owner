@@ -39,7 +39,7 @@ object Socks5Client {
 
     @Throws(IOException::class)
     private fun handshake(input: InputStream, output: OutputStream, config: VpnConfig) {
-        output.write(byteArrayOf(VERSION, 2, METHOD_NO_AUTH, METHOD_USERNAME_PASSWORD))
+        output.write(byteArrayOf(VERSION.toByte(), 2, METHOD_NO_AUTH.toByte(), METHOD_USERNAME_PASSWORD.toByte()))
         output.flush()
         val version = input.read()
         val method = input.read()
@@ -57,9 +57,9 @@ object Socks5Client {
         val user = config.username.toByteArray(Charsets.UTF_8)
         val pass = config.password.toByteArray(Charsets.UTF_8)
         if (user.size > 255 || pass.size > 255) throw IOException("SOCKS5 credentials are too long")
-        output.write(byteArrayOf(AUTH_VERSION, user.size.toByte()))
+        output.write(byteArrayOf(AUTH_VERSION.toByte(), user.size.toByte()))
         output.write(user)
-        output.write(pass.size.toByte())
+        output.write(pass.size)
         output.write(pass)
         output.flush()
         val version = input.read()
@@ -76,7 +76,7 @@ object Socks5Client {
             else -> throw IOException("Unsupported address length: ${address.size}")
         }
         val request = ByteArray(6 + address.size)
-        request[0] = VERSION
+        request[0] = VERSION.toByte()
         request[1] = command.toByte()
         request[2] = 0
         request[3] = addressType.toByte()

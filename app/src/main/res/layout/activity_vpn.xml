@@ -18,41 +18,90 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/vpn_host"
+        <RadioGroup
+            android:id="@+id/vpn_mode_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/vpn_server_host"
-            android:inputType="textUri"
-            android:maxLines="1"
-            android:singleLine="true" />
+            android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/vpn_port"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/vpn_server_port"
-            android:inputType="number"
-            android:maxLines="1"
-            android:singleLine="true" />
+            <RadioButton
+                android:id="@+id/vpn_mode_xray"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/vpn_mode_xray" />
 
-        <EditText
-            android:id="@+id/vpn_username"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/vpn_username"
-            android:inputType="text"
-            android:maxLines="1"
-            android:singleLine="true" />
+            <RadioButton
+                android:id="@+id/vpn_mode_socks5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/vpn_mode_socks5" />
+        </RadioGroup>
 
-        <EditText
-            android:id="@+id/vpn_password"
+        <LinearLayout
+            android:id="@+id/vpn_xray_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/vpn_password"
-            android:inputType="textPassword"
-            android:maxLines="1"
-            android:singleLine="true" />
+            android:orientation="vertical">
+
+            <EditText
+                android:id="@+id/vpn_xray_link"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/vpn_xray_link_hint"
+                android:inputType="textMultiLine|textUri"
+                android:maxLines="4" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/vpn_xray_hint"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/vpn_socks_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <EditText
+                android:id="@+id/vpn_host"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/vpn_server_host"
+                android:inputType="textUri"
+                android:maxLines="1"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/vpn_port"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/vpn_server_port"
+                android:inputType="number"
+                android:maxLines="1"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/vpn_username"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/vpn_username"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/vpn_password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/vpn_password"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:singleLine="true" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/vpn_status"
@@ -74,12 +123,5 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/vpn_disconnect" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:text="@string/vpn_hint"
-            android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

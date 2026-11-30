@@ -30,6 +30,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Download Xray core (libv2ray.aar)
+        run: |
+          mkdir -p app/libs
+          curl -fsSL -o app/libs/libv2ray.aar \
+            "https://github.com/2dust/AndroidLibXrayLite/releases/download/${LIBV2RAY_TAG}/libv2ray.aar"
+          ls -la app/libs
+        env:
+          LIBV2RAY_TAG: v26.11.26
+
       - name: Prepare signing keystore
         run: |
           if [ -n "${{ secrets.RELEASE_KEYSTORE_B64 }}" ]; then
