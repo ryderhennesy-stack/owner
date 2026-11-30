@@ -263,7 +263,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         webView.setOnLongClickListener {
-            val result = it.hitTestResult
+            val result = webView.hitTestResult
             val extra = result.extra
             val isLink = result.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
                 result.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
@@ -485,7 +485,7 @@ class MainActivity : AppCompatActivity() {
         val title = TextView(this)
         title.text = entry.title.ifBlank { entry.url }
         title.textSize = 15f
-        title.setTypeface(title.typeface, android.graphics.Typeface.DEFAULT_BOLD)
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         title.maxLines = 1
         val url = TextView(this)
         url.text = entry.url
