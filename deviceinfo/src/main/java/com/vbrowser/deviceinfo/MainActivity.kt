@@ -297,7 +297,9 @@ class MainActivity : AppCompatActivity() {
             val simState = when (manager.simState) {
                 TelephonyManager.SIM_STATE_READY -> "Готова"
                 TelephonyManager.SIM_STATE_ABSENT -> "Отсутствует"
-                TelephonyManager.SIM_STATE_LOCKED -> "Заблокирована"
+                TelephonyManager.SIM_STATE_PIN_REQUIRED,
+                TelephonyManager.SIM_STATE_PUK_REQUIRED,
+                TelephonyManager.SIM_STATE_NETWORK_LOCKED -> "Заблокирована"
                 else -> "-"
             }
             listOf(
