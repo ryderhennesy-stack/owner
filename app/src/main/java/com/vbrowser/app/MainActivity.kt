@@ -246,6 +246,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             mediaPlaybackRequiresUserGesture = true
             textZoom = settings.textZoom
+            loadsImagesAutomatically = !settings.dataSaver
             userAgentString = desktopUserAgentOrDefault(tab.desktopMode)
         }
         webView.isFocusableInTouchMode = true
@@ -536,6 +537,46 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent.createChooser(intent, getString(R.string.menu_share)))
     }
 
+    private fun showDeviceDialog() {
+        val info = DeviceMonitor.deviceInfo(this)
+        val rows = listOf(
+            R.string.device_manufacturer to info.manufacturer,
+            R.string.device_model to info.model,
+            R.string.device_android to "${info.androidVersion} (API ${info.sdk})",
+            R.string.device_patch to info.securityPatch,
+            R.string.device_build to info.buildId,
+            R.string.device_kernel to info.kernel,
+            R.string.device_screen to info.screen,
+            R.string.device_cpu to "${info.cpu}, ${info.cores}",
+            R.string.device_webview to info.webviewVersion
+        )
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val scroll = ScrollView(this)
+        val column = LinearLayout(this)
+        column.orientation = LinearLayout.VERTICAL
+        column.setPadding(dp(20), dp(12), dp(20), dp(12))
+        rows.forEach { (labelRes, value) ->
+            val label = TextView(this)
+            label.text = getString(labelRes)
+            label.textSize = 13f
+            label.setTextColor(Color.parseColor("#5F6368"))
+            val valueView = TextView(this)
+            valueView.text = value
+            valueView.textSize = 15f
+            valueView.setTextIsSelectable(true)
+            valueView.setPadding(0, 0, 0, dp(10))
+            column.addView(label)
+            column.addView(valueView)
+        }
+        scroll.addView(column)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_device_section)
+            .setView(scroll)
+            .setPositiveButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun normalizeAddress(input: String): String {
         val trimmed = input.trim()
         if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
@@ -623,6 +664,9 @@ class MainActivity : AppCompatActivity() {
                 if (!url.isNullOrBlank()) {
                     copyToClipboard(url)
                 }
+            },
+            SheetAction(R.string.settings_device_section, R.drawable.ic_phone, false) {
+                showDeviceDialog()
             }
         )
         actions.forEach { action ->
@@ -959,6 +1003,22 @@ class MainActivity : AppCompatActivity() {
 
         override fun onReceivedTitle(view: WebView?, title: String?) {
             tab.title = title ?: tab.title
+        }
+
+        override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+            val req = request ?: return
+            if (settings.sitePermissions) {
+                req.grant(req.resources)
+            } else {
+                req.deny()
+            }
+        }
+
+        override fun onGeolocationPermissionsShowPrompt(
+            origin: String?,
+            callback: android.webkit.GeolocationPermissions.Callback?
+        ) {
+            callback?.invoke(origin, settings.sitePermissions, false)
         }
     }
 

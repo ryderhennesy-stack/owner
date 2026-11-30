@@ -63,20 +63,45 @@
             android:text="@string/settings_tiles"
             android:textSize="16sp" />
 
-        <TextView
-            style="@style/SettingsLabel"
-            android:text="@string/settings_device_section" />
-
-        <LinearLayout
-            android:id="@+id/device_info_card"
+        <Switch
+            android:id="@+id/settings_permissions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingTop="14dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="14dp" />
+            android:paddingTop="8dp"
+            android:text="@string/settings_permissions"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="4dp"
+            android:text="@string/settings_permissions_caption"
+            android:textSize="13sp" />
+
+        <Switch
+            android:id="@+id/settings_data_saver"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:text="@string/settings_data_saver"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="4dp"
+            android:text="@string/settings_data_saver_caption"
+            android:textSize="13sp" />
+
+        <TextView
+            style="@style/SettingsLabel"
+            android:text="@string/settings_passwords" />
+
+        <Button
+            android:id="@+id/button_passwords"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/passwords_manage" />
 
         <TextView
             style="@style/SettingsLabel"

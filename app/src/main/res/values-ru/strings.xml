@@ -102,4 +102,19 @@
     <string name="menu_share">Поделиться</string>
     <string name="menu_copy_link">Копировать ссылку</string>
     <string name="toast_link_copied">Ссылка скопирована</string>
+    <string name="settings_permissions">Разрешения для сайтов</string>
+    <string name="settings_permissions_caption">Разрешать сайтам доступ к камере, микрофону и местоположению</string>
+    <string name="settings_data_saver">Экономия трафика</string>
+    <string name="settings_data_saver_caption">Отключает загрузку изображений на страницах для экономии трафика</string>
+    <string name="settings_passwords">Пароли</string>
+    <string name="passwords_manage">Сохранённые пароли</string>
+    <string name="passwords_empty">Паролей пока нет</string>
+    <string name="passwords_add">Добавить пароль</string>
+    <string name="passwords_site_hint">Сайт (example.com)</string>
+    <string name="passwords_login_hint">Логин</string>
+    <string name="passwords_password_hint">Пароль</string>
+    <string name="passwords_saved_toast">Пароль сохранён</string>
+    <string name="passwords_field_empty">Заполните сайт и пароль</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_delete">Удалить</string>
 </resources>

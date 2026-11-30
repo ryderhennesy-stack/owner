@@ -8,11 +8,15 @@ import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Spinner
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
@@ -28,8 +32,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var javascriptSwitch: Switch
     private lateinit var desktopSwitch: Switch
     private lateinit var tilesSwitch: Switch
+    private lateinit var permissionsSwitch: Switch
+    private lateinit var dataSaverSwitch: Switch
 
-    private lateinit var deviceInfoCard: LinearLayout
     private lateinit var monitorCard: LinearLayout
     private val refreshHandler = Handler(Looper.getMainLooper())
     private var batteryValue: TextView? = null
@@ -84,6 +89,8 @@ class SettingsActivity : AppCompatActivity() {
         javascriptSwitch = findViewById(R.id.settings_javascript)
         desktopSwitch = findViewById(R.id.settings_desktop)
         tilesSwitch = findViewById(R.id.settings_tiles)
+        permissionsSwitch = findViewById(R.id.settings_permissions)
+        dataSaverSwitch = findViewById(R.id.settings_data_saver)
 
         themeSpinner.adapter = arrayAdapter(R.array.theme_names)
         engineSpinner.adapter = arrayAdapter(R.array.engine_names)
@@ -100,6 +107,8 @@ class SettingsActivity : AppCompatActivity() {
         javascriptSwitch.isChecked = settings.javaScript
         desktopSwitch.isChecked = settings.desktopByDefault
         tilesSwitch.isChecked = settings.homeTiles
+        permissionsSwitch.isChecked = settings.sitePermissions
+        dataSaverSwitch.isChecked = settings.dataSaver
 
         themeSpinner.onItemSelectedListener = spinnerListener { save() }
         engineSpinner.onItemSelectedListener = spinnerListener { save() }
@@ -107,10 +116,12 @@ class SettingsActivity : AppCompatActivity() {
         javascriptSwitch.setOnCheckedChangeListener { _, _ -> save() }
         desktopSwitch.setOnCheckedChangeListener { _, _ -> save() }
         tilesSwitch.setOnCheckedChangeListener { _, _ -> save() }
+        permissionsSwitch.setOnCheckedChangeListener { _, _ -> save() }
+        dataSaverSwitch.setOnCheckedChangeListener { _, _ -> save() }
 
-        deviceInfoCard = findViewById(R.id.device_info_card)
+        findViewById<Button>(R.id.button_passwords).setOnClickListener { showPasswordsDialog() }
+
         monitorCard = findViewById(R.id.device_monitor_card)
-        populateDeviceInfo()
         buildMonitorViews()
     }
 
@@ -124,39 +135,119 @@ class SettingsActivity : AppCompatActivity() {
         refreshHandler.removeCallbacks(refreshRunnable)
     }
 
-    private fun populateDeviceInfo() {
-        val info = DeviceMonitor.deviceInfo(this)
-        addInfoRow(deviceInfoCard, R.string.device_manufacturer, info.manufacturer)
-        addInfoRow(deviceInfoCard, R.string.device_model, info.model)
-        addInfoRow(deviceInfoCard, R.string.device_android, "${info.androidVersion} (API ${info.sdk})")
-        addInfoRow(deviceInfoCard, R.string.device_patch, info.securityPatch)
-        addInfoRow(deviceInfoCard, R.string.device_build, info.buildId)
-        addInfoRow(deviceInfoCard, R.string.device_kernel, info.kernel)
-        addInfoRow(deviceInfoCard, R.string.device_screen, info.screen)
-        addInfoRow(deviceInfoCard, R.string.device_cpu, "${info.cpu}, ${info.cores}")
-        addInfoRow(deviceInfoCard, R.string.device_webview, info.webviewVersion)
+    private fun showPasswordsDialog() {
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val container = LinearLayout(this)
+        container.orientation = LinearLayout.VERTICAL
+        container.setPadding(dp(20), dp(8), dp(20), dp(8))
+        populatePasswordContainer(container)
+        val scroll = ScrollView(this)
+        scroll.addView(container)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.passwords_manage)
+            .setView(scroll)
+            .setPositiveButton(R.string.cancel, null)
+            .show()
     }
 
-    private fun addInfoRow(parent: LinearLayout, labelRes: Int, value: String) {
+    private fun populatePasswordContainer(container: LinearLayout) {
+        container.removeAllViews()
+        val entries = PasswordStore.entries(this)
+        if (entries.isEmpty()) {
+            val empty = TextView(this)
+            empty.text = getString(R.string.passwords_empty)
+            val density = resources.displayMetrics.density
+            empty.setPadding(0, ((12 * density).toInt()), 0, ((12 * density).toInt()))
+            container.addView(empty)
+        }
+        entries.forEach { entry ->
+            container.addView(buildPasswordRow(entry) {
+                populatePasswordContainer(container)
+            })
+        }
+        val addButton = Button(this)
+        addButton.text = getString(R.string.passwords_add)
+        addButton.setOnClickListener {
+            showAddPasswordDialog {
+                populatePasswordContainer(container)
+            }
+        }
+        container.addView(addButton)
+    }
+
+    private fun buildPasswordRow(entry: PasswordEntry, onChanged: () -> Unit): LinearLayout {
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
         val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.setPadding(0, dp(4), 0, dp(4))
-        row.gravity = Gravity.CENTER_VERTICAL
-        val label = TextView(this)
-        label.text = getString(labelRes)
-        label.textSize = 15f
-        label.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        val valueView = TextView(this)
-        valueView.text = value
-        valueView.textSize = 15f
-        valueView.gravity = Gravity.END
-        valueView.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        row.addView(label)
-        row.addView(valueView)
-        parent.addView(row)
+        row.orientation = LinearLayout.VERTICAL
+        row.setPadding(0, dp(8), 0, dp(8))
+        row.isClickable = true
+        row.background = rippleDrawableCompat()
+        val site = TextView(this)
+        site.text = entry.site
+        site.textSize = 15f
+        site.setTypeface(site.typeface, android.graphics.Typeface.BOLD)
+        val login = TextView(this)
+        login.text = entry.login.ifBlank { "—" }
+        login.textSize = 13f
+        val password = TextView(this)
+        password.text = "•".repeat(entry.password.length.coerceIn(4, 12))
+        password.textSize = 13f
+        row.addView(site)
+        row.addView(login)
+        row.addView(password)
+        row.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(entry.site)
+                .setMessage("${getString(R.string.passwords_login_hint)}: ${entry.login}\n${getString(R.string.passwords_password_hint)}: ${entry.password}")
+                .setPositiveButton(R.string.action_delete) { _, _ ->
+                    PasswordStore.remove(this, entry)
+                    onChanged()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+        return row
+    }
+
+    private fun showAddPasswordDialog(onChanged: (List<PasswordEntry>) -> Unit) {
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val column = LinearLayout(this)
+        column.orientation = LinearLayout.VERTICAL
+        column.setPadding(dp(20), dp(8), dp(20), 0)
+        val siteInput = EditText(this)
+        siteInput.hint = getString(R.string.passwords_site_hint)
+        val loginInput = EditText(this)
+        loginInput.hint = getString(R.string.passwords_login_hint)
+        val passwordInput = EditText(this)
+        passwordInput.hint = getString(R.string.passwords_password_hint)
+        column.addView(siteInput)
+        column.addView(loginInput)
+        column.addView(passwordInput)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.passwords_add)
+            .setView(column)
+            .setPositiveButton(R.string.action_add) { _, _ ->
+                val site = siteInput.text.toString().trim()
+                val password = passwordInput.text.toString()
+                if (site.isEmpty() || password.isEmpty()) {
+                    Toast.makeText(this, R.string.passwords_field_empty, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                PasswordStore.add(this, PasswordEntry(site, loginInput.text.toString().trim(), password))
+                Toast.makeText(this, R.string.passwords_saved_toast, Toast.LENGTH_SHORT).show()
+                onChanged(PasswordStore.entries(this))
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun rippleDrawableCompat(): android.graphics.drawable.Drawable? {
+        val value = android.util.TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        return ContextCompat.getDrawable(this, value.resourceId)
     }
 
     private fun buildMonitorViews() {
@@ -274,7 +365,9 @@ class SettingsActivity : AppCompatActivity() {
                 textZoom = zoomValues.getOrNull(zoomSpinner.selectedItemPosition) ?: current.textZoom,
                 javaScript = javascriptSwitch.isChecked,
                 desktopByDefault = desktopSwitch.isChecked,
-                homeTiles = tilesSwitch.isChecked
+                homeTiles = tilesSwitch.isChecked,
+                sitePermissions = permissionsSwitch.isChecked,
+                dataSaver = dataSaverSwitch.isChecked
             )
         )
         val theme = themeValues.getOrNull(themeSpinner.selectedItemPosition)

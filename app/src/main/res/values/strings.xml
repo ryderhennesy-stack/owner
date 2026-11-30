@@ -102,4 +102,19 @@
     <string name="menu_share">Share</string>
     <string name="menu_copy_link">Copy link</string>
     <string name="toast_link_copied">Link copied</string>
+    <string name="settings_permissions">Site permissions</string>
+    <string name="settings_permissions_caption">Allow sites to access camera, microphone and location</string>
+    <string name="settings_data_saver">Data saver</string>
+    <string name="settings_data_saver_caption">Stops loading images on pages to save traffic</string>
+    <string name="settings_passwords">Passwords</string>
+    <string name="passwords_manage">Saved passwords</string>
+    <string name="passwords_empty">No passwords saved yet</string>
+    <string name="passwords_add">Add password</string>
+    <string name="passwords_site_hint">Site (example.com)</string>
+    <string name="passwords_login_hint">Login</string>
+    <string name="passwords_password_hint">Password</string>
+    <string name="passwords_saved_toast">Password saved</string>
+    <string name="passwords_field_empty">Fill in the site and password fields</string>
+    <string name="action_add">Add</string>
+    <string name="action_delete">Delete</string>
 </resources>
