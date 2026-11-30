@@ -1,7 +1,6 @@
 package com.vbrowser.app.vpn
 
 import android.util.Log
-import android.webkit.WebViewFeature
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
