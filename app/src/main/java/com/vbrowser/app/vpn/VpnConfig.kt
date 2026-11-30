@@ -8,7 +8,9 @@ data class VpnConfig(
     val serverPort: Int = 1080,
     val username: String = "",
     val password: String = "",
-    val xrayLink: String = ""
+    val xrayLink: String = "",
+    val profilesJson: String = "",
+    val selectedProfile: Int = 0
 ) {
     companion object {
         const val MODE_SOCKS5 = "socks5"
@@ -27,7 +29,9 @@ object VpnConfigStore {
             serverPort = prefs.getInt(KEY_PORT, 1080),
             username = prefs.getString(KEY_USERNAME, "").orEmpty(),
             password = prefs.getString(KEY_PASSWORD, "").orEmpty(),
-            xrayLink = prefs.getString(KEY_XRAY_LINK, "").orEmpty()
+            xrayLink = prefs.getString(KEY_XRAY_LINK, "").orEmpty(),
+            profilesJson = prefs.getString(KEY_PROFILES, "").orEmpty(),
+            selectedProfile = prefs.getInt(KEY_SELECTED_PROFILE, 0)
         )
     }
 
@@ -40,6 +44,8 @@ object VpnConfigStore {
             .putString(KEY_USERNAME, config.username)
             .putString(KEY_PASSWORD, config.password)
             .putString(KEY_XRAY_LINK, config.xrayLink)
+            .putString(KEY_PROFILES, config.profilesJson)
+            .putInt(KEY_SELECTED_PROFILE, config.selectedProfile)
             .apply()
     }
 
@@ -49,4 +55,6 @@ object VpnConfigStore {
     private const val KEY_USERNAME = "username"
     private const val KEY_PASSWORD = "password"
     private const val KEY_XRAY_LINK = "xray_link"
+    private const val KEY_PROFILES = "profiles_json"
+    private const val KEY_SELECTED_PROFILE = "selected_profile"
 }

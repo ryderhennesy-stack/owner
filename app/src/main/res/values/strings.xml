@@ -27,7 +27,7 @@
     <string name="vpn_mode_xray">Xray core (VLESS / VMess / Trojan / Shadowsocks)</string>
     <string name="vpn_mode_socks5">SOCKS5 proxy</string>
     <string name="vpn_xray_link_hint">vless://… / vmess://… / trojan://… / ss://… or subscription URL</string>
-    <string name="vpn_xray_hint">Paste a share key from your provider (Happ, v2rayNG and other Xray-based apps use the same format) or a subscription URL, then tap Connect.</string>
+    <string name="vpn_xray_hint">Paste a share key from your provider (same format as Happ/v2rayNG) or a subscription URL, tap Choose server to pick one from the list, then Connect.</string>
     <string name="vpn_server_host">SOCKS5 server address</string>
     <string name="vpn_server_port">SOCKS5 server port</string>
     <string name="vpn_username">Username (optional)</string>
@@ -64,4 +64,10 @@
     <string name="settings_javascript">JavaScript</string>
     <string name="settings_desktop">Desktop site by default</string>
     <string name="settings_tiles">Show speed dial tiles on home</string>
+    <string name="vpn_servers_title">Servers</string>
+    <string name="vpn_button_servers">Choose server</string>
+    <string name="vpn_server_none">No server selected</string>
+    <string name="vpn_server_selected">Server: %1$s</string>
+    <string name="vpn_servers_loading">Loading servers…</string>
+    <string name="vpn_error_no_servers">Could not load any server from this link. Check the link and your internet connection.</string>
 </resources>

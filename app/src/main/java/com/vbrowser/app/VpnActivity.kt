@@ -14,16 +14,22 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.vbrowser.app.vpn.ProfileStorage
+import com.vbrowser.app.vpn.ShareLinkParser
+import com.vbrowser.app.vpn.SubscriptionFetcher
 import com.vbrowser.app.vpn.VpnConfig
 import com.vbrowser.app.vpn.VpnConfigStore
 import com.vbrowser.app.vpn.VpnTunnelService
+import com.vbrowser.app.vpn.XrayProfile
 
 class VpnActivity : AppCompatActivity() {
 
@@ -36,6 +42,8 @@ class VpnActivity : AppCompatActivity() {
     private lateinit var usernameField: EditText
     private lateinit var passwordField: EditText
     private lateinit var statusView: TextView
+    private lateinit var serverSelected: TextView
+    private lateinit var buttonServers: Button
 
     private val vpnPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -77,6 +85,8 @@ class VpnActivity : AppCompatActivity() {
         usernameField = findViewById(R.id.vpn_username)
         passwordField = findViewById(R.id.vpn_password)
         statusView = findViewById(R.id.vpn_status)
+        serverSelected = findViewById(R.id.vpn_server_selected)
+        buttonServers = findViewById(R.id.button_servers)
 
         val config = VpnConfigStore.load(this)
         if (config.mode == VpnConfig.MODE_XRAY) {
@@ -92,6 +102,9 @@ class VpnActivity : AppCompatActivity() {
 
         modeGroup.setOnCheckedChangeListener { _, _ -> updatePanels() }
         updatePanels()
+        renderSelectedServer()
+
+        buttonServers.setOnClickListener { showServerDialog() }
 
         findViewById<Button>(R.id.button_connect).setOnClickListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -142,15 +155,90 @@ class VpnActivity : AppCompatActivity() {
         }
 
     private fun saveConfig() {
+        val stored = VpnConfigStore.load(this)
+        val link = xrayLinkField.text.toString().trim()
+        val linkChanged = link != stored.xrayLink
         VpnConfigStore.save(
             this,
-            VpnConfig(
+            stored.copy(
                 mode = selectedMode(),
                 serverHost = hostField.text.toString().trim(),
                 serverPort = portField.text.toString().trim().toIntOrNull()?.coerceIn(1, 65535) ?: 1080,
                 username = usernameField.text.toString().trim(),
                 password = passwordField.text.toString(),
-                xrayLink = xrayLinkField.text.toString().trim()
+                xrayLink = link,
+                profilesJson = if (linkChanged) "" else stored.profilesJson,
+                selectedProfile = if (linkChanged) 0 else stored.selectedProfile
+            )
+        )
+    }
+
+    private fun renderSelectedServer() {
+        val stored = VpnConfigStore.load(this)
+        val profiles = ProfileStorage.fromJson(stored.profilesJson)
+        if (profiles.isEmpty()) {
+            serverSelected.setText(R.string.vpn_server_none)
+        } else {
+            val index = stored.selectedProfile.coerceIn(0, profiles.size - 1)
+            serverSelected.text = getString(R.string.vpn_server_selected, profiles[index].name)
+        }
+    }
+
+    private fun showServerDialog() {
+        val input = xrayLinkField.text.toString().trim()
+        if (input.isEmpty()) {
+            Toast.makeText(this, R.string.vpn_error_empty_link, Toast.LENGTH_SHORT).show()
+            return
+        }
+        buttonServers.isEnabled = false
+        serverSelected.setText(R.string.vpn_servers_loading)
+        Thread {
+            val loaded = resolveProfiles(input)
+            val cached = ProfileStorage.fromJson(VpnConfigStore.load(this).profilesJson)
+            val profiles = loaded.ifEmpty { cached }
+            runOnUiThread {
+                buttonServers.isEnabled = true
+                if (profiles.isEmpty()) {
+                    serverSelected.setText(R.string.vpn_server_none)
+                    Toast.makeText(this, R.string.vpn_error_no_servers, Toast.LENGTH_LONG).show()
+                } else {
+                    showServerPicker(input, loaded, profiles)
+                }
+            }
+        }.start()
+    }
+
+    private fun resolveProfiles(input: String): List<XrayProfile> =
+        if (input.startsWith("http://", true) || input.startsWith("https://", true)) {
+            SubscriptionFetcher.fetch(input)
+        } else {
+            ShareLinkParser.parseAuto(input)
+        }
+
+    private fun showServerPicker(input: String, loaded: List<XrayProfile>, fallback: List<XrayProfile>) {
+        val profiles = loaded.ifEmpty { fallback }
+        val names = profiles.map { it.name }.toTypedArray()
+        val stored = VpnConfigStore.load(this)
+        val checked = stored.selectedProfile.coerceIn(0, profiles.size - 1)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.vpn_servers_title)
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                persistProfiles(input, profiles, which)
+                serverSelected.text = getString(R.string.vpn_server_selected, profiles[which].name)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun persistProfiles(input: String, profiles: List<XrayProfile>, selected: Int) {
+        val stored = VpnConfigStore.load(this)
+        VpnConfigStore.save(
+            this,
+            stored.copy(
+                xrayLink = input,
+                profilesJson = ProfileStorage.toJson(profiles),
+                selectedProfile = selected
             )
         )
     }

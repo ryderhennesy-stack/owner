@@ -26,7 +26,7 @@
     <string name="vpn_mode_xray">Ядро Xray (VLESS / VMess / Trojan / Shadowsocks)</string>
     <string name="vpn_mode_socks5">SOCKS5-прокси</string>
     <string name="vpn_xray_link_hint">vless://… / vmess://… / trojan://… / ss://… или URL подписки</string>
-    <string name="vpn_xray_hint">Вставьте ключ из вашего приложения (формат как в Happ, v2rayNG и других Xray-клиентах) или ссылку на подписку и нажмите «Подключить».</string>
+    <string name="vpn_xray_hint">Вставьте ключ из вашего приложения (формат как в Happ/v2rayNG) или ссылку на подписку, нажмите «Выбрать сервер», выберите сервер из списка, затем «Подключить».</string>
     <string name="vpn_server_host">Адрес SOCKS5-сервера</string>
     <string name="vpn_server_port">Порт SOCKS5-сервера</string>
     <string name="vpn_username">Имя пользователя (необязательно)</string>
@@ -63,4 +63,10 @@
     <string name="settings_javascript">JavaScript</string>
     <string name="settings_desktop">Версия для ПК по умолчанию</string>
     <string name="settings_tiles">Плитки быстрого доступа на главной</string>
+    <string name="vpn_servers_title">Серверы</string>
+    <string name="vpn_button_servers">Выбрать сервер</string>
+    <string name="vpn_server_none">Сервер не выбран</string>
+    <string name="vpn_server_selected">Сервер: %1$s</string>
+    <string name="vpn_servers_loading">Загрузка серверов…</string>
+    <string name="vpn_error_no_servers">Не удалось загрузить ни одного сервера по этой ссылке. Проверьте ссылку и подключение к интернету.</string>
 </resources>

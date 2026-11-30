@@ -400,11 +400,11 @@ object ShareLinkParser {
     private val STRING_FIELD = Regex("\"([A-Za-z0-9_\\-]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
     private val NUMBER_FIELD = Regex("\"([A-Za-z0-9_\\-]+)\"\\s*:\\s*(-?\\d+)")
 
-    private const val PROTOCOL_VLESS = "vless"
-    private const val PROTOCOL_VMESS = "vmess"
-    private const val PROTOCOL_TROJAN = "trojan"
-    private const val PROTOCOL_SHADOWSOCKS = "shadowsocks"
-    private const val SECURITY_NONE = "none"
-    private const val SECURITY_TLS = "tls"
-    private const val SECURITY_REALITY = "reality"
+    const val PROTOCOL_VLESS = "vless"
+    const val PROTOCOL_VMESS = "vmess"
+    const val PROTOCOL_TROJAN = "trojan"
+    const val PROTOCOL_SHADOWSOCKS = "shadowsocks"
+    const val SECURITY_NONE = "none"
+    const val SECURITY_TLS = "tls"
+    const val SECURITY_REALITY = "reality"
 }

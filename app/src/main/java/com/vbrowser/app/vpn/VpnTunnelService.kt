@@ -122,19 +122,8 @@ class VpnTunnelService : VpnService() {
 
     private fun resolveEffectiveConfig(config: VpnConfig): VpnConfig? {
         if (config.mode != VpnConfig.MODE_XRAY) return config
-        val link = config.xrayLink.trim()
-        if (link.isEmpty()) {
-            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_empty_link))
-            return null
-        }
-        val profiles = if (link.startsWith("http://", true) || link.startsWith("https://", true)) {
-            SubscriptionFetcher.fetch(link)
-        } else {
-            ShareLinkParser.parseAuto(link)
-        }
-        val profile = profiles.firstOrNull()
+        val profile = resolveProfile(config)
         if (profile == null) {
-            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_invalid_link))
             return null
         }
         val started = XrayCoreManager.start(
@@ -153,6 +142,27 @@ class VpnTunnelService : VpnService() {
             username = "",
             password = ""
         )
+    }
+
+    private fun resolveProfile(config: VpnConfig): XrayProfile? {
+        val stored = ProfileStorage.fromJson(config.profilesJson)
+        if (stored.isNotEmpty()) {
+            return stored.getOrNull(config.selectedProfile) ?: stored.first()
+        }
+        val link = config.xrayLink.trim()
+        if (link.isEmpty()) {
+            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_empty_link))
+            return null
+        }
+        val profiles = if (link.startsWith("http://", true) || link.startsWith("https://", true)) {
+            SubscriptionFetcher.fetch(link)
+        } else {
+            ShareLinkParser.parseAuto(link)
+        }
+        if (profiles.isEmpty()) {
+            updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_invalid_link))
+        }
+        return profiles.firstOrNull()
     }
 
     private fun dispatchPacket(buffer: ByteArray, length: Int, tcp: TcpStack, udp: UdpRelay) {
