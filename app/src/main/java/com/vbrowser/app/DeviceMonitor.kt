@@ -156,7 +156,7 @@ object DeviceMonitor {
 
     private fun webviewVersion(context: Context): String = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WebView.getCurrentWebViewPackage(context)?.versionName ?: "-"
+            WebView.getCurrentWebViewPackage()?.versionName ?: "-"
         } else {
             packageVersion(context, "com.google.android.webview")
                 ?: packageVersion(context, "com.android.webview")
