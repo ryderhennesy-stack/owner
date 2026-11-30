@@ -34,6 +34,16 @@ object ShareLinkParser {
             .filter { it.isNotEmpty() }
             .mapNotNull(::parseLink)
 
+    fun parseAuto(input: String): List<XrayProfile> {
+        val direct = parse(input)
+        if (direct.isNotEmpty()) return direct
+        return try {
+            parse(decodeString(decodeBase64(input)))
+        } catch (_: IllegalArgumentException) {
+            emptyList()
+        }
+    }
+
     fun parseLink(link: String): XrayProfile? = when {
         link.startsWith("vless://", ignoreCase = true) -> parseQueryLink(link, PROTOCOL_VLESS)
         link.startsWith("trojan://", ignoreCase = true) -> parseQueryLink(link, PROTOCOL_TROJAN)

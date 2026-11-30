@@ -151,7 +151,7 @@ class ShareLinkParserTest {
         val second = "vless://uuid@b.example.com:8443?security=tls#B"
         val body = Base64.getEncoder()
             .encodeToString("$first\n$second".toByteArray(Charsets.UTF_8))
-        val profiles = ShareLinkParser.parse(body)
+        val profiles = ShareLinkParser.parseAuto(body)
         assertEquals(2, profiles.size)
         assertEquals("a.example.com", profiles[0].address)
         assertEquals("b.example.com", profiles[1].address)

@@ -127,10 +127,10 @@ class VpnTunnelService : VpnService() {
             updateState(STATE_DISCONNECTED, getString(R.string.vpn_error_empty_link))
             return null
         }
-        val profiles = if (link.contains("://")) {
-            ShareLinkParser.parse(link)
-        } else {
+        val profiles = if (link.startsWith("http://", true) || link.startsWith("https://", true)) {
             SubscriptionFetcher.fetch(link)
+        } else {
+            ShareLinkParser.parseAuto(link)
         }
         val profile = profiles.firstOrNull()
         if (profile == null) {
