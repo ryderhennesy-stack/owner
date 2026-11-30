@@ -49,6 +49,7 @@ jobs:
               -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
               -dname "CN=VBrowser, OU=VBrowser, O=VBrowser, L=Internet, ST=Internet, C=RU"
           fi
+          cp "app/$KEYSTORE_PATH" "$KEYSTORE_PATH"
 
       - name: Build release APKs
         run: ./gradlew :app:assembleRelease :deviceinfo:assembleRelease --no-daemon
