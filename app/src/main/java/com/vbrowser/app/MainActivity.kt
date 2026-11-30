@@ -622,9 +622,12 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(context, R.drawable.bg_tab_card)
             setPadding(dp(14), dp(12), dp(10), dp(14))
-            layoutParams = GridLayout.LayoutParams().apply {
-                width = width
-                height = LinearLayout.LayoutParams.WRAP_CONTENT
+            layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED),
+                GridLayout.spec(GridLayout.UNDEFINED),
+                width,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
                 setMargins(dp(4), dp(4), dp(4), dp(4))
             }
             isClickable = true
