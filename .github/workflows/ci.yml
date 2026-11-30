@@ -26,10 +26,11 @@ jobs:
 
       - name: Download Xray core (libv2ray.aar)
         run: |
-          mkdir -p app/libs
+          mkdir -p app/libs vpnclient/libs
           curl -fsSL -o app/libs/libv2ray.aar \
             "https://github.com/2dust/AndroidLibXrayLite/releases/download/${LIBV2RAY_TAG}/libv2ray.aar"
-          ls -la app/libs
+          cp app/libs/libv2ray.aar vpnclient/libs/libv2ray.aar
+          ls -la app/libs vpnclient/libs
         env:
           LIBV2RAY_TAG: v26.11.26
 

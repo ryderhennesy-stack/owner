@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Xray VPN</string>
+    <string name="vpn_session_name">Xray VPN</string>
+    <string name="vpn_notification_channel">Состояние VPN</string>
+    <string name="vpn_notification_title">Xray VPN подключён</string>
+    <string name="vpn_notification_text">Трафик защищён</string>
+    <string name="vpn_error_core_start">Не удалось запустить ядро Xray</string>
+    <string name="vpn_error_empty_link">Сервер не выбран. Добавьте ссылку или подписку</string>
+    <string name="vpn_error_invalid_link">Не удалось распознать ссылку</string>
+
+    <string name="status_disconnected">Отключено</string>
+    <string name="status_connecting">Подключение…</string>
+    <string name="status_connected">Подключено</string>
+    <string name="action_connect">Подключить</string>
+    <string name="action_disconnect">Отключить</string>
+    <string name="action_cancel_connecting">Отменить</string>
+    <string name="action_add_server">Добавить сервер</string>
+    <string name="action_refresh_subscription">Обновить подписку</string>
+    <string name="action_test_servers">Проверить серверы</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="servers_header">Серверы</string>
+    <string name="servers_empty">Нет серверов. Добавьте ссылку vless://, vmess://, trojan://, ss:// или ссылку на подписку</string>
+    <string name="add_dialog_title">Добавить серверы</string>
+    <string name="add_dialog_message">Вставьте одну или несколько ссылок (vless://, vmess://, trojan://, ss://) или ссылку на подписку — каждая ссылка с новой строки</string>
+    <string name="add_dialog_hint">vless://… или https://…</string>
+    <string name="delete_dialog_title">Удалить сервер?</string>
+    <string name="delete_dialog_message">Сервер «%1$s» будет удалён из списка</string>
+    <string name="ping_unreachable">недоступен</string>
+    <string name="toast_vpn_permission_denied">Без разрешения VPN подключение невозможно</string>
+    <string name="toast_no_servers">Сначала добавьте серверы</string>
+    <string name="toast_empty_input">Введите ссылку</string>
+    <string name="toast_fetching">Загружаю подписку…</string>
+    <string name="toast_subscription_failed">Не удалось загрузить подписку</string>
+    <string name="toast_loaded_servers">Загружено серверов: %1$d</string>
+    <string name="toast_parse_failed">Ссылки не распознаны</string>
+    <string name="toast_no_subscription">Сначала добавьте ссылку на подписку</string>
+    <string name="toast_testing">Проверяю серверы…</string>
+</resources>

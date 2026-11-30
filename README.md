@@ -52,6 +52,20 @@ VPN построен на связке:
 
 Релиз: тег `deviceinfo-v*` (например `deviceinfo-v1.0.0`) → `DeviceInfo-<версия>.apk` в GitHub Releases.
 
+## Xray VPN — отдельный VPN-клиент (модуль `vpnclient/`)
+
+Полноценный standalone VPN-клиент на ядре Xray (как Happ/v2rayNG), пакет `com.vbrowser.vpnclient`:
+
+- **Импорт серверов**: ссылки `vless://` (включая Reality и XTLS Vision), `vmess://`, `trojan://`, `ss://` — по одной или списком; **ссылка на подписку** (plain или base64) — загружаются все серверы сразу.
+- **Список серверов** с выбором одним нажатием (выбранный помечается галочкой), удаление долгим нажатием.
+- **Проверка серверов** — TCP-пинг всех серверов параллельно, latency в мс в списке (как в Happ).
+- **Обновление подписки** одной кнопкой.
+- **Подключение через VPN-туннель**: реальный tun-интерфейс + встроенный tun-inbound ядра Xray, весь трафик устройства идёт через выбранный сервер.
+- **Режим SOCKS5** (legacy) также сохранён.
+- Постоянное уведомление о состоянии, статус-бар Отключено/Подключение…/Подключено, тёмная тема, русский интерфейс.
+
+Релиз: тег `xvpn-v*` (например `xvpn-v1.0.0`) → `XrayVPN-<версия>.apk` в GitHub Releases.
+
 ## Сборка
 
 Требуется JDK 17 и Android SDK (platform 36). Перед сборкой положите `libv2ray.aar` в `app/libs/`:
@@ -69,7 +83,7 @@ mkdir -p app/libs && curl -fsSL -o app/libs/libv2ray.aar \
 ## CI и релизы
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — на каждый push/PR в `main`: юнит-тесты, сборка debug-APK, загрузка в артефакты.
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — на тег `v*` (VBrowser) или `deviceinfo-v*` (О телефоне): сборка подписанного release-APK и публикация в GitHub Releases.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — на тег `v*` (VBrowser), `deviceinfo-v*` (О телефоне) или `xvpn-v*` (Xray VPN): сборка подписанного release-APK и публикация в GitHub Releases.
 
 ```bash
 git tag v1.1.0 && git push origin v1.1.0

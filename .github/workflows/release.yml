@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: [ "v*", "deviceinfo-v*" ]
+    tags: [ "v*", "deviceinfo-v*", "xvpn-v*" ]
   workflow_dispatch:
 
 permissions:
@@ -32,10 +32,11 @@ jobs:
 
       - name: Download Xray core (libv2ray.aar)
         run: |
-          mkdir -p app/libs
+          mkdir -p app/libs vpnclient/libs
           curl -fsSL -o app/libs/libv2ray.aar \
             "https://github.com/2dust/AndroidLibXrayLite/releases/download/${LIBV2RAY_TAG}/libv2ray.aar"
-          ls -la app/libs
+          cp app/libs/libv2ray.aar vpnclient/libs/libv2ray.aar
+          ls -la app/libs vpnclient/libs
         env:
           LIBV2RAY_TAG: v26.11.26
 
@@ -62,6 +63,12 @@ jobs:
               NAME="DeviceInfo-${VERSION}.apk"
               MODULE="deviceinfo"
               TITLE="DeviceInfo ${VERSION}"
+              ;;
+            xvpn-v*)
+              VERSION="${GITHUB_REF_NAME#xvpn-}"
+              NAME="XrayVPN-${VERSION}.apk"
+              MODULE="vpnclient"
+              TITLE="Xray VPN ${VERSION}"
               ;;
             *)
               NAME="VBrowser-${GITHUB_REF_NAME}.apk"

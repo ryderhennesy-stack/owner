@@ -1,0 +1,1 @@
+# VpnClient proguard rules
