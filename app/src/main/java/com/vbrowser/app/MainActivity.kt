@@ -5,7 +5,6 @@ import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -21,15 +20,22 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.graphics.Color
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.color.MaterialColors
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -49,7 +55,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var container: FrameLayout
     private lateinit var addressBar: EditText
     private lateinit var progressBar: ProgressBar
-    private lateinit var tabsButton: android.widget.Button
+    private lateinit var tabsButton: TextView
+    private lateinit var incognitoBadge: TextView
     private lateinit var bookmarkButton: ImageButton
     private lateinit var findBar: View
     private lateinit var findInput: EditText
@@ -72,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         addressBar = findViewById(R.id.address_bar)
         progressBar = findViewById(R.id.progress_bar)
         tabsButton = findViewById(R.id.button_tabs)
+        incognitoBadge = findViewById(R.id.incognito_badge)
         bookmarkButton = findViewById(R.id.button_bookmark)
         findBar = findViewById(R.id.find_bar)
         findInput = findViewById(R.id.find_input)
@@ -112,13 +120,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.button_home).setOnClickListener {
             loadHome()
         }
-        findViewById<ImageButton>(R.id.button_vpn).setOnClickListener {
-            startActivity(Intent(this, VpnActivity::class.java))
+        findViewById<ImageView>(R.id.address_icon).setOnClickListener {
+            addressBar.requestFocus()
         }
         bookmarkButton.setOnClickListener { toggleBookmark() }
-        tabsButton.setOnClickListener { showTabsDialog() }
-        findViewById<ImageButton>(R.id.button_menu).setOnClickListener { view ->
-            showMenu(view)
+        tabsButton.setOnClickListener { showTabsSheet() }
+        findViewById<ImageButton>(R.id.button_menu).setOnClickListener {
+            showMenuSheet()
         }
         findViewById<ImageButton>(R.id.find_next).setOnClickListener {
             activeWebView()?.findNext(true)
@@ -186,7 +194,6 @@ class MainActivity : AppCompatActivity() {
             )
             topBar.setPadding(bars.left, bars.top, bars.right, 0)
             bottomBar.setPadding(bars.left, 0, bars.right, bars.bottom)
-            findBar.setPadding(bars.left, 0, bars.right, 0)
             insets
         }
         updateSystemBarAppearance()
@@ -271,6 +278,7 @@ class MainActivity : AppCompatActivity() {
                 R.drawable.ic_star
             }
         )
+        incognitoBadge.isVisible = tab.incognito
         tabsButton.text = tabs.size.toString()
     }
 
@@ -324,26 +332,79 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildHomeHtml(sites: List<StoredLink>): String {
         val tiles = sites.joinToString("") { site ->
-            val title = escapeHtml(site.title.ifBlank { site.url })
-            "<a class=\"tile\" href=\"${escapeHtml(site.url)}\"><span>$title</span></a>"
+            val host = Uri.parse(site.url).host.orEmpty().removePrefix("www.")
+            val letter = host.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: "#"
+            val hue = (host.hashCode() % 360 + 360) % 360
+            val label = escapeHtml(host)
+            """<a class="tile" href="${escapeHtml(site.url)}">
+                <span class="avatar" style="background:hsl($hue,72%,46%)">$letter</span>
+                <span class="label">$label</span>
+            </a>"""
         }
-        val hint = escapeHtml(getString(R.string.home_hint))
-        val title = escapeHtml(getString(R.string.home_title))
+        val searchPrefix = escapeHtml(SettingsStore.searchPrefix(settings.searchEngine))
+        val dialTitle = escapeHtml(getString(R.string.home_title))
         return """
             <!DOCTYPE html><html><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <style>
-              body { font-family: sans-serif; margin: 0; padding: 24px 16px; }
-              h1 { font-size: 20px; margin: 0 0 4px; }
-              p { opacity: 0.6; font-size: 13px; margin: 0 0 20px; }
-              .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-              .tile { display: block; padding: 16px; border-radius: 12px; text-decoration: none;
-                      font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-                      background: rgba(128,128,128,0.14); color: inherit; }
-              @media (prefers-color-scheme: dark) { body { background: #121212; color: #eee; } }
-              @media (prefers-color-scheme: light) { body { background: #fafafa; color: #222; } }
+              * { box-sizing: border-box; }
+              body { margin: 0; min-height: 100vh; font-family: sans-serif;
+                     display: flex; flex-direction: column; align-items: center;
+                     padding: 7vh 20px 40px; }
+              .logo { width: 76px; height: 76px; border-radius: 50%; display: flex;
+                      align-items: center; justify-content: center; margin-bottom: 26px;
+                      background: linear-gradient(135deg, #FF1B2D, #C40F1F);
+                      color: #fff; font-size: 38px; font-weight: 700;
+                      box-shadow: 0 10px 28px rgba(255,27,45,0.35); }
+              .search { width: 100%; max-width: 540px; display: flex; align-items: center;
+                        border-radius: 28px; padding: 4px 8px 4px 20px; margin-bottom: 40px;
+                        background: rgba(128,128,128,0.12); }
+              .search input { flex: 1; border: 0; outline: 0; background: transparent;
+                              font-size: 16px; padding: 12px 8px; color: inherit; }
+              .search button { border: 0; border-radius: 24px; padding: 10px 22px;
+                               background: #FF1B2D; color: #fff; font-size: 15px;
+                               font-weight: 600; cursor: pointer; }
+              .dial-title { align-self: flex-start; max-width: 540px; width: 100%;
+                            font-size: 13px; font-weight: 700; letter-spacing: 1.4px;
+                            text-transform: uppercase; opacity: 0.45; margin: 0 0 16px; }
+              .grid { width: 100%; max-width: 540px; display: grid;
+                      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+                      gap: 22px 10px; }
+              .tile { display: flex; flex-direction: column; align-items: center;
+                      text-decoration: none; color: inherit; }
+              .avatar { width: 62px; height: 62px; border-radius: 50%; display: flex;
+                        align-items: center; justify-content: center; color: #fff;
+                        font-size: 27px; font-weight: 700;
+                        transition: transform 0.15s ease; }
+              .tile:active .avatar { transform: scale(0.92); }
+              .label { font-size: 12px; margin-top: 8px; max-width: 92px;
+                       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
+              .hint { opacity: 0.5; font-size: 13px; margin: 4px 0 0; }
+              @media (prefers-color-scheme: dark) {
+                body { background: #1C1B22; color: #ECECF1; }
+                .search { background: rgba(255,255,255,0.09); }
+              }
+              @media (prefers-color-scheme: light) {
+                body { background: #FAF9FC; color: #1C1B22; }
+              }
             </style></head><body>
-            <h1>$title</h1><p>$hint</p><div class="grid">$tiles</div></body></html>
+            <div class="logo">V</div>
+            <form class="search" onsubmit="return go()">
+              <input id="q" type="text" autocomplete="off" autofocus placeholder="$dialTitle">
+              <button type="submit">&#8594;</button>
+            </form>
+            <div class="dial-title">$dialTitle</div>
+            <div class="grid">$tiles</div>
+            <script>
+              var PREFIX = "$searchPrefix";
+              function go() {
+                var q = document.getElementById('q').value.trim();
+                if (!q) return false;
+                location.href = PREFIX + encodeURIComponent(q);
+                return false;
+              }
+            </script>
+            </body></html>
         """.trimIndent()
     }
 
@@ -384,61 +445,106 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showMenu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, MENU_NEW_TAB, 0, R.string.menu_new_tab)
-        popup.menu.add(0, MENU_INCOGNITO, 1, R.string.menu_new_incognito)
-        popup.menu.add(0, MENU_BOOKMARKS, 2, R.string.menu_bookmarks)
-        popup.menu.add(0, MENU_HISTORY, 3, R.string.menu_history)
-        popup.menu.add(0, MENU_FIND, 4, R.string.menu_find)
-        val desktopItem = popup.menu.add(0, MENU_DESKTOP, 5, R.string.menu_desktop)
-        desktopItem.isCheckable = true
-        desktopItem.isChecked = currentTabOrNull()?.desktopMode == true
-        popup.menu.add(0, MENU_SETTINGS, 6, R.string.menu_settings)
-        popup.menu.add(0, MENU_VPN, 7, R.string.menu_vpn)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                MENU_NEW_TAB -> {
-                    newTab()
-                    loadHome()
-                    true
-                }
-                MENU_INCOGNITO -> {
-                    newTab(incognito = true)
-                    Toast.makeText(this, R.string.incognito_started, Toast.LENGTH_SHORT).show()
-                    true
-                }
-                MENU_BOOKMARKS -> {
-                    showBookmarksDialog()
-                    true
-                }
-                MENU_HISTORY -> {
-                    showHistoryDialog()
-                    true
-                }
-                MENU_FIND -> {
-                    showFindBar()
-                    true
-                }
-                MENU_DESKTOP -> {
-                    currentTabOrNull()?.let { tab ->
-                        tab.desktopMode = !tab.desktopMode
-                        applyDesktopMode(tab)
-                    }
-                    true
-                }
-                MENU_SETTINGS -> {
-                    startActivity(Intent(this, SettingsActivity::class.java))
-                    true
-                }
-                MENU_VPN -> {
-                    startActivity(Intent(this, VpnActivity::class.java))
-                    true
-                }
-                else -> false
-            }
+    private class SheetAction(
+        val labelRes: Int,
+        val iconRes: Int,
+        val isActive: Boolean,
+        val action: () -> Unit
+    )
+
+    private fun showMenuSheet() {
+        val dialog = BottomSheetDialog(this)
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val grid = GridLayout(this).apply {
+            columnCount = 4
+            setPadding(dp(12), dp(18), dp(12), dp(24))
         }
-        popup.show()
+        val actions = listOf(
+            SheetAction(R.string.menu_new_tab, R.drawable.ic_plus, false) {
+                newTab()
+                loadHome()
+            },
+            SheetAction(R.string.menu_new_incognito, R.drawable.ic_incognito, false) {
+                newTab(incognito = true)
+                Toast.makeText(this, R.string.incognito_started, Toast.LENGTH_SHORT).show()
+            },
+            SheetAction(R.string.menu_bookmarks, R.drawable.ic_star, false) {
+                showBookmarksDialog()
+            },
+            SheetAction(R.string.menu_history, R.drawable.ic_history, false) {
+                showHistoryDialog()
+            },
+            SheetAction(R.string.menu_find, R.drawable.ic_search, false) {
+                showFindBar()
+            },
+            SheetAction(R.string.menu_desktop, R.drawable.ic_desktop, currentTabOrNull()?.desktopMode == true) {
+                currentTabOrNull()?.let { tab ->
+                    tab.desktopMode = !tab.desktopMode
+                    applyDesktopMode(tab)
+                }
+            },
+            SheetAction(R.string.menu_vpn_short, R.drawable.ic_vpn, false) {
+                startActivity(Intent(this, VpnActivity::class.java))
+            },
+            SheetAction(R.string.menu_settings, R.drawable.ic_settings, false) {
+                startActivity(Intent(this, SettingsActivity::class.java))
+            }
+        )
+        actions.forEach { action ->
+            grid.addView(createMenuTile(dialog, action, dp))
+        }
+        dialog.setContentView(grid)
+        dialog.show()
+    }
+
+    private fun createMenuTile(dialog: BottomSheetDialog, action: SheetAction, dp: (Int) -> Int): LinearLayout {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            )
+            setPadding(dp(4), dp(10), dp(4), dp(10))
+            isClickable = true
+            isFocusable = true
+            background = rippleDrawable()
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(action.iconRes)
+            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_menu_tile)
+            scaleType = ImageView.ScaleType.CENTER
+            setColorFilter(
+                MaterialColors.getColor(
+                    this,
+                    if (action.isActive) com.google.android.material.R.attr.colorPrimary
+                    else com.google.android.material.R.attr.colorOnSurfaceVariant
+                )
+            )
+        }
+        val label = TextView(this).apply {
+            setText(action.labelRes)
+            textSize = 12f
+            maxLines = 1
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
+            if (action.isActive) setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+        }
+        tile.addView(icon)
+        tile.addView(label)
+        tile.setOnClickListener {
+            dialog.dismiss()
+            action.action()
+        }
+        return tile
+    }
+
+    private fun rippleDrawable(): android.graphics.drawable.Drawable? {
+        val value = android.util.TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        return ContextCompat.getDrawable(this, value.resourceId)
     }
 
     private fun showFindBar() {
@@ -464,33 +570,128 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showTabsDialog() {
-        val titles = tabs.mapIndexed { index, tab ->
-            val base = tab.title.ifBlank { tab.webView.url ?: getString(R.string.tab_empty_title) }
-            val prefix = if (tab.incognito) getString(R.string.tab_incognito_prefix) else ""
-            "${index + 1}. $prefix$base"
+    private fun showTabsSheet() {
+        val dialog = BottomSheetDialog(this)
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(20), dp(16), dp(20))
         }
-        val listView = ListView(this)
-        listView.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, titles)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.menu_tabs)
-            .setView(listView)
-            .setPositiveButton(R.string.menu_new_tab) { _, _ ->
-                newTab()
-                loadHome()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .create()
-        listView.setOnItemClickListener { _, _, which, _ ->
-            dialog.dismiss()
-            switchToTab(which)
+        val title = TextView(this).apply {
+            setText(R.string.tabs_sheet_title)
+            textSize = 18f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
-        listView.setOnItemLongClickListener { _, _, which, _ ->
-            dialog.dismiss()
-            closeTab(which)
-            true
+        root.addView(title)
+        val grid = GridLayout(this).apply {
+            columnCount = 2
+            setPadding(0, dp(12), 0, dp(8))
         }
+        val cardWidth = (resources.displayMetrics.widthPixels - dp(32) - dp(8)) / 2
+        tabs.forEachIndexed { index, tab ->
+            grid.addView(createTabCard(dialog, index, tab, cardWidth, dp))
+        }
+        val scroll = ScrollView(this)
+        scroll.addView(grid)
+        root.addView(scroll)
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(10), 0, 0)
+        }
+        footer.addView(sheetTextButton(R.string.menu_new_tab) {
+            newTab()
+            loadHome()
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        footer.addView(sheetTextButton(R.string.tabs_close_all) {
+            closeAllTabs()
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(footer)
+        dialog.setContentView(root)
         dialog.show()
+    }
+
+    private fun createTabCard(
+        dialog: BottomSheetDialog,
+        index: Int,
+        tab: BrowserTab,
+        width: Int,
+        dp: (Int) -> Int
+    ): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(context, R.drawable.bg_tab_card)
+            setPadding(dp(14), dp(12), dp(10), dp(14))
+            layoutParams = GridLayout.LayoutParams().apply {
+                width = width
+                height = LinearLayout.LayoutParams.WRAP_CONTENT
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            }
+            isClickable = true
+            isFocusable = true
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val prefix = if (tab.incognito) getString(R.string.tab_incognito_prefix) else ""
+        val title = TextView(this).apply {
+            text = prefix + tab.title.ifBlank { tab.webView.url ?: getString(R.string.tab_empty_title) }
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val close = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_close)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+        }
+        row.addView(title)
+        row.addView(close)
+        card.addView(row)
+        val host = TextView(this).apply {
+            text = Uri.parse(tab.webView.url.orEmpty()).host.orEmpty()
+            textSize = 12f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            alpha = 0.6f
+        }
+        card.addView(host)
+        card.setOnClickListener {
+            dialog.dismiss()
+            switchToTab(index)
+        }
+        close.setOnClickListener {
+            dialog.dismiss()
+            closeTab(index)
+        }
+        return card
+    }
+
+    private fun sheetTextButton(labelRes: Int, onClick: () -> Unit): TextView {
+        val density = resources.displayMetrics.density
+        return TextView(this).apply {
+            setText(labelRes)
+            textSize = 15f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, (14 * density).toInt(), 0, (14 * density).toInt())
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+            isClickable = true
+            isFocusable = true
+            background = rippleDrawable()
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun closeAllTabs() {
+        while (tabs.size > 1) {
+            closeTab(tabs.size - 1)
+        }
+        currentTabOrNull()?.webView?.stopLoading()
+        loadHome()
     }
 
     private fun showBookmarksDialog() {
@@ -628,17 +829,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val MENU_NEW_TAB = 1
-        private const val MENU_INCOGNITO = 2
-        private const val MENU_BOOKMARKS = 3
-        private const val MENU_HISTORY = 4
-        private const val MENU_FIND = 5
-        private const val MENU_DESKTOP = 6
-        private const val MENU_SETTINGS = 7
-        private const val MENU_VPN = 8
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64; rv:115.0) Gecko/20100101 Firefox/115.0"
-        private const val HOME_TILES_COUNT = 8
+        private const val HOME_TILES_COUNT = 12
         private var nextTabId = 1L
     }
 }

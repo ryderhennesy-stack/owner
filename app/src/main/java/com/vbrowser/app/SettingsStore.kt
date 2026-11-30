@@ -60,6 +60,13 @@ object SettingsStore {
         }
     }
 
+    fun searchPrefix(engine: String): String = when (engine) {
+        BrowserSettings.ENGINE_GOOGLE -> "https://www.google.com/search?q="
+        BrowserSettings.ENGINE_BING -> "https://www.bing.com/search?q="
+        BrowserSettings.ENGINE_YANDEX -> "https://yandex.ru/search/?text="
+        else -> "https://duckduckgo.com/?q="
+    }
+
     fun engineHome(engine: String): String = when (engine) {
         BrowserSettings.ENGINE_GOOGLE -> "https://www.google.com"
         BrowserSettings.ENGINE_BING -> "https://www.bing.com"

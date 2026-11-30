@@ -54,6 +54,11 @@
     <string name="find_close">Close search</string>
     <string name="find_count">%1$d/%2$d</string>
     <string name="home_title">Speed dial</string>
+    <string name="search_description">Search</string>
+    <string name="incognito_badge">Incognito</string>
+    <string name="tabs_close_all">Close all</string>
+    <string name="tabs_sheet_title">Tabs</string>
+    <string name="menu_vpn_short">VPN</string>
     <string name="home_hint">Your most visited sites will appear here. Type in the address bar to start.</string>
     <string name="incognito_started">Incognito tab: history is not saved</string>
     <string name="tab_incognito_prefix">"Incognito \u2014 "</string>
