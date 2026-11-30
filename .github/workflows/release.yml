@@ -60,18 +60,19 @@ jobs:
             deviceinfo-v*)
               VERSION="${GITHUB_REF_NAME#deviceinfo-}"
               NAME="DeviceInfo-${VERSION}.apk"
-              SRC="deviceinfo/build/outputs/apk/release/app-release.apk"
+              MODULE="deviceinfo"
               TITLE="DeviceInfo ${VERSION}"
               ;;
             *)
               NAME="VBrowser-${GITHUB_REF_NAME}.apk"
-              SRC="app/build/outputs/apk/release/app-release.apk"
+              MODULE="app"
               TITLE="VBrowser ${GITHUB_REF_NAME}"
               ;;
           esac
           if [ "$GITHUB_REF_TYPE" != "tag" ]; then
             NAME="$(echo "$NAME" | sed "s/-v.*apk/-manual-${GITHUB_RUN_NUMBER}.apk/")"
           fi
+          SRC=$(ls "${MODULE}/build/outputs/apk/release/"*.apk | head -n 1)
           cp "$SRC" "$NAME"
           echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
           echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
