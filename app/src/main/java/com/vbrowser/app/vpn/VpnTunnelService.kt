@@ -71,7 +71,7 @@ class VpnTunnelService : VpnService() {
     private fun establishTunnel(): ParcelFileDescriptor? = try {
         Builder()
             .setSession(getString(R.string.vpn_session_name))
-            .setMtu(1500)
+            .setMtu(TUN_MTU)
             .addAddress("10.111.0.2", 32)
             .addDnsServer("1.1.1.1")
             .addDnsServer("8.8.8.8")
@@ -85,9 +85,8 @@ class VpnTunnelService : VpnService() {
     }
 
     private fun runTunnel(vpnInterface: ParcelFileDescriptor, config: VpnConfig) {
-        val effectiveConfig = resolveEffectiveConfig(config)
-        if (effectiveConfig == null) {
-            stopTunnel()
+        if (config.mode == VpnConfig.MODE_XRAY) {
+            runCoreTunnel(vpnInterface, config)
             return
         }
         val output = FileOutputStream(vpnInterface.fileDescriptor)
@@ -98,8 +97,8 @@ class VpnTunnelService : VpnService() {
                 output.flush()
             }
         }
-        val tcp = TcpStack(this, effectiveConfig, tunWriter)
-        val udp = UdpRelay(this, effectiveConfig, tunWriter)
+        val tcp = TcpStack(this, config, tunWriter)
+        val udp = UdpRelay(this, config, tunWriter)
         tcpStack = tcp
         udpRelay = udp
         updateState(STATE_CONNECTED)
@@ -120,16 +119,18 @@ class VpnTunnelService : VpnService() {
         }
     }
 
-    private fun resolveEffectiveConfig(config: VpnConfig): VpnConfig? {
-        if (config.mode != VpnConfig.MODE_XRAY) return config
+    private fun runCoreTunnel(vpnInterface: ParcelFileDescriptor, config: VpnConfig) {
         val profile = resolveProfile(config)
         if (profile == null) {
-            return null
+            stopTunnel()
+            return
         }
         var coreMessage: String? = null
+        val configJson = ShareLinkParser.buildConfig(profile, XRAY_SOCKS_PORT, XRAY_HTTP_PORT, TUN_MTU)
         val started = XrayCoreManager.start(
             applicationContext,
-            ShareLinkParser.buildConfig(profile, XRAY_SOCKS_PORT)
+            configJson,
+            vpnInterface.fd
         ) { _, message ->
             coreMessage = message
             updateState(STATE_CONNECTING, message)
@@ -138,14 +139,21 @@ class VpnTunnelService : VpnService() {
             val reason = coreMessage ?: XrayCoreManager.lastStatusMessage
             val text = getString(R.string.vpn_error_core_start)
             updateState(STATE_DISCONNECTED, if (reason.isNullOrBlank()) text else text + "\n" + reason)
-            return null
+            stopTunnel()
+            return
         }
-        return config.copy(
-            serverHost = LOCAL_SOCKS_HOST,
-            serverPort = XRAY_SOCKS_PORT,
-            username = "",
-            password = ""
-        )
+        BrowserProxyController.enable(XRAY_HTTP_PORT)
+        updateState(STATE_CONNECTED)
+        try {
+            while (running.get()) {
+                Thread.sleep(1000)
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } finally {
+            BrowserProxyController.disable()
+            stopTunnel()
+        }
     }
 
     private fun resolveProfile(config: VpnConfig): XrayProfile? {
@@ -253,8 +261,9 @@ class VpnTunnelService : VpnService() {
         const val EXTRA_STATE = "state"
         const val EXTRA_MESSAGE = "message"
 
-        private const val LOCAL_SOCKS_HOST = "127.0.0.1"
         private const val XRAY_SOCKS_PORT = 10808
+        private const val XRAY_HTTP_PORT = 10809
+        private const val TUN_MTU = 1500
         const val STATE_CONNECTING = "connecting"
         const val STATE_CONNECTED = "connected"
         const val STATE_DISCONNECTED = "disconnected"

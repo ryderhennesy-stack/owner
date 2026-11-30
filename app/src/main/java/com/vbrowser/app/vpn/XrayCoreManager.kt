@@ -19,7 +19,7 @@ object XrayCoreManager {
         private set
 
     @Synchronized
-    fun start(context: Context, configJson: String, onStatus: (Int, String) -> Unit): Boolean {
+    fun start(context: Context, configJson: String, tunFd: Int, onStatus: (Int, String) -> Unit): Boolean {
         lastStatusMessage = null
         return try {
             if (initialized.compareAndSet(false, true)) {
@@ -45,7 +45,7 @@ object XrayCoreManager {
             val newController = Libv2ray.newCoreController(handler)
             controller = newController
             running.set(true)
-            newController.startLoop(configJson, 0)
+            newController.startLoop(configJson, tunFd)
             true
         } catch (e: Throwable) {
             Log.e(TAG, "Xray core failed to start", e)

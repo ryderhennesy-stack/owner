@@ -254,13 +254,29 @@ object ShareLinkParser {
         value
     }
 
-    fun buildConfig(profile: XrayProfile, socksPort: Int): String {
+    fun buildConfig(profile: XrayProfile, socksPort: Int): String =
+        buildConfig(profile, socksPort, 0, 0)
+
+    fun buildConfig(profile: XrayProfile, socksPort: Int, httpPort: Int, tunMtu: Int): String {
         val builder = StringBuilder()
-        builder.append("{\"log\":{\"loglevel\":\"warning\"},")
-        builder.append("\"inbounds\":[{\"tag\":\"socks-in\",\"listen\":\"127.0.0.1\",\"port\":")
+        builder.append("{\"log\":{\"loglevel\":\"warning\"},\"inbounds\":[")
+        builder.append("{\"tag\":\"socks-in\",\"listen\":\"127.0.0.1\",\"port\":")
             .append(socksPort)
             .append(",\"protocol\":\"socks\",\"settings\":{\"auth\":\"noauth\",\"udp\":true,\"userLevel\":0},")
-            .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}],")
+            .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}")
+        if (httpPort > 0) {
+            builder.append(",{\"tag\":\"http-in\",\"listen\":\"127.0.0.1\",\"port\":")
+                .append(httpPort)
+                .append(",\"protocol\":\"http\",\"settings\":{\"auth\":\"noauth\",\"udp\":false},")
+                .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}")
+        }
+        if (tunMtu > 0) {
+            builder.append(",{\"tag\":\"tun\",\"protocol\":\"tun\",\"settings\":{\"name\":\"xray0\",\"MTU\":")
+                .append(tunMtu)
+                .append(",\"userLevel\":0},")
+                .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}")
+        }
+        builder.append("],")
         builder.append("\"outbounds\":[").append(buildOutbound(profile))
             .append(",{\"protocol\":\"freedom\",\"tag\":\"direct\"}]}")
         return builder.toString()

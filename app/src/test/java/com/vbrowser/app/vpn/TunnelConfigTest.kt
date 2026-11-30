@@ -1,0 +1,57 @@
+package com.vbrowser.app.vpn
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TunnelConfigTest {
+
+    private val profile = XrayProfile(
+        name = "test",
+        protocol = ShareLinkParser.PROTOCOL_VLESS,
+        address = "example.com",
+        port = 443,
+        id = "12345678-1234-1234-1234-123456789abc",
+        tlsMode = ShareLinkParser.SECURITY_TLS
+    )
+
+    @Test
+    fun tunnelConfigContainsSocksHttpAndTunInbounds() {
+        val config = JSONObject(ShareLinkParser.buildConfig(profile, 10808, 10809, 1500))
+        val inbounds = config.getJSONArray("inbounds")
+        assertEquals(3, inbounds.length())
+        val byTag = (0 until inbounds.length()).associate {
+            val inbound = inbounds.getJSONObject(it)
+            inbound.getString("tag") to inbound
+        }
+        assertEquals(setOf("socks-in", "http-in", "tun"), byTag.keys)
+        assertEquals(10808, byTag["socks-in"]!!.getInt("port"))
+        assertEquals("127.0.0.1", byTag["socks-in"]!!.getString("listen"))
+        val http = byTag["http-in"]!!
+        assertEquals("http", http.getString("protocol"))
+        assertEquals(10809, http.getInt("port"))
+        assertEquals("127.0.0.1", http.getString("listen"))
+        val tun = byTag["tun"]!!
+        assertEquals("tun", tun.getString("protocol"))
+        assertEquals(1500, tun.getJSONObject("settings").getInt("MTU"))
+        assertTrue(tun.getJSONObject("sniffing").getBoolean("enabled"))
+    }
+
+    @Test
+    fun legacyConfigKeepsSingleSocksInbound() {
+        val config = JSONObject(ShareLinkParser.buildConfig(profile, 10808))
+        val inbounds = config.getJSONArray("inbounds")
+        assertEquals(1, inbounds.length())
+        assertEquals("socks-in", inbounds.getJSONObject(0).getString("tag"))
+    }
+
+    @Test
+    fun tunnelConfigKeepsProxyOutboundBeforeDirect() {
+        val config = JSONObject(ShareLinkParser.buildConfig(profile, 10808, 10809, 1500))
+        val outbounds = config.getJSONArray("outbounds")
+        assertEquals(2, outbounds.length())
+        assertEquals("vless", outbounds.getJSONObject(0).getString("protocol"))
+        assertEquals("direct", outbounds.getJSONObject(1).getString("tag"))
+    }
+}
