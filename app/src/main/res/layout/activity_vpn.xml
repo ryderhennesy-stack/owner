@@ -140,5 +140,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/vpn_disconnect" />
+
+        <Button
+            android:id="@+id/button_reconnect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/vpn_button_reconnect" />
     </LinearLayout>
 </ScrollView>

@@ -6,13 +6,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +37,9 @@ import com.vbrowser.app.vpn.VpnConfig
 import com.vbrowser.app.vpn.VpnConfigStore
 import com.vbrowser.app.vpn.VpnTunnelService
 import com.vbrowser.app.vpn.XrayProfile
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.concurrent.Executors
 
 class VpnActivity : AppCompatActivity() {
 
@@ -44,6 +54,11 @@ class VpnActivity : AppCompatActivity() {
     private lateinit var statusView: TextView
     private lateinit var serverSelected: TextView
     private lateinit var buttonServers: Button
+
+    private val pingExecutor = Executors.newFixedThreadPool(8)
+    private val pingResults = HashMap<Int, Int>()
+    private val reconnectHandler = Handler(Looper.getMainLooper())
+    private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
 
     private val vpnPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -121,6 +136,15 @@ class VpnActivity : AppCompatActivity() {
             val stopIntent = Intent(this, VpnTunnelService::class.java)
                 .setAction(VpnTunnelService.ACTION_STOP)
             startService(stopIntent)
+        }
+
+        findViewById<Button>(R.id.button_reconnect).setOnClickListener {
+            if (currentState != VpnTunnelService.STATE_DISCONNECTED) {
+                stopVpn()
+                reconnectHandler.postDelayed({ startVpnService() }, RECONNECT_DELAY_MS)
+            } else {
+                startVpnService()
+            }
         }
 
         renderState(VpnTunnelService.STATE_DISCONNECTED, null)
@@ -215,20 +239,231 @@ class VpnActivity : AppCompatActivity() {
             ShareLinkParser.parseAuto(input)
         }
 
+    private fun stopVpn() {
+        startService(
+            Intent(this, VpnTunnelService::class.java).setAction(VpnTunnelService.ACTION_STOP)
+        )
+    }
+
     private fun showServerPicker(input: String, loaded: List<XrayProfile>, fallback: List<XrayProfile>) {
-        val profiles = loaded.ifEmpty { fallback }
-        val names = profiles.map { it.name }.toTypedArray()
-        val stored = VpnConfigStore.load(this)
-        val checked = stored.selectedProfile.coerceIn(0, profiles.size - 1)
-        AlertDialog.Builder(this)
+        var profiles = loaded.ifEmpty { fallback }
+        var checked = VpnConfigStore.load(this).selectedProfile.coerceIn(0, profiles.size - 1)
+        pingResults.clear()
+
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val column = LinearLayout(this)
+        column.orientation = LinearLayout.VERTICAL
+        column.setPadding(dp(12), dp(4), dp(12), dp(8))
+
+        val header = TextView(this)
+        header.textSize = 13f
+        header.setTextColor(Color.parseColor("#5F6368"))
+        column.addView(header)
+
+        val listContainer = LinearLayout(this)
+        listContainer.orientation = LinearLayout.VERTICAL
+        column.addView(listContainer)
+
+        val buttonsRow = LinearLayout(this)
+        buttonsRow.orientation = LinearLayout.HORIZONTAL
+        val testButton = Button(this)
+        testButton.text = getString(R.string.vpn_action_test)
+        testButton.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val refreshButton = Button(this)
+        refreshButton.text = getString(R.string.vpn_action_refresh)
+        refreshButton.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        buttonsRow.addView(testButton)
+        buttonsRow.addView(refreshButton)
+        column.addView(buttonsRow)
+
+        val scroll = ScrollView(this)
+        scroll.addView(column)
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.vpn_servers_title)
-            .setSingleChoiceItems(names, checked) { dialog, which ->
-                persistProfiles(input, profiles, which)
-                serverSelected.text = getString(R.string.vpn_server_selected, profiles[which].name)
-                dialog.dismiss()
-            }
+            .setView(scroll)
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .create()
+
+        fun renderRows() {
+            header.text = if (pingResults.isEmpty()) {
+                getString(R.string.vpn_servers_count, profiles.size)
+            } else {
+                val alive = pingResults.values.count { it >= 0 }
+                getString(R.string.vpn_ping_available, alive, profiles.size)
+            }
+            listContainer.removeAllViews()
+            profiles.forEachIndexed { index, profile ->
+                listContainer.addView(
+                    buildPickerRow(
+                        profile, index, index == checked,
+                        dp = dp,
+                        onSelect = {
+                            checked = index
+                            persistProfiles(input, profiles, index)
+                            serverSelected.text = serverLabel(profiles[index], index)
+                            dialog.dismiss()
+                        },
+                        onTestSingle = { pingServers(listOf(index), profiles, ::renderRows)
+                        }
+                    )
+                )
+            }
+        }
+
+        testButton.setOnClickListener {
+            Toast.makeText(this, R.string.vpn_ping_testing, Toast.LENGTH_SHORT).show()
+            pingServers(profiles.indices.toList(), profiles) { renderRows() }
+        }
+        refreshButton.isVisibleOrGone(input.startsWith("http://", true) || input.startsWith("https://", true))
+        refreshButton.setOnClickListener {
+            refreshButton.isEnabled = false
+            testButton.isEnabled = false
+            Toast.makeText(this, R.string.vpn_fetching, Toast.LENGTH_SHORT).show()
+            Thread {
+                val fetched = SubscriptionFetcher.fetch(input)
+                runOnUiThread {
+                    refreshButton.isEnabled = true
+                    testButton.isEnabled = true
+                    if (fetched.isEmpty()) {
+                        Toast.makeText(this, R.string.vpn_subscription_failed, Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    val oldSelected = profiles.getOrNull(checked)
+                    profiles = fetched
+                    checked = fetched.indexOfFirst {
+                        oldSelected != null && it.name == oldSelected.name &&
+                            it.address == oldSelected.address && it.port == oldSelected.port
+                    }.takeIf { it >= 0 } ?: 0
+                    pingResults.clear()
+                    persistProfiles(input, profiles, checked)
+                    serverSelected.text = serverLabel(profiles[checked], checked)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.vpn_subscription_updated, profiles.size),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    renderRows()
+                }
+            }.start()
+        }
+
+        renderRows()
+        dialog.show()
+    }
+
+    private fun serverLabel(profile: XrayProfile, index: Int): String {
+        val base = getString(R.string.vpn_server_selected, profile.name.ifBlank { "#${index + 1}" })
+        val ping = pingResults[index]
+        return if (ping == null) {
+            base
+        } else if (ping < 0) {
+            base + " • " + getString(R.string.vpn_ping_unreachable)
+        } else {
+            base + " • " + getString(R.string.vpn_ping_ms, ping)
+        }
+    }
+
+    private fun buildPickerRow(
+        profile: XrayProfile,
+        index: Int,
+        isSelected: Boolean,
+        dp: (Int) -> Int,
+        onSelect: () -> Unit,
+        onTestSingle: () -> Unit
+    ): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.VERTICAL
+        row.setPadding(dp(12), dp(10), dp(12), dp(10))
+        row.isClickable = true
+        row.background = selectableBackground()
+        if (isSelected) {
+            row.setBackgroundColor(ContextCompat.getColor(this, R.color.row_selected))
+        }
+        row.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        val name = TextView(this)
+        name.text = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
+        name.textSize = 15f
+        name.setTypeface(name.typeface, Typeface.BOLD)
+        row.addView(name)
+
+        val line = LinearLayout(this)
+        line.orientation = LinearLayout.HORIZONTAL
+        line.gravity = Gravity.CENTER_VERTICAL
+        val subtitle = TextView(this)
+        subtitle.text = "${profile.protocol.uppercase()} • ${profile.address}:${profile.port}"
+        subtitle.textSize = 13f
+        subtitle.setTextColor(Color.parseColor("#5F6368"))
+        subtitle.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val ping = pingResults[index]
+        val pingBadge = TextView(this)
+        pingBadge.textSize = 13f
+        when {
+            ping == null -> {
+                pingBadge.text = ""
+            }
+            ping < 0 -> {
+                pingBadge.text = getString(R.string.vpn_ping_unreachable)
+                pingBadge.setTextColor(ContextCompat.getColor(this, R.color.status_error))
+            }
+            ping <= PING_GOOD_MS -> {
+                pingBadge.text = getString(R.string.vpn_ping_ms, ping)
+                pingBadge.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
+            }
+            else -> {
+                pingBadge.text = getString(R.string.vpn_ping_ms, ping)
+                pingBadge.setTextColor(Color.parseColor("#E08A00"))
+            }
+        }
+        line.addView(subtitle)
+        line.addView(pingBadge)
+        row.addView(line)
+
+        row.setOnClickListener { onSelect() }
+        row.setOnLongClickListener {
+            Toast.makeText(this, R.string.vpn_ping_testing_one, Toast.LENGTH_SHORT).show()
+            onTestSingle()
+            true
+        }
+        return row
+    }
+
+    private fun pingServers(indices: List<Int>, profiles: List<XrayProfile>, onUpdate: () -> Unit) {
+        indices.forEach { index ->
+            val profile = profiles.getOrNull(index) ?: return@forEach
+            pingExecutor.execute {
+                val latency = tcpPing(profile.address, profile.port)
+                synchronized(pingResults) {
+                    pingResults[index] = latency
+                }
+                runOnUiThread { onUpdate() }
+            }
+        }
+    }
+
+    private fun tcpPing(host: String, port: Int): Int = try {
+        val start = System.currentTimeMillis()
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress(host, port), PING_TIMEOUT_MS)
+        }
+        (System.currentTimeMillis() - start).toInt()
+    } catch (_: Exception) {
+        -1
+    }
+
+    private fun selectableBackground(): android.graphics.drawable.Drawable? {
+        val value = android.util.TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        return ContextCompat.getDrawable(this, value.resourceId)
+    }
+
+    private fun Button.isVisibleOrGone(visible: Boolean) {
+        visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun persistProfiles(input: String, profiles: List<XrayProfile>, selected: Int) {
@@ -256,6 +491,7 @@ class VpnActivity : AppCompatActivity() {
     }
 
     private fun renderState(state: String, message: String?) {
+        currentState = state
         val textRes = when (state) {
             VpnTunnelService.STATE_CONNECTING -> R.string.vpn_status_connecting
             VpnTunnelService.STATE_CONNECTED -> R.string.vpn_status_connected
@@ -265,5 +501,14 @@ class VpnActivity : AppCompatActivity() {
         if (!message.isNullOrBlank()) {
             statusView.text = getString(textRes) + "\n" + message
         }
+        if (state == VpnTunnelService.STATE_DISCONNECTED) {
+            renderSelectedServer()
+        }
+    }
+
+    companion object {
+        private const val PING_TIMEOUT_MS = 3000
+        private const val PING_GOOD_MS = 200
+        private const val RECONNECT_DELAY_MS = 1000L
     }
 }

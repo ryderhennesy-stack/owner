@@ -117,4 +117,16 @@
     <string name="passwords_field_empty">Fill in the site and password fields</string>
     <string name="action_add">Add</string>
     <string name="action_delete">Delete</string>
+    <string name="vpn_button_reconnect">Reconnect</string>
+    <string name="vpn_action_test">Check all</string>
+    <string name="vpn_action_refresh">Update subscription</string>
+    <string name="vpn_ping_testing">Checking servers…</string>
+    <string name="vpn_ping_testing_one">Checking server…</string>
+    <string name="vpn_ping_ms">%1$d ms</string>
+    <string name="vpn_ping_unreachable">unreachable</string>
+    <string name="vpn_ping_available">Available: %1$d of %2$d</string>
+    <string name="vpn_servers_count">%1$d servers</string>
+    <string name="vpn_fetching">Fetching…</string>
+    <string name="vpn_subscription_updated">Subscription updated: %1$d servers</string>
+    <string name="vpn_subscription_failed">Failed to update subscription</string>
 </resources>

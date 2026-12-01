@@ -117,4 +117,16 @@
     <string name="passwords_field_empty">Заполните сайт и пароль</string>
     <string name="action_add">Добавить</string>
     <string name="action_delete">Удалить</string>
+    <string name="vpn_button_reconnect">Переподключить</string>
+    <string name="vpn_action_test">Проверить все</string>
+    <string name="vpn_action_refresh">Обновить подписку</string>
+    <string name="vpn_ping_testing">Проверяю серверы…</string>
+    <string name="vpn_ping_testing_one">Проверяю сервер…</string>
+    <string name="vpn_ping_ms">%1$d мс</string>
+    <string name="vpn_ping_unreachable">недоступен</string>
+    <string name="vpn_ping_available">Доступно: %1$d из %2$d</string>
+    <string name="vpn_servers_count">Серверов: %1$d</string>
+    <string name="vpn_fetching">Загружаю…</string>
+    <string name="vpn_subscription_updated">Подписка обновлена: %1$d серверов</string>
+    <string name="vpn_subscription_failed">Не удалось обновить подписку</string>
 </resources>

@@ -4,4 +4,7 @@
     <color name="primary_dark">#C40F1F</color>
     <color name="accent">#FF1B2D</color>
     <color name="ic_launcher_background">#1C1B22</color>
+    <color name="status_connected">#1EA84C</color>
+    <color name="status_error">#E04B3A</color>
+    <color name="row_selected">#DCE8FF</color>
 </resources>
