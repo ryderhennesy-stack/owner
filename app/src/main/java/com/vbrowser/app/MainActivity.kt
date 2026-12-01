@@ -47,6 +47,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import java.net.URLEncoder
 
 class MainActivity : AppCompatActivity() {
@@ -64,6 +67,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var findInput: EditText
     private lateinit var findCount: TextView
     private lateinit var suggestionsPanel: LinearLayout
+    private lateinit var pullRefresh: SwipeRefreshLayout
+
+    private var fullscreenView: View? = null
+    private var fullscreenCallback: CustomViewCallback? = null
 
     private val tabs = mutableListOf<BrowserTab>()
     private var currentTab = -1
@@ -88,6 +95,12 @@ class MainActivity : AppCompatActivity() {
         findInput = findViewById(R.id.find_input)
         findCount = findViewById(R.id.find_count)
         suggestionsPanel = findViewById(R.id.suggestions_panel)
+        pullRefresh = findViewById(R.id.pull_refresh)
+        pullRefresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.primary))
+        pullRefresh.setOnRefreshListener {
+            haptic()
+            activeWebView()?.reload()
+        }
 
         setupEdgeToEdge()
 
@@ -151,6 +164,10 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (fullscreenView != null) {
+                    exitFullscreen()
+                    return
+                }
                 if (findBar.isVisible) {
                     hideFindBar()
                     return
@@ -210,6 +227,13 @@ class MainActivity : AppCompatActivity() {
         updateSystemBarAppearance()
     }
 
+    private fun isDarkTheme(): Boolean = when (settings.theme) {
+        BrowserSettings.THEME_LIGHT -> false
+        BrowserSettings.THEME_DARK -> true
+        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+    }
+
     private fun updateSystemBarAppearance() {
         val lightBars = when (settings.theme) {
             BrowserSettings.THEME_LIGHT -> true
@@ -248,6 +272,9 @@ class MainActivity : AppCompatActivity() {
             textZoom = settings.textZoom
             loadsImagesAutomatically = !settings.dataSaver
             userAgentString = desktopUserAgentOrDefault(tab.desktopMode)
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDarkTheme())
         }
         webView.isFocusableInTouchMode = true
         webView.webViewClient = TabWebViewClient(tab)
@@ -439,6 +466,42 @@ class MainActivity : AppCompatActivity() {
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
+
+    private fun enterFullscreen(view: View?, callback: CustomViewCallback?) {
+        val custom = view ?: return
+        if (fullscreenView != null) {
+            callback?.onCustomViewHidden()
+            return
+        }
+        fullscreenView = custom
+        fullscreenCallback = callback
+        topBar.isVisible = false
+        bottomBar.isVisible = false
+        pullRefresh.isVisible = false
+        root.addView(
+            custom,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        haptic()
+    }
+
+    private fun exitFullscreen() {
+        val custom = fullscreenView ?: return
+        fullscreenView = null
+        fullscreenCallback = null
+        root.removeView(custom)
+        topBar.isVisible = true
+        bottomBar.isVisible = true
+        pullRefresh.isVisible = true
+        haptic()
+    }
+
+    private fun haptic() {
+        root.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+    }
 
     private fun openAddress(input: String) {
         val url = normalizeAddress(input)
@@ -714,6 +777,7 @@ class MainActivity : AppCompatActivity() {
         tile.addView(label)
         tile.setOnClickListener {
             dialog.dismiss()
+            haptic()
             action.action()
         }
         return tile
@@ -966,6 +1030,10 @@ class MainActivity : AppCompatActivity() {
 
     private inner class TabWebViewClient(private val tab: BrowserTab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (fullscreenView != null) {
+                exitFullscreen()
+                return true
+            }
             val url = request.url
             if (url.scheme == "http" || url.scheme == "https") return false
             try {
@@ -990,6 +1058,9 @@ class MainActivity : AppCompatActivity() {
             }
             if (!tab.incognito && finalUrl.startsWith("http") && finalUrl != SettingsStore.HOME_BASE_URL) {
                 BrowserStore.addHistory(this@MainActivity, finalUrl, tab.title)
+            }
+            if (tab === currentTabOrNull()) {
+                pullRefresh.isRefreshing = false
             }
         }
     }
@@ -1019,6 +1090,14 @@ class MainActivity : AppCompatActivity() {
             callback: android.webkit.GeolocationPermissions.Callback?
         ) {
             callback?.invoke(origin, settings.sitePermissions, false)
+        }
+
+        override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+            enterFullscreen(view, callback)
+        }
+
+        override fun onHideCustomView() {
+            exitFullscreen()
         }
     }
 
