@@ -54,7 +54,7 @@ import java.net.URLEncoder
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var root: View
+    private lateinit var root: ViewGroup
     private lateinit var topBar: View
     private lateinit var bottomBar: View
     private lateinit var container: FrameLayout
@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pullRefresh: SwipeRefreshLayout
 
     private var fullscreenView: View? = null
-    private var fullscreenCallback: CustomViewCallback? = null
+    private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
 
     private val tabs = mutableListOf<BrowserTab>()
     private var currentTab = -1
@@ -467,7 +467,7 @@ class MainActivity : AppCompatActivity() {
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
 
-    private fun enterFullscreen(view: View?, callback: CustomViewCallback?) {
+    private fun enterFullscreen(view: View?, callback: WebChromeClient.CustomViewCallback?) {
         val custom = view ?: return
         if (fullscreenView != null) {
             callback?.onCustomViewHidden()
@@ -1092,7 +1092,7 @@ class MainActivity : AppCompatActivity() {
             callback?.invoke(origin, settings.sitePermissions, false)
         }
 
-        override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+        override fun onShowCustomView(view: View?, callback: WebChromeClient.CustomViewCallback?) {
             enterFullscreen(view, callback)
         }
 
