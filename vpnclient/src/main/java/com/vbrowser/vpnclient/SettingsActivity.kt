@@ -188,13 +188,6 @@ class SettingsActivity : AppCompatActivity() {
         splitRow.setOnClickListener { showSplitDialog() }
         netCard.addView(splitRow)
         netCard.addView(divider())
-        val resourceRow = valueRow(
-            getString(R.string.setting_resource_mode),
-            resourceModeLabel(VpnSettings.resourceMode(this))
-        )
-        resourceRow.setOnClickListener { showResourceModeDialog() }
-        netCard.addView(resourceRow)
-        netCard.addView(divider())
         val mtuRow = valueRow(getString(R.string.setting_mtu), VpnSettings.mtu(this).toString())
         mtuRow.setOnClickListener { showIntDialog(R.string.setting_mtu, VpnSettings.mtu(this), 1200, 9000, R.string.toast_mtu_invalid) { v -> VpnSettings.setMtu(this, v) } }
         netCard.addView(mtuRow)
@@ -766,36 +759,6 @@ class SettingsActivity : AppCompatActivity() {
                     ThemeKit.setTheme(this, values[which])
                     recreate()
                 }
-            }
-            .setNegativeButton(getString(R.string.action_cancel), null)
-            .show()
-    }
-
-    private fun resourceModeLabel(value: String): String = when (value) {
-        VpnSettings.RESOURCE_MODE_BATTERY -> getString(R.string.resource_mode_battery)
-        VpnSettings.RESOURCE_MODE_TRAFFIC -> getString(R.string.resource_mode_traffic)
-        else -> getString(R.string.resource_mode_performance)
-    }
-
-    private fun showResourceModeDialog() {
-        val modes = arrayOf(
-            getString(R.string.resource_mode_performance),
-            getString(R.string.resource_mode_battery),
-            getString(R.string.resource_mode_traffic)
-        )
-        val values = arrayOf(
-            VpnSettings.RESOURCE_MODE_PERFORMANCE,
-            VpnSettings.RESOURCE_MODE_BATTERY,
-            VpnSettings.RESOURCE_MODE_TRAFFIC
-        )
-        val checked = values.indexOf(VpnSettings.resourceMode(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.setting_resource_mode))
-            .setSingleChoiceItems(modes, checked) { dialog, which ->
-                VpnSettings.setResourceMode(this, values[which])
-                dialog.dismiss()
-                rebuildAll()
-                toast(getString(R.string.resource_mode_hint))
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()

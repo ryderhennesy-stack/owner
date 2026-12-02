@@ -223,6 +223,16 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
         findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
         findViewById<View>(R.id.button_best).setOnClickListener { connectToBestServer() }
+        findViewById<View>(R.id.mode_perf).setOnClickListener {
+            setResourceMode(VpnSettings.RESOURCE_MODE_PERFORMANCE)
+        }
+        findViewById<View>(R.id.mode_battery).setOnClickListener {
+            setResourceMode(VpnSettings.RESOURCE_MODE_BATTERY)
+        }
+        findViewById<View>(R.id.mode_traffic).setOnClickListener {
+            setResourceMode(VpnSettings.RESOURCE_MODE_TRAFFIC)
+        }
+        renderResourceModes()
         findViewById<View>(R.id.button_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -1428,6 +1438,29 @@ class MainActivity : AppCompatActivity() {
             uptimeText.visibility = View.VISIBLE
         } else {
             uptimeText.visibility = View.GONE
+        }
+    }
+
+    /** Режим расхода ресурсов: селектор в «Инструментах». */
+    private fun setResourceMode(mode: String) {
+        VpnSettings.setResourceMode(this, mode)
+        renderResourceModes()
+        toast(getString(R.string.resource_mode_hint))
+    }
+
+    private fun renderResourceModes() {
+        val current = VpnSettings.resourceMode(this)
+        val accent = ThemeKit.accent(this)
+        val normal = ThemeKit.onSurfaceAlpha(this, 0x66)
+        mapOf(
+            R.id.mode_perf to VpnSettings.RESOURCE_MODE_PERFORMANCE,
+            R.id.mode_battery to VpnSettings.RESOURCE_MODE_BATTERY,
+            R.id.mode_traffic to VpnSettings.RESOURCE_MODE_TRAFFIC
+        ).forEach { (id, mode) ->
+            val chip = findViewById<TextView>(id) ?: return@forEach
+            val active = mode == current
+            chip.setTextColor(if (active) accent else normal)
+            chip.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
         }
     }
 
