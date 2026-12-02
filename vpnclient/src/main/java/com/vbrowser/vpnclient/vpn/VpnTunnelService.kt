@@ -54,18 +54,20 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return
         }
-        val vpnInterface = if (VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY) {
+        val proxyMode = VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
+            config.mode == VpnConfig.MODE_XRAY
+        val vpnInterface = if (proxyMode) {
             null
         } else {
             establishTunnel()
         }
-        if (VpnSettings.runMode(this) != VpnSettings.RUN_MODE_PROXY && vpnInterface == null) {
+        if (!proxyMode && vpnInterface == null) {
             stopTunnel()
             return
         }
         tunnelInterface = vpnInterface
         Thread {
-            if (vpnInterface != null) runTunnel(vpnInterface, config) else runProxyTunnel(config)
+            if (proxyMode) runProxyTunnel(config) else runTunnel(vpnInterface!!, config)
         }.apply {
             name = "vbrowser-tunnel"
             start()

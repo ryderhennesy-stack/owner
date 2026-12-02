@@ -36,11 +36,11 @@ import androidx.core.view.WindowInsetsCompat
 import android.widget.Switch
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.ShareLinkParser
+import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
-import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
 import java.net.InetSocketAddress
@@ -229,10 +229,17 @@ class MainActivity : AppCompatActivity() {
         }
         val config = VpnConfigStore.load(this)
         val selectedIndex = config.selectedProfile.coerceIn(0, profiles.size - 1)
+        val selectedProfile = profiles[selectedIndex]
+        val useBuiltin = VpnSettings.engine(this) == VpnSettings.ENGINE_BUILTIN ||
+            selectedProfile.protocol == ShareLinkParser.PROTOCOL_SOCKS5
         VpnConfigStore.save(
             this,
             config.copy(
-                mode = VpnConfig.MODE_XRAY,
+                mode = if (useBuiltin) VpnConfig.MODE_SOCKS5 else VpnConfig.MODE_XRAY,
+                serverHost = if (useBuiltin) selectedProfile.address else config.serverHost,
+                serverPort = if (useBuiltin) selectedProfile.port else config.serverPort,
+                username = if (useBuiltin) selectedProfile.id else config.username,
+                password = if (useBuiltin) selectedProfile.method else config.password,
                 xrayLink = config.xrayLink,
                 profilesJson = ProfileStorage.toJson(profiles),
                 selectedProfile = selectedIndex

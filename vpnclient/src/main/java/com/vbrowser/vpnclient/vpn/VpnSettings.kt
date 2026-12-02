@@ -25,6 +25,7 @@ object VpnSettings {
     private const val KEY_MTU = "tun_mtu"
 
     // Core
+    private const val KEY_ENGINE = "engine"
     private const val KEY_SNIFFING = "sniffing"
     private const val KEY_ROUTE_ONLY = "route_only"
     private const val KEY_LOCAL_PROXY = "local_proxy"
@@ -61,6 +62,9 @@ object VpnSettings {
 
     const val RUN_MODE_VPN = "vpn"
     const val RUN_MODE_PROXY = "proxy"
+
+    const val ENGINE_XRAY = "xray"
+    const val ENGINE_BUILTIN = "builtin"
 
     // ---------- Interface ----------
     fun showSpeed(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_SPEED, false)
@@ -114,6 +118,9 @@ object VpnSettings {
     fun setMtu(context: Context, value: Int) = put(context, KEY_MTU, value.coerceIn(1200, 9000))
 
     // ---------- Core ----------
+    fun engine(context: Context): String = prefs(context).getString(KEY_ENGINE, ENGINE_XRAY) ?: ENGINE_XRAY
+    fun setEngine(context: Context, v: String) = put(context, KEY_ENGINE, v)
+
     fun sniffing(context: Context): Boolean = prefs(context).getBoolean(KEY_SNIFFING, true)
     fun setSniffing(context: Context, v: Boolean) = put(context, KEY_SNIFFING, v)
 

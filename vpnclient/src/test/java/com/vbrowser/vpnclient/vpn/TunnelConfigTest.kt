@@ -54,4 +54,36 @@ class TunnelConfigTest {
         assertEquals("vless", outbounds.getJSONObject(0).getString("protocol"))
         assertEquals("direct", outbounds.getJSONObject(1).getString("tag"))
     }
+
+    @Test
+    fun bypassLanUsesPlainCidrsWithoutGeoip() {
+        val config = JSONObject(
+            ShareLinkParser.buildConfig(
+                profile,
+                10808,
+                10809,
+                1500,
+                CoreOptions(bypassLan = true)
+            )
+        )
+        val rule = config.getJSONObject("routing").getJSONArray("rules").getJSONObject(0)
+        assertEquals("direct", rule.getString("outboundTag"))
+        val ips = rule.getJSONArray("ip")
+        assertTrue(ips.length() > 0)
+        for (i in 0 until ips.length()) {
+            assertTrue(!ips.getString(i).startsWith("geoip:"))
+        }
+    }
+
+    @Test
+    fun parsesSocks5LinkForBuiltinEngine() {
+        val parsed = ShareLinkParser.parseLink("socks5://user:secret@proxy.example.com:1080#My%20Proxy")
+            ?: throw AssertionError("socks5 link must parse")
+        assertEquals("socks5", parsed.protocol)
+        assertEquals("proxy.example.com", parsed.address)
+        assertEquals(1080, parsed.port)
+        assertEquals("user", parsed.id)
+        assertEquals("secret", parsed.method)
+        assertEquals("My Proxy", parsed.name)
+    }
 }

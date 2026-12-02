@@ -182,6 +182,15 @@ class SettingsActivity : AppCompatActivity() {
     private fun buildCoreSection() {
         list.addView(sectionLabel(getString(R.string.settings_section_core)))
 
+        val engineCard = glassCard()
+        val engineRow = valueRow(
+            getString(R.string.setting_engine),
+            engineLabel(VpnSettings.engine(this))
+        )
+        engineRow.setOnClickListener { showEngineDialog() }
+        engineCard.addView(engineRow)
+        list.addView(engineCard)
+
         val sniffCard = glassCard()
         sniffCard.addView(
             toggleRow(getString(R.string.setting_sniffing), VpnSettings.sniffing(this)) { enabled -> VpnSettings.setSniffing(this, enabled) }
@@ -359,6 +368,29 @@ class SettingsActivity : AppCompatActivity() {
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
+    }
+
+    private fun showEngineDialog() {
+        val values = arrayOf(VpnSettings.ENGINE_XRAY, VpnSettings.ENGINE_BUILTIN)
+        val labels = arrayOf(
+            getString(R.string.engine_xray),
+            getString(R.string.engine_builtin)
+        )
+        val current = values.indexOf(VpnSettings.engine(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_engine))
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                VpnSettings.setEngine(this, values[which])
+                dialog.dismiss()
+                rebuildAll()
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun engineLabel(value: String): String = when (value) {
+        VpnSettings.ENGINE_BUILTIN -> getString(R.string.engine_builtin)
+        else -> getString(R.string.engine_xray)
     }
 
     private fun showLogLevelDialog() {

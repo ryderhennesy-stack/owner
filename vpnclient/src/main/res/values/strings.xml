@@ -97,6 +97,9 @@
     <string name="setting_tun_address">Адрес интерфейса VPN</string>
 
     <string name="settings_section_core">Настройки ядра</string>
+    <string name="setting_engine">Ядро</string>
+    <string name="engine_xray">Xray (рекомендуется)</string>
+    <string name="engine_builtin">Встроенное (SOCKS5)</string>
     <string name="setting_sniffing">Анализировать трафик (sniffing)</string>
     <string name="setting_route_only">Домен только для маршрутизации (routeOnly)</string>
     <string name="setting_local_proxy">Использовать локальный прокси</string>

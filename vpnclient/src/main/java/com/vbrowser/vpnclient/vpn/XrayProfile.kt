@@ -78,7 +78,35 @@ object ShareLinkParser {
         link.startsWith("trojan://", ignoreCase = true) -> parseQueryLink(link, PROTOCOL_TROJAN)
         link.startsWith("vmess://", ignoreCase = true) -> parseVmess(link)
         link.startsWith("ss://", ignoreCase = true) -> parseShadowsocks(link)
+        link.startsWith("socks5://", ignoreCase = true) -> parseSocks5(link)
         else -> null
+    }
+
+    /** socks5://[user:pass@]host:port#имя — для встроенного ядра. */
+    private fun parseSocks5(link: String): XrayProfile? {
+        val body = link.substringAfter("://", "").substringBefore('#')
+        val name = urlDecode(link.substringAfterLast('#', ""))
+        var user = ""
+        var password = ""
+        var hostPort = body
+        val at = body.lastIndexOf('@')
+        if (at >= 0) {
+            val credentials = urlDecode(body.substring(0, at))
+            user = credentials.substringBefore(':')
+            password = credentials.substringAfter(':', "")
+            hostPort = body.substring(at + 1)
+        }
+        val host = hostPort.substringBeforeLast(':').trim()
+        val port = hostPort.substringAfterLast(':', "").trim().toIntOrNull() ?: return null
+        if (host.isEmpty() || port !in 1..65535) return null
+        return XrayProfile(
+            name = name.ifEmpty { host },
+            protocol = PROTOCOL_SOCKS5,
+            address = host,
+            port = port,
+            id = user,
+            method = password
+        )
     }
 
     private fun parseQueryLink(link: String, protocol: String): XrayProfile? {
@@ -386,7 +414,7 @@ object ShareLinkParser {
                     JSONArray().put(
                         JSONObject()
                             .put("type", "field")
-                            .put("ip", JSONArray().put("geoip:private"))
+                            .put("ip", JSONArray(PRIVATE_IP_RANGES.map { it }))
                             .put("outboundTag", "direct")
                     )
                 )
@@ -578,7 +606,23 @@ object ShareLinkParser {
     const val PROTOCOL_VMESS = "vmess"
     const val PROTOCOL_TROJAN = "trojan"
     const val PROTOCOL_SHADOWSOCKS = "shadowsocks"
+    const val PROTOCOL_SOCKS5 = "socks5"
     const val SECURITY_NONE = "none"
     const val SECURITY_TLS = "tls"
     const val SECURITY_REALITY = "reality"
+
+    /** Приватные диапазоны IP без использования geoip.dat (его нет в AndroidLibXrayLite). */
+    val PRIVATE_IP_RANGES = arrayOf(
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "169.254.0.0/16",
+        "127.0.0.0/8",
+        "100.64.0.0/10",
+        "224.0.0.0/4",
+        "::1/128",
+        "fe80::/10",
+        "fc00::/7",
+        "ff00::/8"
+    )
 }
