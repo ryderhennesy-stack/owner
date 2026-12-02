@@ -71,7 +71,7 @@ class VpnTunnelService : VpnService() {
     private fun establishTunnel(): ParcelFileDescriptor? = try {
         Builder()
             .setSession(getString(R.string.vpn_session_name))
-            .setMtu(TUN_MTU)
+            .setMtu(VpnSettings.mtu(this))
             .addAddress("10.111.0.2", 32)
             .addDnsServer("1.1.1.1")
             .addDnsServer("8.8.8.8")
@@ -126,7 +126,12 @@ class VpnTunnelService : VpnService() {
             return
         }
         var coreMessage: String? = null
-        val configJson = ShareLinkParser.buildConfig(profile, XRAY_SOCKS_PORT, XRAY_HTTP_PORT, TUN_MTU)
+        val configJson = ShareLinkParser.buildConfig(
+            profile,
+            VpnSettings.socksPort(this),
+            VpnSettings.httpPort(this),
+            VpnSettings.mtu(this)
+        )
         val started = XrayCoreManager.start(
             applicationContext,
             configJson,
@@ -259,9 +264,6 @@ class VpnTunnelService : VpnService() {
         const val EXTRA_STATE = "state"
         const val EXTRA_MESSAGE = "message"
 
-        private const val XRAY_SOCKS_PORT = 10808
-        private const val XRAY_HTTP_PORT = 10809
-        private const val TUN_MTU = 1500
         const val STATE_CONNECTING = "connecting"
         const val STATE_CONNECTED = "connected"
         const val STATE_DISCONNECTED = "disconnected"

@@ -159,6 +159,9 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.button_refresh).setOnClickListener { refreshSubscription() }
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
+        findViewById<View>(R.id.button_settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
 
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         autoConnectSwitch.setOnCheckedChangeListener { _, checked ->
@@ -184,6 +187,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         maybeAutoConnect()
     }
 
@@ -244,9 +248,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startVpnService() {
-        val intent = Intent(this, VpnTunnelService::class.java)
-            .setAction(VpnTunnelService.ACTION_START)
-        ContextCompat.startForegroundService(this, intent)
+        runCatching {
+            val intent = Intent(this, VpnTunnelService::class.java)
+                .setAction(VpnTunnelService.ACTION_START)
+            ContextCompat.startForegroundService(this, intent)
+        }.onFailure {
+            toast(getString(R.string.toast_start_failed))
+        }
         renderState(null)
     }
 
@@ -493,7 +501,9 @@ class MainActivity : AppCompatActivity() {
 
         val textColumn = LinearLayout(this)
         textColumn.orientation = LinearLayout.VERTICAL
-        textColumn.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val textParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        textParams.marginEnd = dp(8)
+        textColumn.layoutParams = textParams
 
         val name = TextView(this)
         name.text = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
@@ -518,6 +528,10 @@ class MainActivity : AppCompatActivity() {
         chip.setTextColor(Color.WHITE)
         chip.background = chipDrawable(profile.protocol)
         chip.setPadding(dp(8), dp(3), dp(8), dp(3))
+        chip.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(8) }
 
         val ping = TextView(this)
         ping.tag = "server_ping_$index"
@@ -525,6 +539,10 @@ class MainActivity : AppCompatActivity() {
         ping.setTypeface(ping.typeface, Typeface.BOLD)
         val known = latencyMap[index]
         if (known != null) renderPingBadge(ping, known)
+        ping.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(6) }
 
         val check = TextView(this)
         check.text = if (isSelected) "✓" else ""

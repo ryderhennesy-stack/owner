@@ -51,4 +51,24 @@
     <string name="menu_ping">Проверить пинг</string>
     <string name="current_server_none">Сервер не выбран</string>
     <string name="current_server_fmt">Текущий: %1$s</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_connection">Подключение</string>
+    <string name="settings_section_servers">Серверы</string>
+    <string name="settings_section_about">О приложении</string>
+    <string name="setting_mtu">MTU (tun)</string>
+    <string name="setting_socks_port">Локальный порт SOCKS</string>
+    <string name="setting_http_port">Локальный порт HTTP</string>
+    <string name="setting_clear_servers">Удалить все серверы</string>
+    <string name="setting_clear_servers_confirm">Все серверы будут удалены из списка. Действие нельзя отменить.</string>
+    <string name="toast_servers_cleared">Серверы удалены</string>
+    <string name="toast_start_failed">Не удалось запустить VPN-службу</string>
+    <string name="toast_port_invalid">Порт должен быть от 1024 до 65535</string>
+    <string name="toast_mtu_invalid">MTU должен быть от 1200 до 9000</string>
+    <string name="about_version">Версия</string>
+    <string name="about_core">Ядро</string>
+    <string name="about_core_value">Xray-core</string>
+    <string name="about_protocols">Протоколы</string>
+    <string name="about_protocols_value">VLESS, VMess, Trojan, Shadowsocks</string>
+    <string name="dialog_ok">ОК</string>
 </resources>
