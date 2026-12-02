@@ -187,10 +187,6 @@ class SettingsActivity : AppCompatActivity() {
         resourceRow.setOnClickListener { showResourceModeDialog() }
         netCard.addView(resourceRow)
         netCard.addView(divider())
-        val tunRow = valueRow(getString(R.string.setting_tun_address), VpnSettings.tunAddress(this))
-        tunRow.setOnClickListener { showTextDialog(R.string.setting_tun_address, VpnSettings.tunAddress(this)) { v -> VpnSettings.setTunAddress(this, v) } }
-        netCard.addView(tunRow)
-        netCard.addView(divider())
         val mtuRow = valueRow(getString(R.string.setting_mtu), VpnSettings.mtu(this).toString())
         mtuRow.setOnClickListener { showIntDialog(R.string.setting_mtu, VpnSettings.mtu(this), 1200, 9000, R.string.toast_mtu_invalid) { v -> VpnSettings.setMtu(this, v) } }
         netCard.addView(mtuRow)
@@ -235,14 +231,6 @@ class SettingsActivity : AppCompatActivity() {
         val portRow = valueRow(getString(R.string.setting_proxy_port), VpnSettings.socksPort(this).toString())
         portRow.setOnClickListener { showIntDialog(R.string.setting_proxy_port, VpnSettings.socksPort(this), 1024, 65535, R.string.toast_port_invalid) { v -> VpnSettings.setSocksPort(this, v) } }
         proxyCard.addView(portRow)
-        proxyCard.addView(divider())
-        val userRow = valueRow(getString(R.string.setting_proxy_user), VpnSettings.proxyUser(this).ifEmpty { "—" })
-        userRow.setOnClickListener { showTextDialog(R.string.setting_proxy_user, VpnSettings.proxyUser(this)) { v -> VpnSettings.setProxyUser(this, v) } }
-        proxyCard.addView(userRow)
-        proxyCard.addView(divider())
-        val passwordRow = valueRow(getString(R.string.setting_proxy_password), VpnSettings.proxyPassword(this).ifEmpty { "—" })
-        passwordRow.setOnClickListener { showTextDialog(R.string.setting_proxy_password, VpnSettings.proxyPassword(this)) { v -> VpnSettings.setProxyPassword(this, v) } }
-        proxyCard.addView(passwordRow)
         proxyCard.addView(divider())
         proxyCard.addView(
             toggleRow(getString(R.string.setting_socks_udp), VpnSettings.socksUdp(this)) { enabled -> VpnSettings.setSocksUdp(this, enabled) }
@@ -289,18 +277,6 @@ class SettingsActivity : AppCompatActivity() {
         fragmentCard.addView(
             toggleRow(getString(R.string.setting_fragment), VpnSettings.fragmentEnabled(this)) { enabled -> VpnSettings.setFragmentEnabled(this, enabled) }
         )
-        fragmentCard.addView(divider())
-        val packetsRow = valueRow(getString(R.string.setting_fragment_packets), VpnSettings.fragmentPackets(this))
-        packetsRow.setOnClickListener { showTextDialog(R.string.setting_fragment_packets, VpnSettings.fragmentPackets(this)) { v -> VpnSettings.setFragmentPackets(this, v) } }
-        fragmentCard.addView(packetsRow)
-        fragmentCard.addView(divider())
-        val lengthRow = valueRow(getString(R.string.setting_fragment_length), VpnSettings.fragmentLength(this))
-        lengthRow.setOnClickListener { showTextDialog(R.string.setting_fragment_length, VpnSettings.fragmentLength(this)) { v -> VpnSettings.setFragmentLength(this, v) } }
-        fragmentCard.addView(lengthRow)
-        fragmentCard.addView(divider())
-        val intervalRow = valueRow(getString(R.string.setting_fragment_interval), VpnSettings.fragmentInterval(this))
-        intervalRow.setOnClickListener { showTextDialog(R.string.setting_fragment_interval, VpnSettings.fragmentInterval(this)) { v -> VpnSettings.setFragmentInterval(this, v) } }
-        fragmentCard.addView(intervalRow)
         list.addView(fragmentCard)
     }
 

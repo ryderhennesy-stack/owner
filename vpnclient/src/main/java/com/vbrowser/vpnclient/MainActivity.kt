@@ -72,6 +72,15 @@ class MainActivity : AppCompatActivity() {
     private var resCpuValue: TextView? = null
     private var resTrafficValue: TextView? = null
     private var lastCpuSample: Pair<Long, Long>? = null
+    private var currentServerSpeed: TextView? = null
+    private var subInfoCard: View? = null
+    private var subUrlValue: TextView? = null
+    private var subUpdatedValue: TextView? = null
+    private var subTrafficRow: View? = null
+    private var subTrafficValue: TextView? = null
+    private var subExpireRow: View? = null
+    private var subExpireValue: TextView? = null
+    private val speedResults = HashMap<Int, Double>()
 
     private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
     private var protocolFilter: String? = null
@@ -168,6 +177,15 @@ class MainActivity : AppCompatActivity() {
         resRamValue = findViewById(R.id.res_ram_value)
         resCpuValue = findViewById(R.id.res_cpu_value)
         resTrafficValue = findViewById(R.id.res_traffic_value)
+        currentServerSpeed = findViewById(R.id.current_server_speed)
+        subInfoCard = findViewById(R.id.sub_info_card)
+        subUrlValue = findViewById(R.id.sub_url_value)
+        subUpdatedValue = findViewById(R.id.sub_updated_value)
+        subTrafficRow = findViewById(R.id.sub_traffic_row)
+        subTrafficValue = findViewById(R.id.sub_traffic_value)
+        subExpireRow = findViewById(R.id.sub_expire_row)
+        subExpireValue = findViewById(R.id.sub_expire_value)
+        loadSpeedResults()
 
         runCatching {
             if (XrayCoreManager.isRunning()) {
@@ -212,6 +230,7 @@ class MainActivity : AppCompatActivity() {
 
         renderState(null)
         renderServers()
+        renderSubscriptionInfo()
         applyGlassAccent()
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
             uiHandler.post(uptimeRunnable)
@@ -462,13 +481,23 @@ class MainActivity : AppCompatActivity() {
         if (isSubscription) {
             toast(getString(R.string.toast_fetching))
             Thread {
-                val fetched = SubscriptionFetcher.fetch(input)
+                val result = SubscriptionFetcher.fetchWithInfo(input)
                 runOnUiThread {
-                    if (fetched.isEmpty()) {
+                    if (result.profiles.isEmpty()) {
                         toast(getString(R.string.toast_subscription_failed))
                     } else {
-                        saveProfiles(fetched, input)
-                        toast(getString(R.string.toast_loaded_servers, fetched.size))
+                        if (result.userInfo != null) {
+                            prefs().edit()
+                                .putString(
+                                    KEY_SUB_USERINFO,
+                                    "${result.userInfo.upload},${result.userInfo.download},${result.userInfo.total},${result.userInfo.expire}"
+                                )
+                                .apply()
+                        }
+                        prefs().edit().putLong(KEY_LAST_SUB_UPDATE, System.currentTimeMillis()).apply()
+                        saveProfiles(result.profiles, input)
+                        renderSubscriptionInfo()
+                        toast(getString(R.string.toast_loaded_servers, result.profiles.size))
                     }
                 }
             }.start()
@@ -494,16 +523,66 @@ class MainActivity : AppCompatActivity() {
         }
         toast(getString(R.string.toast_fetching))
         Thread {
-            val fetched = SubscriptionFetcher.fetch(link)
+            val result = SubscriptionFetcher.fetchWithInfo(link)
             runOnUiThread {
-                if (fetched.isEmpty()) {
+                if (result.profiles.isEmpty()) {
                     toast(getString(R.string.toast_subscription_failed))
                 } else {
-                    saveProfiles(fetched, link)
-                    toast(getString(R.string.toast_loaded_servers, fetched.size))
+                    if (result.userInfo != null) {
+                        prefs().edit()
+                            .putString(
+                                KEY_SUB_USERINFO,
+                                "${result.userInfo.upload},${result.userInfo.download},${result.userInfo.total},${result.userInfo.expire}"
+                            )
+                            .apply()
+                    }
+                    prefs().edit().putLong(KEY_LAST_SUB_UPDATE, System.currentTimeMillis()).apply()
+                    saveProfiles(result.profiles, link)
+                    renderSubscriptionInfo()
+                    toast(getString(R.string.toast_loaded_servers, result.profiles.size))
                 }
             }
         }.start()
+    }
+
+    /** Карточка подписки на вкладке «Серверы»: источник, время обновления, трафик, срок. */
+    private fun renderSubscriptionInfo() {
+        val card = subInfoCard ?: return
+        val link = VpnConfigStore.load(this).xrayLink.trim()
+        if (!link.startsWith("http://", true) && !link.startsWith("https://", true)) {
+            card.visibility = View.GONE
+            return
+        }
+        card.visibility = View.VISIBLE
+        subUrlValue?.text = runCatching { java.net.URL(link).host }.getOrNull() ?: link
+        val updated = prefs().getLong(KEY_LAST_SUB_UPDATE, 0L)
+        subUpdatedValue?.text = if (updated > 0) {
+            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                .format(java.util.Date(updated))
+        } else {
+            getString(R.string.sub_never)
+        }
+        val parts = prefs().getString(KEY_SUB_USERINFO, "")?.split(",") ?: emptyList()
+        val upload = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+        val download = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+        val total = parts.getOrNull(2)?.toLongOrNull() ?: 0L
+        val expire = parts.getOrNull(3)?.toLongOrNull() ?: 0L
+        if (total > 0) {
+            subTrafficRow?.visibility = View.VISIBLE
+            val used = (upload + download).coerceAtLeast(0L)
+            val percent = if (total > 0) (used * 100 / total).coerceIn(0, 100) else 0
+            subTrafficValue?.text =
+                formatBytes(used) + " / " + formatBytes(total) + " (" + percent + "%)"
+        } else {
+            subTrafficRow?.visibility = View.GONE
+        }
+        if (expire > 0) {
+            subExpireRow?.visibility = View.VISIBLE
+            subExpireValue?.text = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT)
+                .format(java.util.Date(expire * 1000L))
+        } else {
+            subExpireRow?.visibility = View.GONE
+        }
     }
 
     private fun saveProfiles(profiles: List<XrayProfile>, link: String) {
@@ -553,6 +632,10 @@ class MainActivity : AppCompatActivity() {
                         mbps
                     )
                     toast(String.format(Locale.US, getString(R.string.speed_result_fmt), mbps))
+                    val selected = VpnConfigStore.load(this@MainActivity).selectedProfile
+                    saveSpeedResult(selected, mbps)
+                    renderServers()
+                    renderCurrentServerSpeed()
                 }
             } catch (e: Exception) {
                 runOnUiThread {
@@ -705,6 +788,46 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.current_server_none)
         }
+        renderCurrentServerSpeed()
+    }
+
+    /** Скорость последнего теста для выбранного сервера на главном экране. */
+    private fun renderCurrentServerSpeed() {
+        val view = currentServerSpeed ?: return
+        val selected = VpnConfigStore.load(this).selectedProfile
+        val mbps = speedResults[selected]
+        if (mbps != null && mbps > 0) {
+            view.text = String.format(Locale.US, getString(R.string.speed_mbps_fmt), mbps)
+            view.visibility = View.VISIBLE
+        } else {
+            view.visibility = View.GONE
+        }
+    }
+
+    private fun loadSpeedResults() {
+        speedResults.clear()
+        val raw = prefs().getString(KEY_SPEED_RESULTS, "") ?: return
+        raw.split(",").forEach { part ->
+            val kv = part.split(":", limit = 2)
+            if (kv.size == 2) {
+                val index = kv[0].toIntOrNull()
+                val mbps = kv[1].toDoubleOrNull()
+                if (index != null && mbps != null && mbps > 0) {
+                    speedResults[index] = mbps
+                }
+            }
+        }
+    }
+
+    private fun saveSpeedResult(index: Int, mbps: Double) {
+        if (index < 0 || mbps <= 0) return
+        speedResults[index] = mbps
+        prefs().edit()
+            .putString(
+                KEY_SPEED_RESULTS,
+                speedResults.entries.joinToString(",") { "${it.key}:${it.value}" }
+            )
+            .apply()
     }
 
     private fun filteredProfiles(profiles: List<XrayProfile>): List<Pair<Int, XrayProfile>> {
@@ -765,7 +888,7 @@ class MainActivity : AppCompatActivity() {
         drawable.shape = GradientDrawable.RECTANGLE
         drawable.cornerRadius = dp(12).toFloat()
         if (selected) {
-            drawable.setColor(Color.parseColor("#CC0F8CD6"))
+            drawable.setColor(Color.parseColor("#CC0A84FF"))
         } else {
             drawable.setColor(0x26FFFFFF)
             drawable.setStroke(dp(1), 0x3DFFFFFF)
@@ -964,6 +1087,22 @@ class MainActivity : AppCompatActivity() {
         subtitle.maxLines = 1
         subtitle.ellipsize = android.text.TextUtils.TruncateAt.END
         textColumn.addView(subtitle)
+
+        speedResults[index]?.let { mbps ->
+            val speed = TextView(this)
+            speed.text = String.format(Locale.US, getString(R.string.speed_mbps_fmt), mbps)
+            speed.textSize = 12f
+            speed.setTypeface(speed.typeface, Typeface.BOLD)
+            speed.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
+            speed.maxLines = 1
+            val speedParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            speedParams.topMargin = dp(3)
+            speed.layoutParams = speedParams
+            textColumn.addView(speed)
+        }
 
         val chip = TextView(this)
         chip.text = protocolLabel(profile.protocol)
@@ -1192,5 +1331,8 @@ class MainActivity : AppCompatActivity() {
         private const val PREFS_NAME = "xvpn_settings"
         private const val KEY_AUTO_CONNECT = "auto_connect"
         private const val KEY_CONNECTED_AT = "connected_at"
+        private const val KEY_SPEED_RESULTS = "speed_results"
+        private const val KEY_LAST_SUB_UPDATE = "last_sub_update"
+        private const val KEY_SUB_USERINFO = "sub_userinfo"
     }
 }

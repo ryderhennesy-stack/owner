@@ -175,4 +175,13 @@
 
     <string name="about_author">Автор</string>
     <string name="about_author_value">rydH</string>
+
+    <string name="sub_section_title">Подписка</string>
+    <string name="sub_url_label">Источник</string>
+    <string name="sub_updated_label">Обновлена</string>
+    <string name="sub_traffic_label">Трафик</string>
+    <string name="sub_expire_label">Действует до</string>
+    <string name="sub_never">никогда</string>
+    <string name="speed_mbps_fmt">%.1f Мбит/с</string>
+    <string name="speed_label">Скорость</string>
 </resources>
