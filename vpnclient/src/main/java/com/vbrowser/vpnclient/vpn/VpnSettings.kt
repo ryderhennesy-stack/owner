@@ -50,6 +50,7 @@ object VpnSettings {
     // Advanced
     private const val KEY_BOOT_CONNECT = "boot_connect"
     private const val KEY_SPLIT_MODE = "split_mode"
+    private const val KEY_RESOURCE_MODE = "resource_mode"
     private const val KEY_SPLIT_APPS = "split_apps"
     private const val KEY_AUTO_CONNECT = "auto_connect"
     private const val KEY_CONNECTED_AT = "connected_at"
@@ -70,6 +71,9 @@ object VpnSettings {
     const val SPLIT_MODE_OFF = "off"
     const val SPLIT_MODE_BLOCK = "block"
     const val SPLIT_MODE_ALLOW = "allow"
+    const val RESOURCE_MODE_PERFORMANCE = "performance"
+    const val RESOURCE_MODE_BATTERY = "battery"
+    const val RESOURCE_MODE_TRAFFIC = "traffic"
 
     // ---------- Interface ----------
     fun showSpeed(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_SPEED, false)
@@ -211,6 +215,12 @@ object VpnSettings {
     // ---------- Advanced ----------
     fun bootConnect(context: Context): Boolean = prefs(context).getBoolean(KEY_BOOT_CONNECT, false)
     fun setBootConnect(context: Context, v: Boolean) = put(context, KEY_BOOT_CONNECT, v)
+
+    fun resourceMode(context: Context): String =
+        prefs(context).getString(KEY_RESOURCE_MODE, RESOURCE_MODE_PERFORMANCE)
+            ?: RESOURCE_MODE_PERFORMANCE
+
+    fun setResourceMode(context: Context, v: String) = put(context, KEY_RESOURCE_MODE, v)
 
     fun splitMode(context: Context): String =
         prefs(context).getString(KEY_SPLIT_MODE, SPLIT_MODE_OFF) ?: SPLIT_MODE_OFF

@@ -68,6 +68,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var serversCount: TextView
     private lateinit var speedText: TextView
     private lateinit var autoConnectSwitch: Switch
+    private var resRamValue: TextView? = null
+    private var resCpuValue: TextView? = null
+    private var resTrafficValue: TextView? = null
+    private var lastCpuSample: Pair<Long, Long>? = null
 
     private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
     private var protocolFilter: String? = null
@@ -85,6 +89,13 @@ class MainActivity : AppCompatActivity() {
             renderUptime()
             renderSpeed()
             uiHandler.postDelayed(this, 1000L)
+        }
+    }
+
+    private val resourcesRunnable = object : Runnable {
+        override fun run() {
+            updateResources()
+            uiHandler.postDelayed(this, 2000L)
         }
     }
 
@@ -154,6 +165,9 @@ class MainActivity : AppCompatActivity() {
         serversCount = findViewById(R.id.servers_count)
         speedText = findViewById(R.id.speed_text)
         autoConnectSwitch = findViewById(R.id.auto_connect_switch)
+        resRamValue = findViewById(R.id.res_ram_value)
+        resCpuValue = findViewById(R.id.res_cpu_value)
+        resTrafficValue = findViewById(R.id.res_traffic_value)
 
         runCatching {
             if (XrayCoreManager.isRunning()) {
@@ -232,6 +246,13 @@ class MainActivity : AppCompatActivity() {
         views.forEach { (navId, viewId) ->
             findViewById<View>(viewId).visibility = if (navId == selectedNav) View.VISIBLE else View.GONE
         }
+        if (selectedNav == R.id.nav_tools) {
+            uiHandler.removeCallbacks(resourcesRunnable)
+            updateResources()
+            uiHandler.postDelayed(resourcesRunnable, 2000L)
+        } else {
+            uiHandler.removeCallbacks(resourcesRunnable)
+        }
         val activeColor = ContextCompat.getColor(this, R.color.primary)
         val inactiveColor = 0x99FFFFFF.toInt()
         listOf(
@@ -304,6 +325,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         uiHandler.removeCallbacks(uptimeRunnable)
+        uiHandler.removeCallbacks(resourcesRunnable)
     }
 
     private fun maybeAutoConnect() {
@@ -814,6 +836,88 @@ class MainActivity : AppCompatActivity() {
             return rx to tx
         }
         return null
+    }
+
+    private fun updateResources() {
+        val activityManager = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val appMemKb = runCatching {
+            activityManager?.getProcessMemoryInfo(intArrayOf(android.os.Process.myPid()))
+                ?.firstOrNull()?.totalPss
+        }.getOrNull()
+        val memInfo = android.app.ActivityManager.MemoryInfo()
+        activityManager?.getMemoryInfo(memInfo)
+        val ramText = StringBuilder()
+        if (appMemKb != null && appMemKb > 0) {
+            ramText.append(formatBytes(appMemKb * 1024L))
+        } else {
+            ramText.append("—")
+        }
+        if (memInfo.totalMem > 0) {
+            ramText.append(" / ").append(formatBytes(memInfo.totalMem))
+        }
+        resRamValue?.text = ramText.toString()
+
+        val sample = readCpuTicks()
+        if (sample == null) {
+            resCpuValue?.text = getString(R.string.res_cpu_measuring)
+        } else {
+            val (ticks, now) = sample
+            val prev = lastCpuSample
+            lastCpuSample = sample
+            if (prev == null || now <= prev.second || ticks < prev.first) {
+                resCpuValue?.text = getString(R.string.res_cpu_measuring)
+            } else {
+                val seconds = (now - prev.second) / 1000.0
+                val percent = if (seconds > 0) {
+                    ((ticks - prev.first) / seconds).coerceIn(0.0, 100.0)
+                } else {
+                    0.0
+                }
+                resCpuValue?.text = String.format(Locale.US, "%.0f%%", percent)
+            }
+        }
+
+        if (currentState == VpnTunnelService.STATE_CONNECTED) {
+            val totals = tunByteTotals()
+            resTrafficValue?.text = if (totals != null) {
+                "↓ " + formatBytes(totals.first) + " • ↑ " + formatBytes(totals.second)
+            } else {
+                "—"
+            }
+        } else {
+            resTrafficValue?.text = getString(R.string.stat_no_data)
+        }
+    }
+
+    /** CPU-тики процесса (utime+stime) и метка времени; CLK_TCK = 100. */
+    private fun readCpuTicks(): Pair<Long, Long>? = runCatching {
+        val line = java.io.File("/proc/self/stat").readText().trim()
+        val end = line.lastIndexOf(')')
+        if (end < 0) return@runCatching null
+        val rest = line.substring(end + 2).split(' ')
+        // После "pid (comm) ": index 0 = state, utime = field 14 → index 11, stime = field 15 → index 12.
+        val utime = rest.getOrNull(11)?.toLongOrNull() ?: return@runCatching null
+        val stime = rest.getOrNull(12)?.toLongOrNull() ?: return@runCatching null
+        Pair(utime + stime, System.currentTimeMillis())
+    }.getOrNull()
+
+    private fun formatBytes(bytes: Long): String = when {
+        bytes >= 1073741824L -> String.format(Locale.US, "%.1f ГБ", bytes / 1073741824.0)
+        bytes >= 1048576L -> String.format(Locale.US, "%.1f МБ", bytes / 1048576.0)
+        bytes >= 1024L -> String.format(Locale.US, "%.1f КБ", bytes / 1024.0)
+        else -> "$bytes Б"
+    }
+
+    private fun formatUptime(ms: Long): String {
+        val totalMinutes = ms / 60000L
+        val days = totalMinutes / 1440L
+        val hours = (totalMinutes % 1440L) / 60L
+        val minutes = totalMinutes % 60L
+        return when {
+            days > 0 -> String.format(Locale.US, "%dd %dh %dm", days, hours, minutes)
+            hours > 0 -> String.format(Locale.US, "%dh %dm", hours, minutes)
+            else -> String.format(Locale.US, "%dm", minutes)
+        }
     }
 
     private fun formatSpeed(bytesPerSecond: Double): String = when {

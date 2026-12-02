@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.vbrowser.vpnclient.MainActivity
 import com.vbrowser.vpnclient.R
+import com.vbrowser.vpnclient.vpn.CoreOptions
 import com.vbrowser.vpnclient.vpn.core.BuiltinCore
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -185,6 +186,27 @@ class VpnTunnelService : VpnService() {
         )
     }
 
+    /** Применяет выбранный режим потребления ресурсов к параметрам ядра. */
+    private fun adjustedCoreOptions(): CoreOptions {
+        val base = VpnSettings.coreOptions(this)
+        return when (VpnSettings.resourceMode(this)) {
+            VpnSettings.RESOURCE_MODE_BATTERY -> base.copy(
+                muxEnabled = true,
+                muxConcurrency = 1,
+                logLevel = "error",
+                sniffingEnabled = false
+            )
+            VpnSettings.RESOURCE_MODE_TRAFFIC -> base.copy(
+                muxEnabled = true,
+                muxConcurrency = 8,
+                logLevel = "warning",
+                sniffingEnabled = true,
+                routeOnly = true
+            )
+            else -> base
+        }
+    }
+
     private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int) {
         var coreMessage: String? = null
         val configJson = ShareLinkParser.buildConfig(
@@ -192,7 +214,7 @@ class VpnTunnelService : VpnService() {
             VpnSettings.effectiveSocksPort(this),
             if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
             tunMtu,
-            VpnSettings.coreOptions(this)
+            adjustedCoreOptions()
         )
         val started = XrayCoreManager.start(
             applicationContext,

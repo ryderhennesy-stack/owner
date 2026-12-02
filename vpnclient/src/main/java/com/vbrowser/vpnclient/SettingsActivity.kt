@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.app.ActivityManager
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
@@ -60,6 +63,7 @@ class SettingsActivity : AppCompatActivity() {
         buildNetworkSection()
         buildCoreSection()
         buildAdvancedSection()
+        buildDeviceSection()
         buildAboutSection()
     }
 
@@ -175,6 +179,13 @@ class SettingsActivity : AppCompatActivity() {
         val splitRow = valueRow(getString(R.string.setting_split), splitModeLabel(VpnSettings.splitMode(this)))
         splitRow.setOnClickListener { showSplitDialog() }
         netCard.addView(splitRow)
+        netCard.addView(divider())
+        val resourceRow = valueRow(
+            getString(R.string.setting_resource_mode),
+            resourceModeLabel(VpnSettings.resourceMode(this))
+        )
+        resourceRow.setOnClickListener { showResourceModeDialog() }
+        netCard.addView(resourceRow)
         netCard.addView(divider())
         val tunRow = valueRow(getString(R.string.setting_tun_address), VpnSettings.tunAddress(this))
         tunRow.setOnClickListener { showTextDialog(R.string.setting_tun_address, VpnSettings.tunAddress(this)) { v -> VpnSettings.setTunAddress(this, v) } }
@@ -322,6 +333,39 @@ class SettingsActivity : AppCompatActivity() {
         list.addView(advancedCard)
     }
 
+    private fun buildDeviceSection() {
+        list.addView(sectionLabel(getString(R.string.device_section)))
+        val card = glassCard()
+        card.addView(settingRow(getString(R.string.device_model), "${Build.MANUFACTURER} ${Build.MODEL}".trim()))
+        card.addView(divider())
+        card.addView(
+            settingRow(
+                getString(R.string.device_android),
+                "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+            )
+        )
+        card.addView(divider())
+        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val memInfo = ActivityManager.MemoryInfo()
+        activityManager?.getMemoryInfo(memInfo)
+        val ramText = if (memInfo.totalMem > 0) {
+            val used = memInfo.totalMem - memInfo.availMem
+            "${formatBytes(used)} / ${formatBytes(memInfo.totalMem)}"
+        } else {
+            "?"
+        }
+        card.addView(settingRow(getString(R.string.device_ram), ramText))
+        card.addView(divider())
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "?"
+        val cpuText = "${Runtime.getRuntime().availableProcessors()} cores, $abi"
+        card.addView(settingRow(getString(R.string.device_cpu), cpuText))
+        card.addView(divider())
+        card.addView(
+            settingRow(getString(R.string.device_uptime), formatUptime(SystemClock.elapsedRealtime()))
+        )
+        list.addView(card)
+    }
+
     private fun buildAboutSection() {
         list.addView(sectionLabel(getString(R.string.settings_section_about)))
         val card = glassCard()
@@ -330,6 +374,8 @@ class SettingsActivity : AppCompatActivity() {
         card.addView(settingRow(getString(R.string.about_core), getString(R.string.about_core_value)))
         card.addView(divider())
         card.addView(settingRow(getString(R.string.about_protocols), getString(R.string.about_protocols_value)))
+        card.addView(divider())
+        card.addView(settingRow(getString(R.string.about_author), getString(R.string.about_author_value)))
         list.addView(card)
     }
 
@@ -663,6 +709,7 @@ class SettingsActivity : AppCompatActivity() {
         buildNetworkSection()
         buildCoreSection()
         buildAdvancedSection()
+        buildDeviceSection()
         buildAboutSection()
     }
 
@@ -674,6 +721,55 @@ class SettingsActivity : AppCompatActivity() {
     private fun runModeLabel(value: String): String = when (value) {
         VpnSettings.RUN_MODE_PROXY -> getString(R.string.run_mode_proxy)
         else -> getString(R.string.run_mode_vpn)
+    }
+
+    private fun resourceModeLabel(value: String): String = when (value) {
+        VpnSettings.RESOURCE_MODE_BATTERY -> getString(R.string.resource_mode_battery)
+        VpnSettings.RESOURCE_MODE_TRAFFIC -> getString(R.string.resource_mode_traffic)
+        else -> getString(R.string.resource_mode_performance)
+    }
+
+    private fun showResourceModeDialog() {
+        val modes = arrayOf(
+            getString(R.string.resource_mode_performance),
+            getString(R.string.resource_mode_battery),
+            getString(R.string.resource_mode_traffic)
+        )
+        val values = arrayOf(
+            VpnSettings.RESOURCE_MODE_PERFORMANCE,
+            VpnSettings.RESOURCE_MODE_BATTERY,
+            VpnSettings.RESOURCE_MODE_TRAFFIC
+        )
+        val checked = values.indexOf(VpnSettings.resourceMode(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_resource_mode))
+            .setSingleChoiceItems(modes, checked) { dialog, which ->
+                VpnSettings.setResourceMode(this, values[which])
+                dialog.dismiss()
+                rebuildAll()
+                toast(getString(R.string.resource_mode_hint))
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun formatBytes(bytes: Long): String = when {
+        bytes >= 1073741824L -> String.format(java.util.Locale.US, "%.1f ГБ", bytes / 1073741824.0)
+        bytes >= 1048576L -> String.format(java.util.Locale.US, "%.1f МБ", bytes / 1048576.0)
+        bytes >= 1024L -> String.format(java.util.Locale.US, "%.1f КБ", bytes / 1024.0)
+        else -> "$bytes Б"
+    }
+
+    private fun formatUptime(ms: Long): String {
+        val totalMinutes = ms / 60000L
+        val days = totalMinutes / 1440L
+        val hours = (totalMinutes % 1440L) / 60L
+        val minutes = totalMinutes % 60L
+        return when {
+            days > 0 -> String.format(java.util.Locale.US, "%dd %dh %dm", days, hours, minutes)
+            hours > 0 -> String.format(java.util.Locale.US, "%dh %dm", hours, minutes)
+            else -> String.format(java.util.Locale.US, "%dm", minutes)
+        }
     }
 
     private fun versionName(): String = try {

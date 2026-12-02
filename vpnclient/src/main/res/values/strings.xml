@@ -153,4 +153,26 @@
     <string name="setting_system_vpn">Системные настройки VPN</string>
     <string name="toast_no_vpn_settings">Не удалось открыть системные настройки VPN</string>
     <string name="toast_number_invalid">Введите число от %1$d до %2$d</string>
+
+    <string name="tools_resources_title">Ресурсы</string>
+    <string name="res_ram_label">Память приложения / всего</string>
+    <string name="res_cpu_label">Нагрузка CPU приложения</string>
+    <string name="res_traffic_label">Трафик за сессию</string>
+    <string name="res_cpu_measuring">измерение…</string>
+
+    <string name="setting_resource_mode">Режим потребления</string>
+    <string name="resource_mode_performance">Производительность</string>
+    <string name="resource_mode_battery">Экономия энергии</string>
+    <string name="resource_mode_traffic">Экономия трафика</string>
+    <string name="resource_mode_hint">Применяется при следующем подключении</string>
+
+    <string name="device_section">Об устройстве</string>
+    <string name="device_model">Модель</string>
+    <string name="device_android">Версия Android</string>
+    <string name="device_ram">Оперативная память</string>
+    <string name="device_cpu">Процессор</string>
+    <string name="device_uptime">Время работы устройства</string>
+
+    <string name="about_author">Автор</string>
+    <string name="about_author_value">rydH</string>
 </resources>
