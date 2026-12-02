@@ -97,6 +97,17 @@
     <string name="split_allow">Пускать через VPN только выбранные</string>
     <string name="split_choose_apps">Выберите приложения</string>
     <string name="toast_no_apps">Список приложений пуст</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_servers">Серверы</string>
+    <string name="nav_tools">Инструменты</string>
+    <string name="label_current_server">Текущий сервер</string>
+    <string name="stat_uptime">время</string>
+    <string name="stat_speed">скорость</string>
+    <string name="stat_servers">серверы</string>
+    <string name="tools_speedtest_hint">Замер скорости загрузки через текущее соединение</string>
+    <string name="tools_ping_hint">Пинг всех серверов из списка</string>
+    <string name="tools_best_hint">Автоматический выбор самого быстрого сервера и подключение</string>
+    <string name="tools_system_hint">Открыть системный раздел Android для управления VPN</string>
     <string name="split_search_hint">Поиск приложений</string>
     <string name="split_no_results">Ничего не найдено</string>
 

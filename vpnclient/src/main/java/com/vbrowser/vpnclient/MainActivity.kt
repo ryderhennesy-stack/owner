@@ -125,12 +125,19 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val scroll = findViewById<View>(R.id.scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+        val root = findViewById<View>(R.id.root)
+        val bottomNav = findViewById<View>(R.id.bottom_nav)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars: Insets = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            view.setPadding(bars.left, bars.top, bars.right, 0)
+            bottomNav.setPadding(
+                bottomNav.paddingLeft,
+                bottomNav.paddingTop,
+                bottomNav.paddingRight,
+                bars.bottom + dp(10)
+            )
             insets
         }
 
@@ -181,6 +188,8 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
+        setupBottomNav()
+
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         autoConnectSwitch.setOnCheckedChangeListener { _, checked ->
             prefs().edit().putBoolean(KEY_AUTO_CONNECT, checked).apply()
@@ -195,6 +204,50 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Применяет выбранный язык ко всему приложению (per-app locales). */
+    /** Нижняя навигация: Главная / Серверы / Инструменты / Настройки. */
+    private fun setupBottomNav() {
+        val views = mapOf(
+            R.id.nav_home to R.id.scroll,
+            R.id.nav_servers to R.id.view_servers,
+            R.id.nav_tools to R.id.view_tools
+        )
+        findViewById<View>(R.id.nav_home).setOnClickListener { selectNavTab(R.id.nav_home, views) }
+        findViewById<View>(R.id.nav_servers).setOnClickListener { selectNavTab(R.id.nav_servers, views) }
+        findViewById<View>(R.id.nav_tools).setOnClickListener { selectNavTab(R.id.nav_tools, views) }
+        findViewById<View>(R.id.nav_settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<View>(R.id.current_server_card).setOnClickListener {
+            selectNavTab(R.id.nav_servers, views)
+        }
+        findViewById<View>(R.id.button_system_vpn).setOnClickListener {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
+                .onFailure { toast(getString(R.string.toast_no_vpn_settings)) }
+        }
+        selectNavTab(R.id.nav_home, views)
+    }
+
+    private fun selectNavTab(selectedNav: Int, views: Map<Int, Int>) {
+        views.forEach { (navId, viewId) ->
+            findViewById<View>(viewId).visibility = if (navId == selectedNav) View.VISIBLE else View.GONE
+        }
+        val activeColor = ContextCompat.getColor(this, R.color.primary)
+        val inactiveColor = 0x99FFFFFF
+        listOf(
+            R.id.nav_home,
+            R.id.nav_servers,
+            R.id.nav_tools,
+            R.id.nav_settings
+        ).forEach { navId ->
+            val isActive = navId == selectedNav
+            val container = findViewById<LinearLayout>(navId) ?: return@forEach
+            val icon = container.getChildAt(0) as? ImageView
+            val label = container.getChildAt(1) as? TextView
+            icon?.setColorFilter(if (isActive) activeColor else inactiveColor)
+            label?.setTextColor(if (isActive) activeColor else inactiveColor)
+        }
+    }
+
     private fun applyLanguage() {
         val lang = VpnSettings.language(this)
         val target = if (lang == "system") {
