@@ -280,7 +280,7 @@ object VpnSettings {
             current.add(key)
             true
         }
-        put(context, KEY_FAVORITES, current)
+        prefs(context).edit().putStringSet(KEY_FAVORITES, current).apply()
         return added
     }
 
