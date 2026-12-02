@@ -14,12 +14,13 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_header"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="20dp"
-            android:paddingTop="18dp"
+            android:paddingTop="14dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="6dp">
+            android:paddingBottom="14dp">
 
             <TextView
                 android:id="@+id/title_text"
@@ -98,6 +99,8 @@
                             android:id="@+id/status_text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="@string/status_disconnected"
                             android:textColor="#FFFFFF"
                             android:textSize="28sp"
@@ -223,8 +226,10 @@
                                 android:id="@+id/uptime_text"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:textColor="#FFFFFF"
-                                android:textSize="15sp"
+                                android:textSize="14sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -238,6 +243,7 @@
                         </LinearLayout>
 
                         <LinearLayout
+                            android:id="@+id/stat_speed_block"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -248,8 +254,10 @@
                                 android:id="@+id/speed_text"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:textColor="#FFFFFF"
-                                android:textSize="15sp"
+                                android:textSize="14sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -273,8 +281,10 @@
                                 android:id="@+id/servers_count"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:textColor="#FFFFFF"
-                                android:textSize="15sp"
+                                android:textSize="14sp"
                                 android:textStyle="bold" />
 
                             <TextView

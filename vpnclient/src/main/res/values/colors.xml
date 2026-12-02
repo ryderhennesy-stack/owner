@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#4C6FFF</color>
-    <color name="accent">#7C4DFF</color>
+    <color name="primary">#0F8CD6</color>
+    <color name="accent">#0F8CD6</color>
     <color name="status_connected">#1EA84C</color>
     <color name="status_error">#E04B3A</color>
     <color name="card_bg">#F2F4F8</color>

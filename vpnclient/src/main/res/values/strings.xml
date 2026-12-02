@@ -102,6 +102,7 @@
     <string name="nav_tools">Инструменты</string>
     <string name="label_current_server">Текущий сервер</string>
     <string name="stat_uptime">время</string>
+    <string name="stat_no_data">—</string>
     <string name="stat_speed">скорость</string>
     <string name="stat_servers">серверы</string>
     <string name="tools_speedtest_hint">Замер скорости загрузки через текущее соединение</string>

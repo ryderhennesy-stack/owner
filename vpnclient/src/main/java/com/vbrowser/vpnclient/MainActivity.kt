@@ -291,6 +291,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyGlassAccent()
+        renderSpeed()
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         maybeAutoConnect()
     }
@@ -740,9 +741,9 @@ class MainActivity : AppCompatActivity() {
     private fun filterChipDrawable(selected: Boolean): GradientDrawable {
         val drawable = GradientDrawable()
         drawable.shape = GradientDrawable.RECTANGLE
-        drawable.cornerRadius = dp(16).toFloat()
+        drawable.cornerRadius = dp(12).toFloat()
         if (selected) {
-            drawable.setColor(Color.parseColor("#CC4C6FFF"))
+            drawable.setColor(Color.parseColor("#CC0F8CD6"))
         } else {
             drawable.setColor(0x26FFFFFF)
             drawable.setStroke(dp(1), 0x3DFFFFFF)
@@ -769,24 +770,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderSpeed() {
-        if (currentState != VpnTunnelService.STATE_CONNECTED || !VpnSettings.showSpeed(this)) {
-            speedText.visibility = View.GONE
+        val block = findViewById<View>(R.id.stat_speed_block) ?: return
+        if (!VpnSettings.showSpeed(this)) {
+            block.visibility = View.GONE
             return
         }
-        speedText.visibility = View.VISIBLE
-        val totals = tunByteTotals() ?: return
+        block.visibility = View.VISIBLE
+        val totals = if (currentState == VpnTunnelService.STATE_CONNECTED) tunByteTotals() else null
+        if (totals == null) {
+            speedText.text = getString(R.string.stat_no_data)
+            lastRxBytes = 0
+            lastTxBytes = 0
+            lastSpeedTime = 0
+            return
+        }
         val now = System.currentTimeMillis()
         if (lastSpeedTime > 0 && now > lastSpeedTime) {
             val seconds = (now - lastSpeedTime) / 1000.0
             val rx = (totals.first - lastRxBytes).coerceAtLeast(0L)
             val tx = (totals.second - lastTxBytes).coerceAtLeast(0L)
-            if (seconds >= 0.5) {
-                speedText.text = getString(
-                    R.string.speed_fmt,
-                    formatSpeed(rx / seconds),
-                    formatSpeed(tx / seconds)
-                )
-            }
+            speedText.text = getString(
+                R.string.speed_fmt,
+                formatSpeed(rx / seconds),
+                formatSpeed(tx / seconds)
+            )
+        } else {
+            speedText.text = getString(R.string.speed_fmt, formatSpeed(0.0), formatSpeed(0.0))
         }
         lastRxBytes = totals.first
         lastTxBytes = totals.second
