@@ -20,7 +20,6 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -311,7 +310,7 @@ class SettingsActivity : AppCompatActivity() {
         val clearRow = settingRow(getString(R.string.setting_clear_servers), null)
         (clearRow.getChildAt(0) as TextView).setTextColor(ThemeKit.error(this))
         clearRow.setOnClickListener {
-            AlertDialog.Builder(this)
+            VpnDialog.Builder(this)
                 .setTitle(getString(R.string.setting_clear_servers))
                 .setMessage(getString(R.string.setting_clear_servers_confirm))
                 .setPositiveButton(getString(R.string.action_delete)) { _, _ -> clearServers() }
@@ -387,7 +386,7 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.language_ru)
         )
         val current = values.indexOf(VpnSettings.language(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_language))
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 VpnSettings.setLanguage(this, values[which])
@@ -418,7 +417,7 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.run_mode_proxy)
         )
         val current = values.indexOf(VpnSettings.runMode(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_run_mode))
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 VpnSettings.setRunMode(this, values[which])
@@ -442,7 +441,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         val current = VpnSettings.splitMode(this)
         val checked = values.indexOf(current).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_split))
             .setSingleChoiceItems(modes, checked) { dialog, which ->
                 VpnSettings.setSplitMode(this, values[which])
@@ -520,7 +519,7 @@ class SettingsActivity : AppCompatActivity() {
         })
         render("")
 
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.split_choose_apps))
             .setView(container)
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
@@ -609,7 +608,7 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.engine_builtin)
         )
         val current = values.indexOf(VpnSettings.engine(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_engine))
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 VpnSettings.setEngine(this, values[which])
@@ -628,7 +627,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun showLogLevelDialog() {
         val levels = arrayOf("debug", "info", "warning", "error", "none")
         val current = levels.indexOf(VpnSettings.logLevel(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_log_level))
             .setSingleChoiceItems(levels, current) { dialog, which ->
                 VpnSettings.setLogLevel(this, levels[which])
@@ -642,7 +641,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun showDomainStrategyDialog() {
         val values = arrayOf("AsIs", "IPIfNonMatch")
         val current = values.indexOf(VpnSettings.domainStrategy(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_domain_strategy))
             .setSingleChoiceItems(values, current) { dialog, which ->
                 VpnSettings.setDomainStrategy(this, values[which])
@@ -656,7 +655,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun showTextDialog(titleRes: Int, current: String, onCommit: (String) -> Unit) {
         val input = EditText(this)
         input.setText(current)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(titleRes))
             .setView(input)
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
@@ -678,7 +677,7 @@ class SettingsActivity : AppCompatActivity() {
         val input = EditText(this)
         input.inputType = InputType.TYPE_CLASS_NUMBER
         input.setText(current.toString())
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(titleRes))
             .setView(input)
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
@@ -733,7 +732,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 val message = getString(R.string.update_available_msg, currentVersion, info.versionName) +
                     if (info.notes.isBlank()) "" else "\n\n" + info.notes
-                AlertDialog.Builder(this)
+                VpnDialog.Builder(this)
                     .setTitle(getString(R.string.update_available_title, info.versionName))
                     .setMessage(message)
                     .setPositiveButton(getString(R.string.action_update)) { _, _ ->
@@ -765,7 +764,7 @@ class SettingsActivity : AppCompatActivity() {
             ThemeKit.THEME_WINX
         )
         val checked = values.indexOf(ThemeKit.current(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_design))
             .setSingleChoiceItems(names, checked) { dialog, which ->
                 dialog.dismiss()

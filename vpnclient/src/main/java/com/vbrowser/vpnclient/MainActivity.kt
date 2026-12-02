@@ -29,7 +29,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -114,6 +113,7 @@ class MainActivity : AppCompatActivity() {
     private val resourcesRunnable = object : Runnable {
         override fun run() {
             updateResources()
+            renderTrafficStats()
             uiHandler.postDelayed(this, 2000L)
         }
     }
@@ -405,23 +405,67 @@ class MainActivity : AppCompatActivity() {
             ThemeKit.THEME_FALLS,
             ThemeKit.THEME_WINX
         )
-        val labels = themes.map { ThemeKit.themeLabel(it, this) }.toTypedArray()
-        val current = ThemeKit.current(this)
-        val checked = themes.indexOf(current).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        var selected = ThemeKit.current(this)
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(4), dp(24), dp(8))
+        }
+        val hint = TextView(this).apply {
+            text = getString(R.string.onboarding_msg)
+            textSize = 14f
+            setTextColor(ThemeKit.onSurfaceAlpha(this@MainActivity, 0xCC))
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        container.addView(hint)
+
+        val rows = mutableListOf<TextView>()
+        themes.forEach { theme ->
+            val row = TextView(this).apply {
+                tag = theme
+                textSize = 16f
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(18), dp(14), dp(18), dp(14))
+                background = ContextCompat.getDrawable(
+                    this@MainActivity, ThemeKit.pill(this@MainActivity)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, dp(4), 0, dp(4)) }
+                setOnClickListener {
+                    selected = theme
+                    styleThemeRows(rows, selected)
+                }
+            }
+            rows.add(row)
+            container.addView(row)
+        }
+        styleThemeRows(rows, selected)
+
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.onboarding_title))
-            .setMessage(getString(R.string.onboarding_msg))
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
-                dialog.dismiss()
-                val selected = themes[which]
+            .setView(container)
+            .setPositiveButton(getString(R.string.onboarding_start)) { _, _ ->
                 if (selected != ThemeKit.current(this)) {
                     ThemeKit.setTheme(this, selected)
                     recreate()
                 }
             }
-            .setPositiveButton(getString(R.string.onboarding_start), null)
             .setCancelable(true)
             .show()
+    }
+
+    /** Подсвечивает выбранную тему в списке онбординга. */
+    private fun styleThemeRows(rows: List<TextView>, selected: String) {
+        rows.forEach { row ->
+            val key = row.tag as? String ?: return@forEach
+            val isSelected = key == selected
+            val label = ThemeKit.themeLabel(key, this)
+            row.text = if (isSelected) "\u2713  $label" else label
+            row.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+            row.setTextColor(if (isSelected) ThemeKit.accent(this) else ThemeKit.onSurface(this))
+        }
     }
 
     /** Виджет: включить/выключить VPN одним нажатием. */
@@ -525,7 +569,7 @@ class MainActivity : AppCompatActivity() {
         input.setSingleLine(false)
         val config = VpnConfigStore.load(this)
         if (config.xrayLink.isNotBlank()) input.setText(config.xrayLink)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.add_dialog_title))
             .setMessage(getString(R.string.add_dialog_message))
             .setView(input)
@@ -703,7 +747,7 @@ class MainActivity : AppCompatActivity() {
         message.textSize = 15f
         message.setTextColor(ThemeKit.onSurface(this))
         message.text = getString(R.string.speed_testing)
-        val dialog = AlertDialog.Builder(this)
+        val dialog = VpnDialog.Builder(this)
             .setTitle(getString(R.string.button_speedtest))
             .setView(message)
             .setNegativeButton(getString(R.string.action_cancel), null)
@@ -1232,7 +1276,7 @@ class MainActivity : AppCompatActivity() {
         }
         val message = getString(R.string.update_available_msg, currentVersion, info.versionName) +
             if (info.notes.isBlank()) "" else "\n\n" + info.notes
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.update_available_title, info.versionName))
             .setMessage(message)
             .setPositiveButton(getString(R.string.action_update)) { _, _ -> downloadUpdate(info.apkUrl) }
@@ -1446,7 +1490,7 @@ class MainActivity : AppCompatActivity() {
             getString(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite),
             getString(R.string.action_delete)
         )
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(name)
             .setItems(options) { _, which ->
                 when (which) {
@@ -1483,7 +1527,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(index: Int, name: String) {
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.delete_dialog_title))
             .setMessage(getString(R.string.delete_dialog_message, name))
             .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
@@ -1661,7 +1705,7 @@ class MainActivity : AppCompatActivity() {
             }
             val report = sb.toString()
             runOnUiThread {
-                AlertDialog.Builder(this)
+                VpnDialog.Builder(this)
                     .setTitle(getString(R.string.diag_title))
                     .setMessage(report)
                     .setPositiveButton(getString(R.string.action_copy)) { _, _ ->
@@ -1687,7 +1731,7 @@ class MainActivity : AppCompatActivity() {
         view.setPadding(dp(20), dp(12), dp(20), dp(12))
         val scroll = android.widget.ScrollView(this)
         scroll.addView(view)
-        AlertDialog.Builder(this)
+        VpnDialog.Builder(this)
             .setTitle(getString(R.string.tool_log))
             .setView(scroll)
             .setPositiveButton(getString(R.string.action_copy)) { _, _ ->

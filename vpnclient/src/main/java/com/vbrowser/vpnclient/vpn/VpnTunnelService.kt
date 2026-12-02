@@ -77,8 +77,9 @@ class VpnTunnelService : VpnService() {
         tunnelInterface = vpnInterface
         if (vpnInterface != null) {
             ConnectionLog.log(this, "VPN-интерфейс создан (MTU ${VpnSettings.mtu(this)})")
-            startTrafficSampler()
         }
+        // Статистика работает и без TUN: ядро считается по UID приложения.
+        startTrafficSampler()
         Thread {
             if (proxyMode) runProxyTunnel(config) else runTunnel(vpnInterface!!, config)
         }.apply {
@@ -299,9 +300,12 @@ class VpnTunnelService : VpnService() {
         lastSampleTx = 0
         TrafficStatsStore.prune(this)
         trafficThread = Thread {
+            // TrafficStats по UID надёжнее чтения /sys/class/net,
+            // которое на ряде устройств запрещено SELinux.
+            val viaUid = uidBytes() != null
             while (running.get()) {
                 try {
-                    val totals = tunBytes()
+                    val totals = if (viaUid) uidBytes() else tunBytes()
                     if (totals != null) {
                         val (rx, tx) = totals
                         if (lastSampleRx > 0 && rx >= lastSampleRx && tx >= lastSampleTx) {
@@ -324,6 +328,15 @@ class VpnTunnelService : VpnService() {
     private fun stopTrafficSampler() {
         trafficThread?.interrupt()
         trafficThread = null
+    }
+
+    /** Счётчики трафика приложения: ядро VPN работает в нашем процессе,
+     *  поэтому per-UID статистика точно отражает проксируемый трафик. */
+    private fun uidBytes(): Pair<Long, Long>? {
+        val rx = android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid())
+        val tx = android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid())
+        if (rx < 0 || tx < 0) return null
+        return rx to tx
     }
 
     private fun tunBytes(): Pair<Long, Long>? {
