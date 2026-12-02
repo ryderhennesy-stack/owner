@@ -2,19 +2,24 @@ package com.vbrowser.vpnclient
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -26,28 +31,48 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.ShareLinkParser
 import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
+import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var statusText: TextView
     private lateinit var statusMessage: TextView
-    private lateinit var connectButton: Button
+    private lateinit var uptimeText: TextView
+    private lateinit var currentServerText: TextView
+    private lateinit var powerButton: FrameLayout
+    private lateinit var reconnectButton: TextView
     private lateinit var serversContainer: LinearLayout
     private lateinit var serversEmpty: TextView
+    private lateinit var serversCount: TextView
+    private lateinit var autoConnectSwitch: SwitchMaterial
 
     private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
     private val testExecutor: ExecutorService = Executors.newFixedThreadPool(8)
+    private val latencyMap = HashMap<Int, Int>()
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var connectedAt = 0L
+    private var autoConnectAttempted = false
+
+    private val uptimeRunnable = object : Runnable {
+        override fun run() {
+            renderUptime()
+            uiHandler.postDelayed(this, 1000L)
+        }
+    }
 
     private val vpnPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -60,11 +85,24 @@ class MainActivity : AppCompatActivity() {
             requestVpnPermission()
         }
 
+    private val fileImportLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) importFromFile(uri)
+        }
+
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val state = intent?.getStringExtra(VpnTunnelService.EXTRA_STATE) ?: return
             val message = intent.getStringExtra(VpnTunnelService.EXTRA_MESSAGE)
+            val wasConnected = currentState == VpnTunnelService.STATE_CONNECTED
             currentState = state
+            if (state == VpnTunnelService.STATE_CONNECTED && !wasConnected) {
+                connectedAt = System.currentTimeMillis()
+                prefs().edit().putLong(KEY_CONNECTED_AT, connectedAt).apply()
+            } else if (state == VpnTunnelService.STATE_DISCONNECTED) {
+                connectedAt = 0L
+                prefs().edit().remove(KEY_CONNECTED_AT).apply()
+            }
             renderState(message)
         }
     }
@@ -84,11 +122,21 @@ class MainActivity : AppCompatActivity() {
 
         statusText = findViewById(R.id.status_text)
         statusMessage = findViewById(R.id.status_message)
-        connectButton = findViewById(R.id.button_connect)
+        uptimeText = findViewById(R.id.uptime_text)
+        currentServerText = findViewById(R.id.current_server_text)
+        powerButton = findViewById(R.id.power_button)
+        reconnectButton = findViewById(R.id.reconnect_button)
         serversContainer = findViewById(R.id.servers_container)
         serversEmpty = findViewById(R.id.servers_empty)
+        serversCount = findViewById(R.id.servers_count)
+        autoConnectSwitch = findViewById(R.id.auto_connect_switch)
 
-        connectButton.setOnClickListener {
+        if (XrayCoreManager.isRunning()) {
+            currentState = VpnTunnelService.STATE_CONNECTED
+            connectedAt = prefs().getLong(KEY_CONNECTED_AT, 0L)
+        }
+
+        powerButton.setOnClickListener {
             if (currentState == VpnTunnelService.STATE_CONNECTED ||
                 currentState == VpnTunnelService.STATE_CONNECTING
             ) {
@@ -97,14 +145,29 @@ class MainActivity : AppCompatActivity() {
                 connect()
             }
         }
+        reconnectButton.setOnClickListener {
+            stopVpn()
+            uiHandler.postDelayed({ connect() }, RECONNECT_DELAY_MS)
+        }
 
-        findViewById<Button>(R.id.button_add).setOnClickListener { showAddDialog() }
-        findViewById<Button>(R.id.button_refresh).setOnClickListener { refreshSubscription() }
-        findViewById<Button>(R.id.button_test).setOnClickListener { testServers() }
-        findViewById<Button>(R.id.button_stop_service).setOnClickListener { stopVpn() }
+        findViewById<View>(R.id.button_add).setOnClickListener { showAddDialog() }
+        findViewById<View>(R.id.button_clipboard).setOnClickListener { importFromClipboard() }
+        findViewById<View>(R.id.button_import_file).setOnClickListener {
+            fileImportLauncher.launch(arrayOf("*/*"))
+        }
+        findViewById<View>(R.id.button_refresh).setOnClickListener { refreshSubscription() }
+        findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
+
+        autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
+        autoConnectSwitch.setOnCheckedChangeListener { _, checked ->
+            prefs().edit().putBoolean(KEY_AUTO_CONNECT, checked).apply()
+        }
 
         renderState(null)
         renderServers()
+        if (currentState == VpnTunnelService.STATE_CONNECTED) {
+            uiHandler.post(uptimeRunnable)
+        }
     }
 
     override fun onStart() {
@@ -117,9 +180,28 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    override fun onResume() {
+        super.onResume()
+        maybeAutoConnect()
+    }
+
     override fun onStop() {
         super.onStop()
         unregisterReceiver(stateReceiver)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        uiHandler.removeCallbacks(uptimeRunnable)
+    }
+
+    private fun maybeAutoConnect() {
+        if (autoConnectAttempted) return
+        if (!autoConnectSwitch.isChecked) return
+        if (currentState != VpnTunnelService.STATE_DISCONNECTED) return
+        if (loadProfiles().isEmpty()) return
+        autoConnectAttempted = true
+        connect()
     }
 
     private fun connect() {
@@ -208,6 +290,29 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun importFromClipboard() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
+        if (text.isNullOrBlank()) {
+            toast(getString(R.string.toast_clipboard_empty))
+        } else {
+            importServers(text)
+        }
+    }
+
+    private fun importFromFile(uri: Uri) {
+        val text = try {
+            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        } catch (_: Exception) {
+            null
+        }
+        if (text.isNullOrBlank()) {
+            toast(getString(R.string.toast_file_empty))
+        } else {
+            importServers(text)
+        }
+    }
+
     private fun importServers(input: String) {
         val isSubscription = input.startsWith("http://", true) || input.startsWith("https://", true)
         if (isSubscription) {
@@ -278,12 +383,18 @@ class MainActivity : AppCompatActivity() {
             toast(getString(R.string.toast_no_servers))
             return
         }
+        latencyMap.clear()
         toast(getString(R.string.toast_testing))
+        val pending = AtomicInteger(profiles.size)
         profiles.forEachIndexed { index, profile ->
             testExecutor.execute {
                 val latency = tcpPing(profile.address, profile.port)
                 runOnUiThread {
+                    latencyMap[index] = latency
                     updateServerRowLatency(index, latency)
+                    if (pending.decrementAndGet() == 0) {
+                        renderServersCount()
+                    }
                 }
             }
         }
@@ -301,11 +412,39 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateServerRowLatency(index: Int, latency: Int) {
         val row = serversContainer.findViewWithTag<LinearLayout>("server_row_$index") ?: return
-        val subtitle = row.findViewWithTag<TextView>("server_subtitle_$index") ?: return
-        val base = subtitle.tag.toString().removePrefix("base_$index|")
-        subtitle.text = base + when {
-            latency < 0 -> " • " + getString(R.string.ping_unreachable)
-            else -> " • $latency мс"
+        val ping = row.findViewWithTag<TextView>("server_ping_$index") ?: return
+        renderPingBadge(ping, latency)
+    }
+
+    private fun renderPingBadge(ping: TextView, latency: Int) {
+        ping.text = when {
+            latency < 0 -> getString(R.string.ping_unreachable)
+            else -> getString(R.string.ping_ms, latency)
+        }
+        ping.setTextColor(
+            ContextCompat.getColor(
+                this,
+                when {
+                    latency < 0 -> R.color.status_error
+                    latency <= PING_GOOD_MS -> R.color.status_connected
+                    else -> R.color.accent
+                }
+            )
+        )
+    }
+
+    private fun renderServersCount() {
+        val profiles = loadProfiles()
+        if (profiles.isEmpty()) {
+            serversCount.text = ""
+            return
+        }
+        val tested = latencyMap.size
+        serversCount.text = if (tested > 0) {
+            val reachable = latencyMap.values.count { it >= 0 }
+            getString(R.string.servers_available_fmt, reachable, profiles.size)
+        } else {
+            getString(R.string.servers_count_fmt, profiles.size)
         }
     }
 
@@ -315,11 +454,21 @@ class MainActivity : AppCompatActivity() {
         serversContainer.removeAllViews()
         if (profiles.isEmpty()) {
             serversEmpty.visibility = View.VISIBLE
-            return
+        } else {
+            serversEmpty.visibility = View.GONE
+            profiles.forEachIndexed { index, profile ->
+                serversContainer.addView(buildServerRow(index, profile, index == selected))
+            }
         }
-        serversEmpty.visibility = View.GONE
-        profiles.forEachIndexed { index, profile ->
-            serversContainer.addView(buildServerRow(index, profile, index == selected))
+        renderServersCount()
+        val selectedName = profiles.getOrNull(selected.coerceIn(0, (profiles.size - 1).coerceAtLeast(0)))
+        currentServerText.text = if (selectedName != null) {
+            getString(
+                R.string.current_server_fmt,
+                selectedName.name.ifBlank { "${selectedName.protocol.uppercase()} ${selectedName.address}" }
+            )
+        } else {
+            getString(R.string.current_server_none)
         }
     }
 
@@ -328,12 +477,13 @@ class MainActivity : AppCompatActivity() {
         row.tag = "server_row_$index"
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setBackgroundResource(R.drawable.bg_card)
+        row.setBackgroundResource(R.drawable.bg_server_card)
         if (isSelected) {
             row.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 ContextCompat.getColor(this, R.color.row_selected)
             )
         }
+        row.foreground = rippleDrawable()
         row.setPadding(dp(14), dp(12), dp(14), dp(12))
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -350,23 +500,42 @@ class MainActivity : AppCompatActivity() {
         name.text = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
         name.textSize = 15f
         name.setTypeface(name.typeface, Typeface.BOLD)
+        name.maxLines = 1
+        name.ellipsize = android.text.TextUtils.TruncateAt.END
         textColumn.addView(name)
 
         val subtitle = TextView(this)
-        val baseText = "${profile.protocol.uppercase()} • ${profile.address}:${profile.port}"
-        subtitle.tag = "base_$index|$baseText"
-        subtitle.text = baseText
-        subtitle.textSize = 13f
-        subtitle.setTextColor(Color.parseColor("#5F6368"))
+        subtitle.text = "${profile.address}:${profile.port}"
+        subtitle.textSize = 12f
+        subtitle.alpha = 0.6f
+        subtitle.maxLines = 1
+        subtitle.ellipsize = android.text.TextUtils.TruncateAt.END
         textColumn.addView(subtitle)
+
+        val chip = TextView(this)
+        chip.text = protocolLabel(profile.protocol)
+        chip.textSize = 10f
+        chip.setTypeface(chip.typeface, Typeface.BOLD)
+        chip.setTextColor(Color.WHITE)
+        chip.background = chipDrawable(profile.protocol)
+        chip.setPadding(dp(8), dp(3), dp(8), dp(3))
+
+        val ping = TextView(this)
+        ping.tag = "server_ping_$index"
+        ping.textSize = 12f
+        ping.setTypeface(ping.typeface, Typeface.BOLD)
+        val known = latencyMap[index]
+        if (known != null) renderPingBadge(ping, known)
 
         val check = TextView(this)
         check.text = if (isSelected) "✓" else ""
-        check.textSize = 20f
+        check.textSize = 18f
         check.setTextColor(ContextCompat.getColor(this, R.color.primary))
-        check.setPadding(dp(8), 0, 0, 0)
+        check.setPadding(dp(6), 0, 0, 0)
 
         row.addView(textColumn)
+        row.addView(chip)
+        row.addView(ping)
         row.addView(check)
 
         row.setOnClickListener {
@@ -375,17 +544,79 @@ class MainActivity : AppCompatActivity() {
             renderServers()
         }
         row.setOnLongClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(getString(R.string.delete_dialog_title))
-                .setMessage(getString(R.string.delete_dialog_message, name.text))
-                .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
-                    deleteServer(index)
-                }
-                .setNegativeButton(getString(R.string.action_cancel), null)
-                .show()
+            showServerMenu(index, profile)
             true
         }
         return row
+    }
+
+    private fun showServerMenu(index: Int, profile: XrayProfile) {
+        val name = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
+        val options = arrayOf(
+            getString(R.string.menu_select),
+            getString(R.string.menu_ping),
+            getString(R.string.action_delete)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(name)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        val config = VpnConfigStore.load(this)
+                        VpnConfigStore.save(this, config.copy(selectedProfile = index))
+                        renderServers()
+                    }
+                    1 -> {
+                        toast(getString(R.string.toast_testing))
+                        testExecutor.execute {
+                            val latency = tcpPing(profile.address, profile.port)
+                            runOnUiThread {
+                                latencyMap[index] = latency
+                                updateServerRowLatency(index, latency)
+                                renderServersCount()
+                            }
+                        }
+                    }
+                    else -> confirmDelete(index, name)
+                }
+            }
+            .show()
+    }
+
+    private fun confirmDelete(index: Int, name: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_dialog_title))
+            .setMessage(getString(R.string.delete_dialog_message, name))
+            .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
+                deleteServer(index)
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun protocolLabel(protocol: String): String = when (protocol.lowercase(Locale.ROOT)) {
+        "shadowsocks" -> "SS"
+        else -> protocol.uppercase(Locale.ROOT).take(6)
+    }
+
+    private fun chipDrawable(protocol: String): GradientDrawable {
+        val color = when (protocol.lowercase(Locale.ROOT)) {
+            "vless" -> Color.parseColor("#7C4DFF")
+            "vmess" -> Color.parseColor("#2D6BFF")
+            "trojan" -> Color.parseColor("#E07B39")
+            else -> Color.parseColor("#E04B9A")
+        }
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(6).toFloat()
+            setColor(color)
+        }
+    }
+
+    private fun rippleDrawable(): android.graphics.drawable.Drawable? {
+        val value = android.util.TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        return ContextCompat.getDrawable(this, value.resourceId)
     }
 
     private fun deleteServer(index: Int) {
@@ -416,19 +647,51 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.status_disconnected)
         }
         statusText.text = stateText
-        val color = when (currentState) {
+        val stateColor = when (currentState) {
             VpnTunnelService.STATE_CONNECTED -> R.color.status_connected
             VpnTunnelService.STATE_CONNECTING -> R.color.primary
             else -> R.color.status_error
         }
-        statusText.setTextColor(ContextCompat.getColor(this, color))
-        statusMessage.text = message ?: ""
-        connectButton.text = when (currentState) {
-            VpnTunnelService.STATE_CONNECTED -> getString(R.string.action_disconnect)
-            VpnTunnelService.STATE_CONNECTING -> getString(R.string.action_cancel_connecting)
-            else -> getString(R.string.action_connect)
+        statusText.setTextColor(ContextCompat.getColor(this, stateColor))
+        if (message.isNullOrBlank()) {
+            statusMessage.isVisible(false)
+        } else {
+            statusMessage.text = message
+            statusMessage.isVisible(true)
         }
+        powerButton.setBackgroundResource(
+            if (currentState == VpnTunnelService.STATE_CONNECTED) {
+                R.drawable.bg_power_button_on
+            } else {
+                R.drawable.bg_power_button
+            }
+        )
+        reconnectButton.isVisible(currentState == VpnTunnelService.STATE_CONNECTED)
+        if (currentState == VpnTunnelService.STATE_CONNECTED) {
+            uiHandler.removeCallbacks(uptimeRunnable)
+            uiHandler.post(uptimeRunnable)
+        } else {
+            uiHandler.removeCallbacks(uptimeRunnable)
+        }
+        renderUptime()
         renderServers()
+    }
+
+    private fun renderUptime() {
+        if (currentState == VpnTunnelService.STATE_CONNECTED && connectedAt > 0L) {
+            val seconds = (System.currentTimeMillis() - connectedAt) / 1000
+            val h = seconds / 3600
+            val m = (seconds % 3600) / 60
+            val s = seconds % 60
+            uptimeText.text = String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+            uptimeText.isVisible(true)
+        } else {
+            uptimeText.isVisible(false)
+        }
+    }
+
+    private fun View.isVisible(visible: Boolean) {
+        visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun toast(text: String) {
@@ -437,7 +700,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private fun prefs() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
     companion object {
         private const val PING_TIMEOUT_MS = 3000
+        private const val PING_GOOD_MS = 200
+        private const val RECONNECT_DELAY_MS = 1000L
+        private const val PREFS_NAME = "xvpn_settings"
+        private const val KEY_AUTO_CONNECT = "auto_connect"
+        private const val KEY_CONNECTED_AT = "connected_at"
     }
 }

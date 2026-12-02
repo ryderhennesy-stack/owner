@@ -38,4 +38,17 @@
     <string name="toast_parse_failed">Ссылки не распознаны</string>
     <string name="toast_no_subscription">Сначала добавьте ссылку на подписку</string>
     <string name="toast_testing">Проверяю серверы…</string>
+    <string name="action_reconnect">Переподключить</string>
+    <string name="action_import_clipboard">Из буфера</string>
+    <string name="action_import_file">Из файла</string>
+    <string name="auto_connect">Автоподключение при запуске</string>
+    <string name="toast_clipboard_empty">Буфер обмена пуст</string>
+    <string name="toast_file_empty">Файл пуст или не читается</string>
+    <string name="servers_count_fmt">Серверов: %1$d</string>
+    <string name="servers_available_fmt">Доступно: %1$d из %2$d</string>
+    <string name="ping_ms">%1$d мс</string>
+    <string name="menu_select">Выбрать</string>
+    <string name="menu_ping">Проверить пинг</string>
+    <string name="current_server_none">Сервер не выбран</string>
+    <string name="current_server_fmt">Текущий: %1$s</string>
 </resources>
