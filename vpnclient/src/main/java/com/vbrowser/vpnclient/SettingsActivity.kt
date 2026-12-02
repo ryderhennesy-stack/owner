@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -52,10 +53,14 @@ class SettingsActivity : AppCompatActivity() {
         scroll.addView(list)
 
         buildHeader()
-        buildConnectionSection()
-        buildServersSection()
+        buildInterfaceSection()
+        buildNetworkSection()
+        buildCoreSection()
+        buildAdvancedSection()
         buildAboutSection()
     }
+
+    // ---------- Sections ----------
 
     private fun buildHeader() {
         val header = LinearLayout(this)
@@ -88,41 +93,208 @@ class SettingsActivity : AppCompatActivity() {
         list.addView(header)
     }
 
-    private fun buildConnectionSection() {
-        list.addView(sectionLabel(getString(R.string.settings_section_connection)))
+    private fun buildInterfaceSection() {
+        list.addView(sectionLabel(getString(R.string.settings_section_interface)))
 
-        val connectCard = glassCard()
-        val autoRow = settingRow(getString(R.string.auto_connect), null)
-        val switch = Switch(this)
-        switch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
-        switch.setOnCheckedChangeListener { _, checked ->
-            prefs().edit().putBoolean(KEY_AUTO_CONNECT, checked).apply()
-        }
-        autoRow.addView(switch)
-        connectCard.addView(autoRow)
-        list.addView(connectCard)
-
-        val portsCard = glassCard()
-        val mtuRow = settingRow(getString(R.string.setting_mtu), VpnSettings.mtu(this).toString())
-        mtuRow.setOnClickListener { showMtuDialog() }
-        portsCard.addView(mtuRow)
-        portsCard.addView(divider())
-        val socksRow = settingRow(getString(R.string.setting_socks_port), VpnSettings.socksPort(this).toString())
-        socksRow.setOnClickListener { showPortDialog(KEY_SOCKS_PORT_UI, VpnSettings.socksPort(this)) }
-        portsCard.addView(socksRow)
-        portsCard.addView(divider())
-        val httpRow = settingRow(getString(R.string.setting_http_port), VpnSettings.httpPort(this).toString())
-        httpRow.setOnClickListener { showPortDialog(KEY_HTTP_PORT_UI, VpnSettings.httpPort(this)) }
-        portsCard.addView(httpRow)
-        list.addView(portsCard)
+        val uiCard = glassCard()
+        uiCard.addView(
+            toggleRow(getString(R.string.setting_show_speed), VpnSettings.showSpeed(this)) { enabled -> VpnSettings.setShowSpeed(this, enabled) }
+        )
+        uiCard.addView(divider())
+        uiCard.addView(
+            toggleRow(getString(R.string.setting_confirm_delete), VpnSettings.confirmDelete(this)) { enabled -> VpnSettings.setConfirmDelete(this, enabled) }
+        )
+        uiCard.addView(divider())
+        uiCard.addView(
+            toggleRow(getString(R.string.setting_two_column), VpnSettings.twoColumn(this)) { enabled ->
+                VpnSettings.setTwoColumn(this, enabled)
+                rebuildAll()
+            }
+        )
+        uiCard.addView(divider())
+        uiCard.addView(
+            toggleRow(getString(R.string.setting_show_all_tab), VpnSettings.showAllTab(this)) { enabled ->
+                VpnSettings.setShowAllTab(this, enabled)
+                rebuildAll()
+            }
+        )
+        uiCard.addView(divider())
+        uiCard.addView(
+            toggleRow(getString(R.string.setting_dynamic_colors), VpnSettings.glassAccent(this)) { enabled -> VpnSettings.setGlassAccent(this, enabled) }
+        )
+        uiCard.addView(divider())
+        val languageRow = valueRow(
+            getString(R.string.setting_language),
+            languageLabel(VpnSettings.language(this))
+        )
+        languageRow.setOnClickListener { showLanguageDialog() }
+        uiCard.addView(languageRow)
+        list.addView(uiCard)
     }
 
-    private fun buildServersSection() {
-        list.addView(sectionLabel(getString(R.string.settings_section_servers)))
-        val card = glassCard()
-        val row = settingRow(getString(R.string.setting_clear_servers), null)
-        (row.getChildAt(0) as TextView).setTextColor(ContextCompat.getColor(this, R.color.status_error))
-        row.setOnClickListener {
+    private fun buildNetworkSection() {
+        list.addView(sectionLabel(getString(R.string.settings_section_network)))
+
+        val modeCard = glassCard()
+        val modeRow = valueRow(
+            getString(R.string.setting_run_mode),
+            runModeLabel(VpnSettings.runMode(this))
+        )
+        modeRow.setOnClickListener { showRunModeDialog() }
+        modeCard.addView(modeRow)
+        list.addView(modeCard)
+
+        val netCard = glassCard()
+        netCard.addView(
+            toggleRow(getString(R.string.setting_use_ipv6), VpnSettings.useIpv6(this)) { enabled -> VpnSettings.setUseIpv6(this, enabled) }
+        )
+        netCard.addView(divider())
+        netCard.addView(
+            toggleRow(getString(R.string.setting_prefer_ipv6), VpnSettings.preferIpv6(this)) { enabled -> VpnSettings.setPreferIpv6(this, enabled) }
+        )
+        netCard.addView(divider())
+        netCard.addView(
+            toggleRow(getString(R.string.setting_local_dns), VpnSettings.localDns(this)) { enabled -> VpnSettings.setLocalDns(this, enabled) }
+        )
+        netCard.addView(divider())
+        netCard.addView(
+            toggleRow(getString(R.string.setting_fakedns), VpnSettings.fakeDns(this)) { enabled -> VpnSettings.setFakeDns(this, enabled) }
+        )
+        netCard.addView(divider())
+        val vpnDnsRow = valueRow(getString(R.string.setting_vpn_dns), VpnSettings.vpnDns(this))
+        vpnDnsRow.setOnClickListener { showTextDialog(R.string.setting_vpn_dns, VpnSettings.vpnDns(this)) { v -> VpnSettings.setVpnDns(this, v) } }
+        netCard.addView(vpnDnsRow)
+        netCard.addView(divider())
+        netCard.addView(
+            toggleRow(getString(R.string.setting_bypass_lan), VpnSettings.bypassLan(this)) { enabled -> VpnSettings.setBypassLan(this, enabled) }
+        )
+        netCard.addView(divider())
+        val tunRow = valueRow(getString(R.string.setting_tun_address), VpnSettings.tunAddress(this))
+        tunRow.setOnClickListener { showTextDialog(R.string.setting_tun_address, VpnSettings.tunAddress(this)) { v -> VpnSettings.setTunAddress(this, v) } }
+        netCard.addView(tunRow)
+        netCard.addView(divider())
+        val mtuRow = valueRow(getString(R.string.setting_mtu), VpnSettings.mtu(this).toString())
+        mtuRow.setOnClickListener { showIntDialog(R.string.setting_mtu, VpnSettings.mtu(this), 1200, 9000, R.string.toast_mtu_invalid) { v -> VpnSettings.setMtu(this, v) } }
+        netCard.addView(mtuRow)
+        list.addView(netCard)
+    }
+
+    private fun buildCoreSection() {
+        list.addView(sectionLabel(getString(R.string.settings_section_core)))
+
+        val sniffCard = glassCard()
+        sniffCard.addView(
+            toggleRow(getString(R.string.setting_sniffing), VpnSettings.sniffing(this)) { enabled -> VpnSettings.setSniffing(this, enabled) }
+        )
+        sniffCard.addView(divider())
+        sniffCard.addView(
+            toggleRow(getString(R.string.setting_route_only), VpnSettings.routeOnly(this)) { enabled -> VpnSettings.setRouteOnly(this, enabled) }
+        )
+        list.addView(sniffCard)
+
+        val proxyCard = glassCard()
+        proxyCard.addView(
+            toggleRow(getString(R.string.setting_local_proxy), VpnSettings.localProxy(this)) { enabled -> VpnSettings.setLocalProxy(this, enabled) }
+        )
+        proxyCard.addView(divider())
+        proxyCard.addView(
+            toggleRow(getString(R.string.setting_allow_lan), VpnSettings.allowLan(this)) { enabled -> VpnSettings.setAllowLan(this, enabled) }
+        )
+        proxyCard.addView(divider())
+        proxyCard.addView(
+            toggleRow(getString(R.string.setting_dynamic_port), VpnSettings.dynamicPort(this)) { enabled -> VpnSettings.setDynamicPort(this, enabled) }
+        )
+        proxyCard.addView(divider())
+        val portRow = valueRow(getString(R.string.setting_proxy_port), VpnSettings.socksPort(this).toString())
+        portRow.setOnClickListener { showIntDialog(R.string.setting_proxy_port, VpnSettings.socksPort(this), 1024, 65535, R.string.toast_port_invalid) { v -> VpnSettings.setSocksPort(this, v) } }
+        proxyCard.addView(portRow)
+        proxyCard.addView(divider())
+        val userRow = valueRow(getString(R.string.setting_proxy_user), VpnSettings.proxyUser(this).ifEmpty { "—" })
+        userRow.setOnClickListener { showTextDialog(R.string.setting_proxy_user, VpnSettings.proxyUser(this)) { v -> VpnSettings.setProxyUser(this, v) } }
+        proxyCard.addView(userRow)
+        proxyCard.addView(divider())
+        val passwordRow = valueRow(getString(R.string.setting_proxy_password), VpnSettings.proxyPassword(this).ifEmpty { "—" })
+        passwordRow.setOnClickListener { showTextDialog(R.string.setting_proxy_password, VpnSettings.proxyPassword(this)) { v -> VpnSettings.setProxyPassword(this, v) } }
+        proxyCard.addView(passwordRow)
+        proxyCard.addView(divider())
+        proxyCard.addView(
+            toggleRow(getString(R.string.setting_socks_udp), VpnSettings.socksUdp(this)) { enabled -> VpnSettings.setSocksUdp(this, enabled) }
+        )
+        list.addView(proxyCard)
+
+        val dnsCard = glassCard()
+        val remoteRow = valueRow(getString(R.string.setting_remote_dns), VpnSettings.remoteDns(this))
+        remoteRow.setOnClickListener { showTextDialog(R.string.setting_remote_dns, VpnSettings.remoteDns(this)) { v -> VpnSettings.setRemoteDns(this, v) } }
+        dnsCard.addView(remoteRow)
+        dnsCard.addView(divider())
+        val directRow = valueRow(getString(R.string.setting_direct_dns), VpnSettings.directDns(this))
+        directRow.setOnClickListener { showTextDialog(R.string.setting_direct_dns, VpnSettings.directDns(this)) { v -> VpnSettings.setDirectDns(this, v) } }
+        dnsCard.addView(directRow)
+        list.addView(dnsCard)
+
+        val routingCard = glassCard()
+        val strategyRow = valueRow(
+            getString(R.string.setting_domain_strategy),
+            VpnSettings.domainStrategy(this)
+        )
+        strategyRow.setOnClickListener { showDomainStrategyDialog() }
+        routingCard.addView(strategyRow)
+        routingCard.addView(divider())
+        val logRow = valueRow(getString(R.string.setting_log_level), VpnSettings.logLevel(this))
+        logRow.setOnClickListener { showLogLevelDialog() }
+        routingCard.addView(logRow)
+        list.addView(routingCard)
+
+        val muxCard = glassCard()
+        muxCard.addView(
+            toggleRow(getString(R.string.setting_mux), VpnSettings.muxEnabled(this)) { enabled -> VpnSettings.setMuxEnabled(this, enabled) }
+        )
+        muxCard.addView(divider())
+        val muxRow = valueRow(
+            getString(R.string.setting_mux_concurrency),
+            VpnSettings.muxConcurrency(this).toString()
+        )
+        muxRow.setOnClickListener { showIntDialog(R.string.setting_mux_concurrency, VpnSettings.muxConcurrency(this), 1, 128, R.string.toast_number_invalid) { v -> VpnSettings.setMuxConcurrency(this, v) } }
+        muxCard.addView(muxRow)
+        list.addView(muxCard)
+
+        val fragmentCard = glassCard()
+        fragmentCard.addView(
+            toggleRow(getString(R.string.setting_fragment), VpnSettings.fragmentEnabled(this)) { enabled -> VpnSettings.setFragmentEnabled(this, enabled) }
+        )
+        fragmentCard.addView(divider())
+        val packetsRow = valueRow(getString(R.string.setting_fragment_packets), VpnSettings.fragmentPackets(this))
+        packetsRow.setOnClickListener { showTextDialog(R.string.setting_fragment_packets, VpnSettings.fragmentPackets(this)) { v -> VpnSettings.setFragmentPackets(this, v) } }
+        fragmentCard.addView(packetsRow)
+        fragmentCard.addView(divider())
+        val lengthRow = valueRow(getString(R.string.setting_fragment_length), VpnSettings.fragmentLength(this))
+        lengthRow.setOnClickListener { showTextDialog(R.string.setting_fragment_length, VpnSettings.fragmentLength(this)) { v -> VpnSettings.setFragmentLength(this, v) } }
+        fragmentCard.addView(lengthRow)
+        fragmentCard.addView(divider())
+        val intervalRow = valueRow(getString(R.string.setting_fragment_interval), VpnSettings.fragmentInterval(this))
+        intervalRow.setOnClickListener { showTextDialog(R.string.setting_fragment_interval, VpnSettings.fragmentInterval(this)) { v -> VpnSettings.setFragmentInterval(this, v) } }
+        fragmentCard.addView(intervalRow)
+        list.addView(fragmentCard)
+    }
+
+    private fun buildAdvancedSection() {
+        list.addView(sectionLabel(getString(R.string.settings_section_advanced)))
+
+        val advancedCard = glassCard()
+        advancedCard.addView(
+            toggleRow(getString(R.string.setting_boot_connect), VpnSettings.bootConnect(this)) { enabled -> VpnSettings.setBootConnect(this, enabled) }
+        )
+        advancedCard.addView(divider())
+        val systemRow = settingRow(getString(R.string.setting_system_vpn), null)
+        systemRow.setOnClickListener {
+            runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                .onFailure { toast(getString(R.string.toast_no_vpn_settings)) }
+        }
+        advancedCard.addView(systemRow)
+        advancedCard.addView(divider())
+        val clearRow = settingRow(getString(R.string.setting_clear_servers), null)
+        (clearRow.getChildAt(0) as TextView).setTextColor(ContextCompat.getColor(this, R.color.status_error))
+        clearRow.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle(getString(R.string.setting_clear_servers))
                 .setMessage(getString(R.string.setting_clear_servers_confirm))
@@ -130,8 +302,8 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton(getString(R.string.action_cancel), null)
                 .show()
         }
-        card.addView(row)
-        list.addView(card)
+        advancedCard.addView(clearRow)
+        list.addView(advancedCard)
     }
 
     private fun buildAboutSection() {
@@ -145,66 +317,138 @@ class SettingsActivity : AppCompatActivity() {
         list.addView(card)
     }
 
+    // ---------- Actions ----------
+
     private fun clearServers() {
         val config = VpnConfigStore.load(this)
         VpnConfigStore.save(this, config.copy(profilesJson = "", selectedProfile = 0))
         Toast.makeText(this, R.string.toast_servers_cleared, Toast.LENGTH_SHORT).show()
     }
 
-    private fun showMtuDialog() {
-        val input = EditText(this)
-        input.inputType = InputType.TYPE_CLASS_NUMBER
-        input.setText(VpnSettings.mtu(this).toString())
+    private fun showLanguageDialog() {
+        val values = arrayOf("system", "ru")
+        val labels = arrayOf(
+            getString(R.string.language_system),
+            getString(R.string.language_ru)
+        )
+        val current = values.indexOf(VpnSettings.language(this)).coerceAtLeast(0)
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.setting_mtu))
-            .setView(input)
-            .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
-                val value = input.text.toString().toIntOrNull()
-                if (value != null && value in 1200..9000) {
-                    VpnSettings.setMtu(this, value)
-                    recreateValueRows()
-                } else {
-                    Toast.makeText(this, R.string.toast_mtu_invalid, Toast.LENGTH_SHORT).show()
-                }
+            .setTitle(getString(R.string.setting_language))
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                VpnSettings.setLanguage(this, values[which])
+                dialog.dismiss()
+                rebuildAll()
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
-    private fun showPortDialog(which: Int, current: Int) {
+    private fun showRunModeDialog() {
+        val values = arrayOf(VpnSettings.RUN_MODE_VPN, VpnSettings.RUN_MODE_PROXY)
+        val labels = arrayOf(
+            getString(R.string.run_mode_vpn),
+            getString(R.string.run_mode_proxy)
+        )
+        val current = values.indexOf(VpnSettings.runMode(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_run_mode))
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                VpnSettings.setRunMode(this, values[which])
+                dialog.dismiss()
+                rebuildAll()
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun showLogLevelDialog() {
+        val levels = arrayOf("debug", "info", "warning", "error", "none")
+        val current = levels.indexOf(VpnSettings.logLevel(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_log_level))
+            .setSingleChoiceItems(levels, current) { dialog, which ->
+                VpnSettings.setLogLevel(this, levels[which])
+                dialog.dismiss()
+                rebuildAll()
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun showDomainStrategyDialog() {
+        val values = arrayOf("AsIs", "IPIfNonMatch")
+        val current = values.indexOf(VpnSettings.domainStrategy(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_domain_strategy))
+            .setSingleChoiceItems(values, current) { dialog, which ->
+                VpnSettings.setDomainStrategy(this, values[which])
+                dialog.dismiss()
+                rebuildAll()
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun showTextDialog(titleRes: Int, current: String, onCommit: (String) -> Unit) {
+        val input = EditText(this)
+        input.setText(current)
+        AlertDialog.Builder(this)
+            .setTitle(getString(titleRes))
+            .setView(input)
+            .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
+                onCommit(input.text.toString().trim())
+                rebuildAll()
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun showIntDialog(
+        titleRes: Int,
+        current: Int,
+        min: Int,
+        max: Int,
+        errorRes: Int,
+        onCommit: (Int) -> Unit
+    ) {
         val input = EditText(this)
         input.inputType = InputType.TYPE_CLASS_NUMBER
         input.setText(current.toString())
-        val title = getString(
-            if (which == KEY_SOCKS_PORT_UI) R.string.setting_socks_port else R.string.setting_http_port
-        )
         AlertDialog.Builder(this)
-            .setTitle(title)
+            .setTitle(getString(titleRes))
             .setView(input)
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
                 val value = input.text.toString().toIntOrNull()
-                if (value != null && value in 1024..65535) {
-                    if (which == KEY_SOCKS_PORT_UI) {
-                        VpnSettings.setSocksPort(this, value)
-                    } else {
-                        VpnSettings.setHttpPort(this, value)
-                    }
-                    recreateValueRows()
+                if (value != null && value in min..max) {
+                    onCommit(value)
+                    rebuildAll()
                 } else {
-                    Toast.makeText(this, R.string.toast_port_invalid, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, errorRes, Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
-    private fun recreateValueRows() {
+    private fun rebuildAll() {
         while (list.childCount > 1) {
             list.removeViewAt(1)
         }
-        buildConnectionSection()
-        buildServersSection()
+        buildInterfaceSection()
+        buildNetworkSection()
+        buildCoreSection()
+        buildAdvancedSection()
         buildAboutSection()
+    }
+
+    private fun languageLabel(value: String): String = when (value) {
+        "ru" -> getString(R.string.language_ru)
+        else -> getString(R.string.language_system)
+    }
+
+    private fun runModeLabel(value: String): String = when (value) {
+        VpnSettings.RUN_MODE_PROXY -> getString(R.string.run_mode_proxy)
+        else -> getString(R.string.run_mode_vpn)
     }
 
     private fun versionName(): String = try {
@@ -212,6 +456,8 @@ class SettingsActivity : AppCompatActivity() {
     } catch (_: Exception) {
         "?"
     }
+
+    // ---------- UI helpers ----------
 
     private fun sectionLabel(text: String): TextView {
         val label = TextView(this)
@@ -259,6 +505,7 @@ class SettingsActivity : AppCompatActivity() {
             valueView.setTypeface(valueView.typeface, Typeface.BOLD)
             valueView.alpha = 0.75f
             valueView.setTextColor(Color.WHITE)
+            valueView.maxLines = 2
             val valueParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -269,6 +516,18 @@ class SettingsActivity : AppCompatActivity() {
         }
         return row
     }
+
+    private fun toggleRow(title: String, checked: Boolean, onSet: (Boolean) -> Unit): LinearLayout {
+        val row = settingRow(title, null)
+        val switch = Switch(this)
+        switch.isChecked = checked
+        switch.setOnCheckedChangeListener { _, isChecked -> onSet(isChecked) }
+        row.addView(switch)
+        row.setOnClickListener { switch.toggle() }
+        return row
+    }
+
+    private fun valueRow(title: String, value: String): LinearLayout = settingRow(title, value)
 
     private fun divider(): View {
         val divider = View(this)
@@ -290,14 +549,9 @@ class SettingsActivity : AppCompatActivity() {
         LinearLayout.LayoutParams.WRAP_CONTENT
     )
 
-    private fun prefs() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    companion object {
-        private const val PREFS_NAME = "xvpn_settings"
-        private const val KEY_AUTO_CONNECT = "auto_connect"
-        private const val KEY_SOCKS_PORT_UI = 0
-        private const val KEY_HTTP_PORT_UI = 1
+    private fun toast(text: String) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
     }
 }

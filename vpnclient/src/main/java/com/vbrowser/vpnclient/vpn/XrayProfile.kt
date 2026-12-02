@@ -1,6 +1,35 @@
 package com.vbrowser.vpnclient.vpn
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Base64
+
+/**
+ * Настройки ядра Xray, применяемые при генерации конфига.
+ * Значения по умолчанию повторяют историческое поведение приложения.
+ */
+data class CoreOptions(
+    val logLevel: String = "warning",
+    val sniffingEnabled: Boolean = true,
+    val routeOnly: Boolean = false,
+    val fakeDns: Boolean = false,
+    val queryStrategy: String = "",
+    val remoteDns: String = "",
+    val directDns: String = "",
+    val useLocalDns: Boolean = false,
+    val bypassLan: Boolean = false,
+    val domainStrategy: String = "",
+    val socksUdp: Boolean = true,
+    val allowLan: Boolean = false,
+    val proxyUser: String = "",
+    val proxyPassword: String = "",
+    val muxEnabled: Boolean = false,
+    val muxConcurrency: Int = 8,
+    val fragmentEnabled: Boolean = false,
+    val fragmentPackets: String = "10-20",
+    val fragmentLength: String = "100-200",
+    val fragmentInterval: String = "10-20"
+)
 
 data class XrayProfile(
     val name: String,
@@ -257,29 +286,150 @@ object ShareLinkParser {
     fun buildConfig(profile: XrayProfile, socksPort: Int): String =
         buildConfig(profile, socksPort, 0, 0)
 
-    fun buildConfig(profile: XrayProfile, socksPort: Int, httpPort: Int, tunMtu: Int): String {
-        val builder = StringBuilder()
-        builder.append("{\"log\":{\"loglevel\":\"warning\"},\"inbounds\":[")
-        builder.append("{\"tag\":\"socks-in\",\"listen\":\"127.0.0.1\",\"port\":")
-            .append(socksPort)
-            .append(",\"protocol\":\"socks\",\"settings\":{\"auth\":\"noauth\",\"udp\":true,\"userLevel\":0},")
-            .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}")
+    fun buildConfig(profile: XrayProfile, socksPort: Int, httpPort: Int, tunMtu: Int): String =
+        buildConfig(profile, socksPort, httpPort, tunMtu, CoreOptions())
+
+    fun buildConfig(
+        profile: XrayProfile,
+        socksPort: Int,
+        httpPort: Int,
+        tunMtu: Int,
+        options: CoreOptions
+    ): String {
+        val root = JSONObject()
+        root.put("log", JSONObject().put("loglevel", options.logLevel))
+
+        val destOverride = JSONArray().put("http").put("tls")
+        if (options.fakeDns) destOverride.put("fakedns")
+        val sniffing = JSONObject()
+            .put("enabled", options.sniffingEnabled)
+            .put("destOverride", destOverride)
+            .put("routeOnly", options.routeOnly)
+
+        val inbounds = JSONArray()
+        val socksAuth = if (options.proxyUser.isNotEmpty()) "password" else "noauth"
+        val socksSettings = JSONObject()
+            .put("auth", socksAuth)
+            .put("udp", options.socksUdp)
+            .put("userLevel", 0)
+        if (options.proxyUser.isNotEmpty()) {
+            socksSettings.put(
+                "accounts",
+                JSONArray().put(
+                    JSONObject().put("user", options.proxyUser).put("pass", options.proxyPassword)
+                )
+            )
+        }
+        inbounds.put(
+            JSONObject()
+                .put("tag", "socks-in")
+                .put("listen", if (options.allowLan) "0.0.0.0" else "127.0.0.1")
+                .put("port", socksPort)
+                .put("protocol", "socks")
+                .put("settings", socksSettings)
+                .put("sniffing", sniffing)
+        )
         if (httpPort > 0) {
-            builder.append(",{\"tag\":\"http-in\",\"listen\":\"127.0.0.1\",\"port\":")
-                .append(httpPort)
-                .append(",\"protocol\":\"http\",\"settings\":{\"auth\":\"noauth\",\"udp\":false},")
-                .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}")
+            inbounds.put(
+                JSONObject()
+                    .put("tag", "http-in")
+                    .put("listen", if (options.allowLan) "0.0.0.0" else "127.0.0.1")
+                    .put("port", httpPort)
+                    .put("protocol", "http")
+                    .put("settings", JSONObject().put("auth", "noauth").put("udp", false))
+                    .put("sniffing", sniffing)
+            )
         }
         if (tunMtu > 0) {
-            builder.append(",{\"tag\":\"tun\",\"protocol\":\"tun\",\"settings\":{\"name\":\"xray0\",\"MTU\":")
-                .append(tunMtu)
-                .append(",\"userLevel\":0},")
-                .append("\"sniffing\":{\"enabled\":true,\"destOverride\":[\"http\",\"tls\"]}}")
+            inbounds.put(
+                JSONObject()
+                    .put("tag", "tun")
+                    .put("protocol", "tun")
+                    .put(
+                        "settings",
+                        JSONObject().put("name", "xray0").put("MTU", tunMtu).put("userLevel", 0)
+                    )
+                    .put("sniffing", sniffing)
+            )
         }
-        builder.append("],")
-        builder.append("\"outbounds\":[").append(buildOutbound(profile))
-            .append(",{\"protocol\":\"freedom\",\"tag\":\"direct\"}]}")
-        return builder.toString()
+        root.put("inbounds", inbounds)
+
+        if (options.remoteDns.isNotEmpty() || options.directDns.isNotEmpty() ||
+            options.useLocalDns || options.fakeDns || options.queryStrategy.isNotEmpty()
+        ) {
+            val dns = JSONObject()
+            val servers = JSONArray()
+            if (options.fakeDns) servers.put("fakedns")
+            if (options.useLocalDns) servers.put("localhost")
+            if (options.remoteDns.isNotEmpty()) servers.put(options.remoteDns)
+            if (options.directDns.isNotEmpty()) servers.put(options.directDns)
+            dns.put("servers", servers)
+            if (options.queryStrategy.isNotEmpty()) dns.put("queryStrategy", options.queryStrategy)
+            root.put("dns", dns)
+        }
+        if (options.fakeDns) {
+            root.put(
+                "fakedns",
+                JSONArray().put(
+                    JSONObject().put("ipRange", "198.18.0.0/15").put("poolSize", 10000)
+                )
+            )
+        }
+        if (options.bypassLan || options.domainStrategy.isNotEmpty()) {
+            val routing = JSONObject()
+            if (options.domainStrategy.isNotEmpty()) {
+                routing.put("domainStrategy", options.domainStrategy)
+            }
+            if (options.bypassLan) {
+                routing.put(
+                    "rules",
+                    JSONArray().put(
+                        JSONObject()
+                            .put("type", "field")
+                            .put("ip", JSONArray().put("geoip:private"))
+                            .put("outboundTag", "direct")
+                    )
+                )
+            }
+            root.put("routing", routing)
+        }
+
+        val outbounds = JSONArray()
+        val proxyOutbound = JSONObject(buildOutbound(profile))
+        if (options.muxEnabled) {
+            val settings = proxyOutbound.optJSONObject("settings")
+                ?: JSONObject().also { proxyOutbound.put("settings", it) }
+            settings.put(
+                "mux",
+                JSONObject().put("enabled", true).put("concurrency", options.muxConcurrency)
+            )
+        }
+        if (options.fragmentEnabled) {
+            outbounds.put(
+                JSONObject()
+                    .put("tag", "fragment-out")
+                    .put("protocol", "freedom")
+                    .put(
+                        "settings",
+                        JSONObject().put(
+                            "fragment",
+                            JSONObject()
+                                .put("packets", options.fragmentPackets)
+                                .put("length", options.fragmentLength)
+                                .put("interval", options.fragmentInterval)
+                        )
+                    )
+            )
+            val stream = proxyOutbound.optJSONObject("streamSettings")
+                ?: JSONObject().also { proxyOutbound.put("streamSettings", it) }
+            val sockopt = stream.optJSONObject("sockopt")
+                ?: JSONObject().also { stream.put("sockopt", it) }
+            sockopt.put("dialerProxy", "fragment-out")
+        }
+        outbounds.put(proxyOutbound)
+        outbounds.put(JSONObject().put("protocol", "freedom").put("tag", "direct"))
+        root.put("outbounds", outbounds)
+        return root.toString()
     }
 
     private fun buildOutbound(profile: XrayProfile): String {

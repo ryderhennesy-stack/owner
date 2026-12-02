@@ -54,14 +54,18 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return
         }
-        val vpnInterface = establishTunnel()
-        if (vpnInterface == null) {
+        val vpnInterface = if (VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY) {
+            null
+        } else {
+            establishTunnel()
+        }
+        if (VpnSettings.runMode(this) != VpnSettings.RUN_MODE_PROXY && vpnInterface == null) {
             stopTunnel()
             return
         }
         tunnelInterface = vpnInterface
         Thread {
-            runTunnel(vpnInterface, config)
+            if (vpnInterface != null) runTunnel(vpnInterface, config) else runProxyTunnel(config)
         }.apply {
             name = "vbrowser-tunnel"
             start()
@@ -69,19 +73,49 @@ class VpnTunnelService : VpnService() {
     }
 
     private fun establishTunnel(): ParcelFileDescriptor? = try {
-        Builder()
+        val addressSetting = VpnSettings.tunAddress(this)
+        val address = addressSetting.substringBefore('/')
+        val prefix = addressSetting.substringAfter('/', "32").toIntOrNull()
+            ?.coerceIn(1, 32) ?: 32
+        val builder = Builder()
             .setSession(getString(R.string.vpn_session_name))
             .setMtu(VpnSettings.mtu(this))
-            .addAddress("10.111.0.2", 32)
-            .addDnsServer("1.1.1.1")
-            .addDnsServer("8.8.8.8")
-            .addRoute("0.0.0.0", 0)
-            .addDisallowedApplication(packageName)
+            .addAddress(address, prefix)
+        val dnsServers = VpnSettings.vpnDns(this)
+            .split(',', ';', ' ')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toMutableList()
+        val directDns = VpnSettings.directDns(this)
+        if (directDns.isNotEmpty() && !dnsServers.contains(directDns)) dnsServers.add(directDns)
+        if (dnsServers.isEmpty()) {
+            dnsServers.add("1.1.1.1")
+            dnsServers.add("8.8.8.8")
+        }
+        dnsServers.forEach { builder.addDnsServer(it) }
+        builder.addRoute("0.0.0.0", 0)
+        if (VpnSettings.useIpv6(this)) {
+            builder.addRoute("::", 0)
+        }
+        builder.addDisallowedApplication(packageName)
             .setBlocking(true)
             .establish()
     } catch (e: Exception) {
         Log.e(TAG, "Failed to establish VPN interface", e)
         null
+    }
+
+    private fun runProxyTunnel(config: VpnConfig) {
+        val profile = resolveProfile(config)
+        if (profile == null) {
+            stopTunnel()
+            return
+        }
+        runCore(
+            profile,
+            tunFd = -1,
+            tunMtu = 0
+        )
     }
 
     private fun runTunnel(vpnInterface: ParcelFileDescriptor, config: VpnConfig) {
@@ -125,17 +159,26 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return
         }
+        runCore(
+            profile,
+            tunFd = vpnInterface.fd,
+            tunMtu = VpnSettings.mtu(this)
+        )
+    }
+
+    private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int) {
         var coreMessage: String? = null
         val configJson = ShareLinkParser.buildConfig(
             profile,
-            VpnSettings.socksPort(this),
-            VpnSettings.httpPort(this),
-            VpnSettings.mtu(this)
+            VpnSettings.effectiveSocksPort(this),
+            if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
+            tunMtu,
+            VpnSettings.coreOptions(this)
         )
         val started = XrayCoreManager.start(
             applicationContext,
             configJson,
-            vpnInterface.fd
+            tunFd
         ) { _, message ->
             coreMessage = message
             updateState(STATE_CONNECTING, message)

@@ -71,4 +71,55 @@
     <string name="about_protocols">Протоколы</string>
     <string name="about_protocols_value">VLESS, VMess, Trojan, Shadowsocks</string>
     <string name="dialog_ok">ОК</string>
+
+    <string name="settings_section_interface">Настройки интерфейса</string>
+    <string name="setting_show_speed">Показывать скорость</string>
+    <string name="setting_confirm_delete">Подтверждать удаление профиля</string>
+    <string name="setting_two_column">Профили в два столбца</string>
+    <string name="setting_show_all_tab">Показывать вкладку «Все»</string>
+    <string name="setting_dynamic_colors">Динамические цвета</string>
+    <string name="setting_language">Язык</string>
+    <string name="language_system">Системный</string>
+    <string name="language_ru">Русский</string>
+    <string name="filter_all">Все</string>
+    <string name="speed_fmt">↓ %1$s • ↑ %2$s</string>
+
+    <string name="settings_section_network">Сетевые настройки</string>
+    <string name="setting_run_mode">Режим</string>
+    <string name="run_mode_vpn">VPN</string>
+    <string name="run_mode_proxy">Только прокси</string>
+    <string name="setting_use_ipv6">Использовать IPv6</string>
+    <string name="setting_prefer_ipv6">Предпочитать IPv6</string>
+    <string name="setting_local_dns">Использовать локальный сервер DNS</string>
+    <string name="setting_fakedns">Использовать виртуальный сервер DNS (FakeDNS)</string>
+    <string name="setting_vpn_dns">VPN DNS</string>
+    <string name="setting_bypass_lan">VPN обходит LAN</string>
+    <string name="setting_tun_address">Адрес интерфейса VPN</string>
+
+    <string name="settings_section_core">Настройки ядра</string>
+    <string name="setting_sniffing">Анализировать трафик (sniffing)</string>
+    <string name="setting_route_only">Домен только для маршрутизации (routeOnly)</string>
+    <string name="setting_local_proxy">Использовать локальный прокси</string>
+    <string name="setting_allow_lan">Разрешать соединения из LAN</string>
+    <string name="setting_dynamic_port">Динамически менять порт локального прокси</string>
+    <string name="setting_proxy_port">Порт локального прокси</string>
+    <string name="setting_proxy_user">Пользователь локального прокси</string>
+    <string name="setting_proxy_password">Пароль локального прокси</string>
+    <string name="setting_socks_udp">SOCKS5 UDP</string>
+    <string name="setting_remote_dns">Удалённый сервер DNS</string>
+    <string name="setting_direct_dns">DNS для прямых подключений</string>
+    <string name="setting_domain_strategy">Определение доменов исходящих подключений</string>
+    <string name="setting_log_level">Подробность ведения журнала</string>
+    <string name="setting_mux">Настройки мультиплексирования</string>
+    <string name="setting_mux_concurrency">Mux: параллельные соединения</string>
+    <string name="setting_fragment">Настройки фрагментирования</string>
+    <string name="setting_fragment_packets">Фрагментация: пакеты</string>
+    <string name="setting_fragment_length">Фрагментация: длина</string>
+    <string name="setting_fragment_interval">Фрагментация: интервал</string>
+
+    <string name="settings_section_advanced">Расширенные настройки</string>
+    <string name="setting_boot_connect">Автоподключение при загрузке устройства</string>
+    <string name="setting_system_vpn">Системные настройки VPN</string>
+    <string name="toast_no_vpn_settings">Не удалось открыть системные настройки VPN</string>
+    <string name="toast_number_invalid">Введите число от %1$d до %2$d</string>
 </resources>

@@ -18,8 +18,10 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -38,6 +40,7 @@ import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
+import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
 import java.net.InetSocketAddress
@@ -58,9 +61,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var serversContainer: LinearLayout
     private lateinit var serversEmpty: TextView
     private lateinit var serversCount: TextView
+    private lateinit var speedText: TextView
     private lateinit var autoConnectSwitch: Switch
 
     private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
+    private var protocolFilter: String? = null
+    private var lastRxBytes = -1L
+    private var lastTxBytes = -1L
+    private var lastSpeedTime = 0L
     private val testExecutor: ExecutorService = Executors.newFixedThreadPool(8)
     private val latencyMap = HashMap<Int, Int>()
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -70,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     private val uptimeRunnable = object : Runnable {
         override fun run() {
             renderUptime()
+            renderSpeed()
             uiHandler.postDelayed(this, 1000L)
         }
     }
@@ -129,6 +138,7 @@ class MainActivity : AppCompatActivity() {
         serversContainer = findViewById(R.id.servers_container)
         serversEmpty = findViewById(R.id.servers_empty)
         serversCount = findViewById(R.id.servers_count)
+        speedText = findViewById(R.id.speed_text)
         autoConnectSwitch = findViewById(R.id.auto_connect_switch)
 
         runCatching {
@@ -466,8 +476,14 @@ class MainActivity : AppCompatActivity() {
             serversEmpty.visibility = View.VISIBLE
         } else {
             serversEmpty.visibility = View.GONE
-            profiles.forEachIndexed { index, profile ->
-                serversContainer.addView(buildServerRow(index, profile, index == selected))
+            renderFilterChips(profiles)
+            val visible = filteredProfiles(profiles)
+            if (VpnSettings.twoColumn(this)) {
+                renderServersGrid(visible, selected)
+            } else {
+                visible.forEach { (index, profile) ->
+                    serversContainer.addView(buildServerRow(index, profile, index == selected))
+                }
             }
         }
         renderServersCount()
@@ -480,6 +496,135 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.current_server_none)
         }
+    }
+
+    private fun filteredProfiles(profiles: List<XrayProfile>): List<Pair<Int, XrayProfile>> {
+        val filter = protocolFilter
+        val result = ArrayList<Pair<Int, XrayProfile>>()
+        profiles.forEachIndexed { index, profile ->
+            if (filter == null || protocolLabel(profile.protocol) == filter) {
+                result.add(index to profile)
+            }
+        }
+        return result
+    }
+
+    private fun renderFilterChips(profiles: List<XrayProfile>) {
+        if (!VpnSettings.showAllTab(this) || profiles.size < 2) return
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.bottomMargin = dp(4)
+        row.layoutParams = params
+        val protocols = LinkedHashSet<String>()
+        profiles.forEach { protocols.add(protocolLabel(it.protocol)) }
+        addFilterChip(row, getString(R.string.filter_all), null)
+        protocols.forEach { protocol -> addFilterChip(row, protocol, protocol) }
+        serversContainer.addView(row)
+    }
+
+    private fun addFilterChip(row: LinearLayout, label: String, value: String?) {
+        val chip = TextView(this)
+        chip.text = label
+        chip.textSize = 12f
+        chip.setTypeface(chip.typeface, Typeface.BOLD)
+        chip.setTextColor(Color.WHITE)
+        chip.background = filterChipDrawable(value != null && value == protocolFilter)
+        chip.setPadding(dp(12), dp(6), dp(12), dp(6))
+        chip.isClickable = true
+        chip.isFocusable = true
+        chip.foreground = rippleDrawable()
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.marginEnd = dp(6)
+        chip.layoutParams = params
+        chip.setOnClickListener {
+            protocolFilter = value
+            renderServers()
+        }
+        row.addView(chip)
+    }
+
+    private fun filterChipDrawable(selected: Boolean): GradientDrawable {
+        val drawable = GradientDrawable()
+        drawable.shape = GradientDrawable.RECTANGLE
+        drawable.cornerRadius = dp(16).toFloat()
+        if (selected) {
+            drawable.setColor(Color.parseColor("#CC4C6FFF"))
+        } else {
+            drawable.setColor(0x26FFFFFF)
+            drawable.setStroke(dp(1), 0x3DFFFFFF)
+        }
+        return drawable
+    }
+
+    private fun renderServersGrid(visible: List<Pair<Int, XrayProfile>>, selected: Int) {
+        val grid = GridLayout(this)
+        grid.columnCount = 2
+        val cardWidth = (resources.displayMetrics.widthPixels - dp(36) - dp(6)) / 2
+        visible.forEach { (index, profile) ->
+            val card = buildServerRow(index, profile, index == selected)
+            val lp = GridLayout.LayoutParams()
+            lp.width = cardWidth
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            lp.setMargins(0, dp(3), dp(6), dp(3))
+            lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            card.layoutParams = lp
+            grid.addView(card)
+        }
+        serversContainer.addView(grid)
+    }
+
+    private fun renderSpeed() {
+        if (currentState != VpnTunnelService.STATE_CONNECTED || !VpnSettings.showSpeed(this)) {
+            speedText.visibility = View.GONE
+            return
+        }
+        speedText.visibility = View.VISIBLE
+        val totals = tunByteTotals() ?: return
+        val now = System.currentTimeMillis()
+        if (lastSpeedTime > 0 && now > lastSpeedTime) {
+            val seconds = (now - lastSpeedTime) / 1000.0
+            val rx = (totals.first - lastRxBytes).coerceAtLeast(0L)
+            val tx = (totals.second - lastTxBytes).coerceAtLeast(0L)
+            if (seconds >= 0.5) {
+                speedText.text = getString(
+                    R.string.speed_fmt,
+                    formatSpeed(rx / seconds),
+                    formatSpeed(tx / seconds)
+                )
+            }
+        }
+        lastRxBytes = totals.first
+        lastTxBytes = totals.second
+        lastSpeedTime = now
+    }
+
+    private fun tunByteTotals(): Pair<Long, Long>? {
+        val dir = java.io.File("/sys/class/net")
+        val interfaces = dir.listFiles() ?: return null
+        for (iface in interfaces) {
+            if (!iface.name.startsWith("tun")) continue
+            val rx = java.io.File(iface, "statistics/rx_bytes").readText().trim().toLongOrNull()
+                ?: continue
+            val tx = java.io.File(iface, "statistics/tx_bytes").readText().trim().toLongOrNull()
+                ?: continue
+            return rx to tx
+        }
+        return null
+    }
+
+    private fun formatSpeed(bytesPerSecond: Double): String = when {
+        bytesPerSecond >= 1048576.0 -> String.format(Locale.US, "%.1f MB/s", bytesPerSecond / 1048576.0)
+        bytesPerSecond >= 1024.0 -> String.format(Locale.US, "%.0f KB/s", bytesPerSecond / 1024.0)
+        else -> String.format(Locale.US, "%.0f B/s", bytesPerSecond)
     }
 
     private fun buildServerRow(index: Int, profile: XrayProfile, isSelected: Boolean): LinearLayout {
@@ -594,7 +739,13 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
-                    else -> confirmDelete(index, name)
+                    else -> {
+                        if (VpnSettings.confirmDelete(this)) {
+                            confirmDelete(index, name)
+                        } else {
+                            deleteServer(index)
+                        }
+                    }
                 }
             }
             .show()
@@ -617,17 +768,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun chipDrawable(protocol: String): GradientDrawable {
+        val drawable = GradientDrawable()
+        drawable.shape = GradientDrawable.RECTANGLE
+        drawable.cornerRadius = dp(6).toFloat()
+        if (VpnSettings.glassAccent(this)) {
+            drawable.setColor(0x33FFFFFF)
+            drawable.setStroke(dp(1), 0x59FFFFFF)
+            return drawable
+        }
         val color = when (protocol.lowercase(Locale.ROOT)) {
             "vless" -> Color.parseColor("#7C4DFF")
             "vmess" -> Color.parseColor("#2D6BFF")
             "trojan" -> Color.parseColor("#E07B39")
             else -> Color.parseColor("#E04B9A")
         }
-        return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(6).toFloat()
-            setColor(color)
-        }
+        drawable.setColor(color)
+        return drawable
     }
 
     private fun rippleDrawable(): android.graphics.drawable.Drawable? {
@@ -683,6 +839,17 @@ class MainActivity : AppCompatActivity() {
                 R.drawable.bg_glass_power
             }
         )
+        if (currentState != VpnTunnelService.STATE_CONNECTED) {
+            lastRxBytes = -1L
+            lastTxBytes = -1L
+            lastSpeedTime = 0L
+        }
+        speedText.visibility =
+            if (currentState == VpnTunnelService.STATE_CONNECTED && VpnSettings.showSpeed(this)) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
         reconnectButton.visibility =
             if (currentState == VpnTunnelService.STATE_CONNECTED) View.VISIBLE else View.GONE
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
