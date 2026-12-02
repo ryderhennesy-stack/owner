@@ -469,7 +469,7 @@ class SettingsActivity : AppCompatActivity() {
             setSingleLine(true)
             textSize = 15f
             setTextColor(ThemeKit.onSurface(this@SettingsActivity))
-            setHintTextColor(0x80787880)
+            setHintTextColor(0x80787880.toInt())
             background = ContextCompat.getDrawable(this@SettingsActivity, ThemeKit.pill(this@SettingsActivity))
             val pad = dp(14)
             setPadding(pad, pad, pad, pad)
