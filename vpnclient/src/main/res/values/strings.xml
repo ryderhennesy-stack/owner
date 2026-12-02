@@ -202,4 +202,45 @@
     <string name="update_download_desc">Скачивание APK-файла обновления</string>
     <string name="update_downloading">Обновление скачивается — установка откроется автоматически</string>
     <string name="update_install_permission">Разрешите установку из этого источника и попробуйте снова</string>
+
+    <!-- 3.7.0: диагностика и журнал -->
+    <string name="tool_diag">Диагностика</string>
+    <string name="tools_diag_hint">Проверка сервера, DNS и доступа в интернет</string>
+    <string name="tool_log">Журнал подключений</string>
+    <string name="tools_log_hint">Что происходило при последнем запуске</string>
+    <string name="diag_title">Диагностика</string>
+    <string name="diag_running">Проверяю…</string>
+    <string name="diag_server_fmt">Сервер: %1$s</string>
+    <string name="diag_tcp">Доступность сервера</string>
+    <string name="diag_dns">DNS</string>
+    <string name="diag_http">Сайт через туннель</string>
+    <string name="diag_ok">OK</string>
+    <string name="diag_fail">не работает</string>
+    <string name="diag_skipped">пропущено (VPN не подключён)</string>
+    <string name="diag_no_server">Сервер не выбран</string>
+    <string name="action_copy">Копировать</string>
+    <string name="log_copied">Журнал скопирован</string>
+    <!-- 3.7.0: статистика -->
+    <string name="tools_stats_title">Статистика трафика</string>
+    <string name="stats_today">Сегодня</string>
+    <string name="stats_week">За 7 дней</string>
+    <string name="stats_month">За 30 дней</string>
+    <!-- 3.7.0: надёжность -->
+    <string name="setting_auto_best">Всегда подключаться к лучшему серверу</string>
+    <string name="setting_auto_reconnect">Автопереподключение при обрыве</string>
+    <string name="setting_kill_switch">Kill Switch (блокировать трафик при обрыве)</string>
+    <string name="status_reconnecting">Переподключение…</string>
+    <string name="kill_switch_active">Соединение потеряно. Трафик заблокирован (Kill Switch). Нажмите для переподключения</string>
+    <!-- 3.7.0: серверы -->
+    <string name="menu_favorite">В избранное</string>
+    <string name="menu_unfavorite">Убрать из избранного</string>
+    <string name="sort_label">Сортировка</string>
+    <string name="sort_default">По порядку</string>
+    <string name="sort_name">По имени</string>
+    <string name="sort_ping">По пингу</string>
+    <string name="sub_limit_warn">Израсходовано %1$d%% трафика подписки</string>
+    <string name="widget_label">Astra VPN</string>
+    <string name="onboarding_title">Добро пожаловать в Astra VPN</string>
+    <string name="onboarding_msg">Выберите тему оформления. Потом её можно поменять в настройках</string>
+    <string name="onboarding_start">Начать</string>
 </resources>

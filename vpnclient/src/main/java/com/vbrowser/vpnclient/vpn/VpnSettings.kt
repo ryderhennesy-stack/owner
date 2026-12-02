@@ -54,6 +54,12 @@ object VpnSettings {
     private const val KEY_SPLIT_APPS = "split_apps"
     private const val KEY_AUTO_CONNECT = "auto_connect"
     private const val KEY_CONNECTED_AT = "connected_at"
+    private const val KEY_AUTO_BEST = "auto_best"
+    private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+    private const val KEY_KILL_SWITCH = "kill_switch"
+    private const val KEY_SORT_MODE = "sort_mode"
+    private const val KEY_FAVORITES = "favorites"
+    private const val KEY_LIMIT_NOTIFIED = "limit_notified"
 
     const val DEFAULT_MTU = 1500
     const val DEFAULT_SOCKS_PORT = 10808
@@ -242,6 +248,46 @@ object VpnSettings {
 
     fun connectedAt(context: Context): Long = prefs(context).getLong(KEY_CONNECTED_AT, 0L)
     fun setConnectedAt(context: Context, v: Long) = put(context, KEY_CONNECTED_AT, v)
+
+    fun autoBest(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO_BEST, false)
+    fun setAutoBest(context: Context, v: Boolean) = put(context, KEY_AUTO_BEST, v)
+
+    fun autoReconnect(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO_RECONNECT, true)
+    fun setAutoReconnect(context: Context, v: Boolean) = put(context, KEY_AUTO_RECONNECT, v)
+
+    fun killSwitch(context: Context): Boolean = prefs(context).getBoolean(KEY_KILL_SWITCH, false)
+    fun setKillSwitch(context: Context, v: Boolean) = put(context, KEY_KILL_SWITCH, v)
+
+    const val SORT_DEFAULT = "default"
+    const val SORT_NAME = "name"
+    const val SORT_PING = "ping"
+
+    fun sortMode(context: Context): String =
+        prefs(context).getString(KEY_SORT_MODE, SORT_DEFAULT) ?: SORT_DEFAULT
+
+    fun setSortMode(context: Context, v: String) = put(context, KEY_SORT_MODE, v)
+
+    fun favorites(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet()
+
+    /** Переключает избранное; возвращает true, если сервер теперь в избранном. */
+    fun toggleFavorite(context: Context, key: String): Boolean {
+        val current = favorites(context).toMutableSet()
+        val added = if (current.contains(key)) {
+            current.remove(key)
+            false
+        } else {
+            current.add(key)
+            true
+        }
+        put(context, KEY_FAVORITES, current)
+        return added
+    }
+
+    fun favoriteKey(address: String, port: Int): String = "$address:$port"
+
+    fun limitNotified(context: Context): Int = prefs(context).getInt(KEY_LIMIT_NOTIFIED, 0)
+    fun setLimitNotified(context: Context, v: Int) = put(context, KEY_LIMIT_NOTIFIED, v)
 
     /** Собирает опции ядра из настроек для генерации конфига Xray. */
     fun coreOptions(context: Context): CoreOptions = CoreOptions(

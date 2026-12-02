@@ -26,6 +26,9 @@ class VpnTunnelService : VpnService() {
     private var tcpStack: TcpStack? = null
     private var udpRelay: UdpRelay? = null
     private val running = AtomicBoolean(false)
+    private var trafficThread: Thread? = null
+    private var lastSampleRx = 0L
+    private var lastSampleTx = 0L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -37,6 +40,7 @@ class VpnTunnelService : VpnService() {
     }
 
     override fun onRevoke() {
+        ConnectionLog.log(this, "Разрешение VPN отозвано системой")
         stopTunnel()
         super.onRevoke()
     }
@@ -51,8 +55,10 @@ class VpnTunnelService : VpnService() {
         if (!running.compareAndSet(false, true)) return
         startAsForeground()
         updateState(STATE_CONNECTING)
+        ConnectionLog.log(this, "Запуск туннеля (режим ${config.mode})")
         if (config.mode == VpnConfig.MODE_SOCKS5 && config.serverHost.isBlank()) {
             Log.e(TAG, "VPN server is not configured")
+            ConnectionLog.log(this, "Ошибка: сервер не настроен")
             stopTunnel()
             return
         }
@@ -64,10 +70,15 @@ class VpnTunnelService : VpnService() {
             establishTunnel()
         }
         if (!proxyMode && vpnInterface == null) {
+            ConnectionLog.log(this, "Ошибка: не удалось создать VPN-интерфейс")
             stopTunnel()
             return
         }
         tunnelInterface = vpnInterface
+        if (vpnInterface != null) {
+            ConnectionLog.log(this, "VPN-интерфейс создан (MTU ${VpnSettings.mtu(this)})")
+            startTrafficSampler()
+        }
         Thread {
             if (proxyMode) runProxyTunnel(config) else runTunnel(vpnInterface!!, config)
         }.apply {
@@ -208,7 +219,6 @@ class VpnTunnelService : VpnService() {
     }
 
     private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int) {
-        var coreMessage: String? = null
         val configJson = ShareLinkParser.buildConfig(
             profile,
             VpnSettings.effectiveSocksPort(this),
@@ -216,31 +226,118 @@ class VpnTunnelService : VpnService() {
             tunMtu,
             adjustedCoreOptions()
         )
-        val started = XrayCoreManager.start(
-            applicationContext,
-            configJson,
-            tunFd
-        ) { _, message ->
-            coreMessage = message
-            updateState(STATE_CONNECTING, message)
-        }
-        if (!started) {
-            val reason = coreMessage ?: XrayCoreManager.lastStatusMessage
-            val text = getString(R.string.vpn_error_core_start)
-            updateState(STATE_DISCONNECTED, if (reason.isNullOrBlank()) text else text + "\n" + reason)
+        var attempts = 0
+        try {
+            while (running.get()) {
+                var coreMessage: String? = null
+                val started = XrayCoreManager.start(
+                    applicationContext,
+                    configJson,
+                    tunFd
+                ) { _, message ->
+                    coreMessage = message
+                    updateState(STATE_CONNECTING, message)
+                }
+                if (!started) {
+                    val reason = coreMessage ?: XrayCoreManager.lastStatusMessage
+                    val text = getString(R.string.vpn_error_core_start)
+                    ConnectionLog.log(this, "Ошибка запуска ядра: ${reason ?: "неизвестно"}")
+                    updateState(STATE_DISCONNECTED, if (reason.isNullOrBlank()) text else text + "\n" + reason)
+                    stopTunnel()
+                    return
+                }
+                ConnectionLog.log(
+                    this,
+                    if (attempts == 0) "Ядро запущено (${profile.address}:${profile.port})"
+                    else "Ядро перезапущено (попытка $attempts)"
+                )
+                updateState(STATE_CONNECTED)
+                // Ждём: либо пользователь нажал стоп (running=false), либо ядро упало.
+                while (running.get() && XrayCoreManager.isRunning()) {
+                    Thread.sleep(1000)
+                }
+                if (!running.get()) return // обычная остановка, finally всё закроет
+                ConnectionLog.log(this, "Ядро остановилось неожиданно")
+                XrayCoreManager.stop()
+                if (VpnSettings.autoReconnect(this) && attempts < 2) {
+                    attempts++
+                    updateState(STATE_CONNECTING, getString(R.string.status_reconnecting))
+                    ConnectionLog.log(this, "Автопереподключение (попытка $attempts)")
+                    Thread.sleep(2000)
+                    continue
+                }
+                if (VpnSettings.killSwitch(this)) {
+                    // Не закрываем TUN: трафик уходит в никуда и не течёт напрямую.
+                    ConnectionLog.log(this, "Kill Switch: трафик заблокирован")
+                    updateState(STATE_DISCONNECTED, getString(R.string.kill_switch_active))
+                    parkBlocked()
+                    return
+                }
+                stopTunnel()
+                return
+            }
+        } finally {
             stopTunnel()
-            return
         }
-        updateState(STATE_CONNECTED)
+    }
+
+    /** Держит TUN-интерфейс открытым без пересылки: утечки трафика нет, пока не нажали стоп. */
+    private fun parkBlocked() {
         try {
             while (running.get()) {
                 Thread.sleep(1000)
             }
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
-        } finally {
-            stopTunnel()
         }
+    }
+
+    /** Периодически считает байты TUN-интерфейса и копит статистику по дням. */
+    private fun startTrafficSampler() {
+        stopTrafficSampler()
+        lastSampleRx = 0
+        lastSampleTx = 0
+        TrafficStatsStore.prune(this)
+        trafficThread = Thread {
+            while (running.get()) {
+                try {
+                    val totals = tunBytes()
+                    if (totals != null) {
+                        val (rx, tx) = totals
+                        if (lastSampleRx > 0 && rx >= lastSampleRx && tx >= lastSampleTx) {
+                            TrafficStatsStore.add(this, rx - lastSampleRx, tx - lastSampleTx)
+                        }
+                        lastSampleRx = rx
+                        lastSampleTx = tx
+                    }
+                } catch (_: Exception) {
+                }
+                try {
+                    Thread.sleep(5000)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }.apply { name = "vbrowser-traffic"; start() }
+    }
+
+    private fun stopTrafficSampler() {
+        trafficThread?.interrupt()
+        trafficThread = null
+    }
+
+    private fun tunBytes(): Pair<Long, Long>? {
+        val dir = java.io.File("/sys/class/net")
+        val interfaces = dir.listFiles() ?: return null
+        for (iface in interfaces) {
+            if (!iface.name.startsWith("tun")) continue
+            val rx = java.io.File(iface, "statistics/rx_bytes").readText().trim().toLongOrNull()
+                ?: continue
+            val tx = java.io.File(iface, "statistics/tx_bytes").readText().trim().toLongOrNull()
+                ?: continue
+            return rx to tx
+        }
+        return null
     }
 
     private fun resolveProfile(config: VpnConfig): XrayProfile? {
@@ -275,6 +372,7 @@ class VpnTunnelService : VpnService() {
 
     private fun stopTunnel() {
         val wasRunning = running.getAndSet(false)
+        stopTrafficSampler()
         tcpStack?.shutdown()
         udpRelay?.shutdown()
         XrayCoreManager.stop()
@@ -284,7 +382,10 @@ class VpnTunnelService : VpnService() {
             vpnInterface?.close()
         } catch (_: IOException) {
         }
-        if (wasRunning) updateState(STATE_DISCONNECTED)
+        if (wasRunning) {
+            ConnectionLog.log(this, "Туннель остановлен")
+            updateState(STATE_DISCONNECTED)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {

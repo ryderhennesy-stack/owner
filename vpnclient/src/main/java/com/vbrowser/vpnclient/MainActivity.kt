@@ -39,6 +39,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import android.widget.Switch
+import com.vbrowser.vpnclient.vpn.ConnectionLog
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.ShareLinkParser
 import com.vbrowser.vpnclient.vpn.VpnSettings
@@ -48,6 +49,7 @@ import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
 import com.vbrowser.vpnclient.vpn.SpeedTester
 import com.vbrowser.vpnclient.vpn.UpdateChecker
+import com.vbrowser.vpnclient.vpn.TrafficStatsStore
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
 import java.net.InetSocketAddress
@@ -83,6 +85,9 @@ class MainActivity : AppCompatActivity() {
     private var subTrafficValue: TextView? = null
     private var subExpireRow: View? = null
     private var subExpireValue: TextView? = null
+    private var statsTodayValue: TextView? = null
+    private var statsWeekValue: TextView? = null
+    private var statsMonthValue: TextView? = null
     private val speedResults = HashMap<Int, Double>()
     private var updateDownloadId: Long = -1L
     private var updateReceiver: BroadcastReceiver? = null
@@ -183,6 +188,9 @@ class MainActivity : AppCompatActivity() {
         resRamValue = findViewById(R.id.res_ram_value)
         resCpuValue = findViewById(R.id.res_cpu_value)
         resTrafficValue = findViewById(R.id.res_traffic_value)
+        statsTodayValue = findViewById(R.id.stats_today_value)
+        statsWeekValue = findViewById(R.id.stats_week_value)
+        statsMonthValue = findViewById(R.id.stats_month_value)
         currentServerSpeed = findViewById(R.id.current_server_speed)
         subInfoCard = findViewById(R.id.sub_info_card)
         subUrlValue = findViewById(R.id.sub_url_value)
@@ -205,10 +213,14 @@ class MainActivity : AppCompatActivity() {
                 currentState == VpnTunnelService.STATE_CONNECTING
             ) {
                 stopVpn()
+            } else if (VpnSettings.autoBest(this)) {
+                connectToBestServer()
             } else {
                 connect()
             }
         }
+        handleToggleIntent(intent)
+        maybeShowThemeOnboarding()
         reconnectButton.setOnClickListener {
             stopVpn()
             uiHandler.postDelayed({ connect() }, RECONNECT_DELAY_MS)
@@ -233,6 +245,8 @@ class MainActivity : AppCompatActivity() {
             setResourceMode(VpnSettings.RESOURCE_MODE_TRAFFIC)
         }
         renderResourceModes()
+        findViewById<View>(R.id.button_diag).setOnClickListener { runDiagnostics() }
+        findViewById<View>(R.id.button_log).setOnClickListener { showConnectionLog() }
         findViewById<View>(R.id.button_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -285,6 +299,7 @@ class MainActivity : AppCompatActivity() {
         if (selectedNav == R.id.nav_tools) {
             uiHandler.removeCallbacks(resourcesRunnable)
             updateResources()
+            renderTrafficStats()
             uiHandler.postDelayed(resourcesRunnable, 2000L)
         } else {
             uiHandler.removeCallbacks(resourcesRunnable)
@@ -376,7 +391,57 @@ class MainActivity : AppCompatActivity() {
         if (currentState != VpnTunnelService.STATE_DISCONNECTED) return
         if (loadProfiles().isEmpty()) return
         autoConnectAttempted = true
-        connect()
+        if (VpnSettings.autoBest(this)) connectToBestServer() else connect()
+    }
+
+    /** Один раз после установки: выбор темы оформления. */
+    private fun maybeShowThemeOnboarding() {
+        if (prefs().getBoolean(KEY_ONBOARDING, false)) return
+        prefs().edit().putBoolean(KEY_ONBOARDING, true).apply()
+        val themes = listOf(
+            ThemeKit.THEME_IOS,
+            ThemeKit.THEME_BELLE,
+            ThemeKit.THEME_GLASS,
+            ThemeKit.THEME_FALLS,
+            ThemeKit.THEME_WINX
+        )
+        val labels = themes.map { ThemeKit.themeLabel(it, this) }.toTypedArray()
+        val current = ThemeKit.current(this)
+        val checked = themes.indexOf(current).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.onboarding_title))
+            .setMessage(getString(R.string.onboarding_msg))
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                dialog.dismiss()
+                val selected = themes[which]
+                if (selected != ThemeKit.current(this)) {
+                    ThemeKit.setTheme(this, selected)
+                    recreate()
+                }
+            }
+            .setPositiveButton(getString(R.string.onboarding_start), null)
+            .setCancelable(true)
+            .show()
+    }
+
+    /** Виджет: включить/выключить VPN одним нажатием. */
+    private fun handleToggleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_TOGGLE_VPN, false) != true) return
+        if (currentState == VpnTunnelService.STATE_CONNECTED ||
+            currentState == VpnTunnelService.STATE_CONNECTING
+        ) {
+            stopVpn()
+        } else if (VpnSettings.autoBest(this)) {
+            connectToBestServer()
+        } else {
+            connect()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleToggleIntent(intent)
     }
 
     private fun connect() {
@@ -596,6 +661,15 @@ class MainActivity : AppCompatActivity() {
             val percent = if (total > 0) (used * 100 / total).coerceIn(0, 100) else 0
             subTrafficValue?.text =
                 formatBytes(used) + " / " + formatBytes(total) + " (" + percent + "%)"
+            val bucket = when {
+                percent >= 100 -> 100
+                percent >= 80 -> 80
+                else -> 0
+            }
+            if (bucket > prefs().getInt(KEY_LIMIT_NOTIFIED, 0)) {
+                prefs().edit().putInt(KEY_LIMIT_NOTIFIED, bucket).apply()
+                if (bucket > 0) toast(getString(R.string.sub_limit_warn, percent))
+            }
         } else {
             subTrafficRow?.visibility = View.GONE
         }
@@ -682,7 +756,7 @@ class MainActivity : AppCompatActivity() {
         var bestLatency = Int.MAX_VALUE
         profiles.forEachIndexed { index, profile ->
             testExecutor.execute {
-                val latency = tcpPing(profile.address, profile.port)
+                val latency = serverPing(profile)
                 synchronized(this@MainActivity) {
                     if (latency in 1 until bestLatency) {
                         bestLatency = latency
@@ -723,7 +797,7 @@ class MainActivity : AppCompatActivity() {
         val pending = AtomicInteger(profiles.size)
         profiles.forEachIndexed { index, profile ->
             testExecutor.execute {
-                val latency = tcpPing(profile.address, profile.port)
+                val latency = serverPing(profile)
                 runOnUiThread {
                     latencyMap[index] = latency
                     updateServerRowLatency(index, latency)
@@ -743,6 +817,33 @@ class MainActivity : AppCompatActivity() {
         (System.currentTimeMillis() - start).toInt()
     } catch (_: Exception) {
         -1
+    }
+
+    /**
+     * Реальная задержка: пока VPN подключён и включён локальный прокси, замеряем
+     * время соединения через SOCKS-инбаунд ядра (пакет реально идёт через сервер).
+     * Иначе — обычный TCP-пинг до сервера.
+     */
+    private fun serverPing(profile: XrayProfile): Int {
+        val useReal = currentState == VpnTunnelService.STATE_CONNECTED &&
+            VpnSettings.engine(this) == VpnSettings.ENGINE_XRAY &&
+            VpnSettings.localProxy(this) &&
+            VpnSettings.runMode(this) != VpnSettings.RUN_MODE_PROXY &&
+            profile.protocol != ShareLinkParser.PROTOCOL_SOCKS5
+        if (!useReal) return tcpPing(profile.address, profile.port)
+        return try {
+            val start = System.currentTimeMillis()
+            val proxy = java.net.Proxy(
+                java.net.Proxy.Type.SOCKS,
+                InetSocketAddress("127.0.0.1", VpnSettings.socksPort(this))
+            )
+            Socket(proxy).use { socket ->
+                socket.connect(InetSocketAddress("www.gstatic.com", 80), PING_TIMEOUT_MS)
+            }
+            (System.currentTimeMillis() - start).toInt()
+        } catch (_: Exception) {
+            tcpPing(profile.address, profile.port)
+        }
     }
 
     private fun updateServerRowLatency(index: Int, latency: Int) {
@@ -789,7 +890,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             serversEmpty.visibility = View.GONE
             renderFilterChips(profiles)
-            val visible = filteredProfiles(profiles)
+            renderSortChips()
+            val visible = sortProfiles(filteredProfiles(profiles))
             if (VpnSettings.twoColumn(this)) {
                 renderServersGrid(visible, selected)
             } else {
@@ -859,6 +961,61 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return result
+    }
+
+    /** Избранные серверы всегда сверху, дальше — по выбранной сортировке. */
+    private fun sortProfiles(list: List<Pair<Int, XrayProfile>>): List<Pair<Int, XrayProfile>> {
+        val favorites = VpnSettings.favorites(this)
+        fun fav(pair: Pair<Int, XrayProfile>): Boolean = favorites.contains(
+            VpnSettings.favoriteKey(pair.second.address, pair.second.port)
+        )
+        return when (VpnSettings.sortMode(this)) {
+            VpnSettings.SORT_NAME -> list.sortedWith(
+                compareBy({ !fav(it) }, { it.second.name.lowercase(Locale.ROOT) })
+            )
+            VpnSettings.SORT_PING -> list.sortedWith(
+                compareBy({ !fav(it) }, { latencyMap[it.first] ?: Int.MAX_VALUE })
+            )
+            else -> list.sortedBy { !fav(it) } // стабильная сортировка: порядок сохраняется
+        }
+    }
+
+    private fun renderSortChips() {
+        if (loadProfiles().size < 2) return
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(4) }
+        addSortChip(row, getString(R.string.sort_default), VpnSettings.SORT_DEFAULT)
+        addSortChip(row, getString(R.string.sort_name), VpnSettings.SORT_NAME)
+        addSortChip(row, getString(R.string.sort_ping), VpnSettings.SORT_PING)
+        serversContainer.addView(row)
+    }
+
+    private fun addSortChip(row: LinearLayout, label: String, value: String) {
+        val selected = VpnSettings.sortMode(this) == value
+        val chip = TextView(this)
+        chip.text = label
+        chip.textSize = 12f
+        chip.setTypeface(chip.typeface, Typeface.BOLD)
+        chip.setTextColor(if (selected) Color.WHITE else ThemeKit.onSurface(this))
+        chip.background = filterChipDrawable(selected)
+        chip.setPadding(dp(12), dp(6), dp(12), dp(6))
+        chip.isClickable = true
+        chip.isFocusable = true
+        chip.foreground = rippleDrawable()
+        chip.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(6) }
+        chip.setOnClickListener {
+            VpnSettings.setSortMode(this, value)
+            renderServers()
+        }
+        row.addView(chip)
     }
 
     private fun renderFilterChips(profiles: List<XrayProfile>) {
@@ -1073,9 +1230,11 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             "?"
         }
+        val message = getString(R.string.update_available_msg, currentVersion, info.versionName) +
+            if (info.notes.isBlank()) "" else "\n\n" + info.notes
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.update_available_title, info.versionName))
-            .setMessage(getString(R.string.update_available_msg, currentVersion, info.versionName))
+            .setMessage(message)
             .setPositiveButton(getString(R.string.action_update)) { _, _ -> downloadUpdate(info.apkUrl) }
             .setNegativeButton(getString(R.string.action_later), null)
             .show()
@@ -1279,9 +1438,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun showServerMenu(index: Int, profile: XrayProfile) {
         val name = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
+        val favKey = VpnSettings.favoriteKey(profile.address, profile.port)
+        val isFavorite = VpnSettings.favorites(this).contains(favKey)
         val options = arrayOf(
             getString(R.string.menu_select),
             getString(R.string.menu_ping),
+            getString(if (isFavorite) R.string.menu_unfavorite else R.string.menu_favorite),
             getString(R.string.action_delete)
         )
         AlertDialog.Builder(this)
@@ -1296,13 +1458,17 @@ class MainActivity : AppCompatActivity() {
                     1 -> {
                         toast(getString(R.string.toast_testing))
                         testExecutor.execute {
-                            val latency = tcpPing(profile.address, profile.port)
+                            val latency = serverPing(profile)
                             runOnUiThread {
                                 latencyMap[index] = latency
                                 updateServerRowLatency(index, latency)
                                 renderServersCount()
                             }
                         }
+                    }
+                    2 -> {
+                        VpnSettings.toggleFavorite(this, favKey)
+                        renderServers()
                     }
                     else -> {
                         if (VpnSettings.confirmDelete(this)) {
@@ -1441,6 +1607,109 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Диагностика в один тап: сервер, DNS, сайт через туннель. */
+    private fun runDiagnostics() {
+        toast(getString(R.string.diag_running))
+        testExecutor.execute {
+            val sb = StringBuilder()
+            val profiles = loadProfiles()
+            val config = VpnConfigStore.load(this)
+            val profile = profiles.getOrNull(config.selectedProfile) ?: profiles.firstOrNull()
+            if (profile == null) {
+                sb.append(getString(R.string.diag_no_server)).append("\n")
+            } else {
+                val name = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
+                sb.append(getString(R.string.diag_server_fmt, name)).append("\n")
+                sb.append(getString(R.string.diag_tcp)).append(": ")
+                val latency = tcpPing(profile.address, profile.port)
+                sb.append(
+                    if (latency >= 0) getString(R.string.ping_ms, latency)
+                    else getString(R.string.ping_unreachable)
+                ).append("\n")
+            }
+            val dnsOk = try {
+                java.net.InetAddress.getByName("www.gstatic.com") != null
+            } catch (_: Exception) {
+                false
+            }
+            sb.append(getString(R.string.diag_dns)).append(": ")
+                .append(getString(if (dnsOk) R.string.diag_ok else R.string.diag_fail)).append("\n")
+            if (currentState == VpnTunnelService.STATE_CONNECTED &&
+                VpnSettings.engine(this) == VpnSettings.ENGINE_XRAY &&
+                VpnSettings.localProxy(this)
+            ) {
+                sb.append(getString(R.string.diag_http)).append(": ")
+                val httpOk = try {
+                    val proxy = java.net.Proxy(
+                        java.net.Proxy.Type.SOCKS,
+                        InetSocketAddress("127.0.0.1", VpnSettings.socksPort(this))
+                    )
+                    val conn = java.net.URL("http://connectivitycheck.gstatic.com/generate_204")
+                        .openConnection(proxy) as java.net.HttpURLConnection
+                    conn.connectTimeout = PING_TIMEOUT_MS
+                    conn.readTimeout = PING_TIMEOUT_MS
+                    val code = conn.responseCode
+                    conn.disconnect()
+                    code in 200..299
+                } catch (_: Exception) {
+                    false
+                }
+                sb.append(getString(if (httpOk) R.string.diag_ok else R.string.diag_fail))
+            } else {
+                sb.append(getString(R.string.diag_http)).append(": ")
+                    .append(getString(R.string.diag_skipped))
+            }
+            val report = sb.toString()
+            runOnUiThread {
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.diag_title))
+                    .setMessage(report)
+                    .setPositiveButton(getString(R.string.action_copy)) { _, _ ->
+                        val clipboard = getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("Astra VPN", report)
+                        )
+                        toast(getString(R.string.log_copied))
+                    }
+                    .setNegativeButton(getString(R.string.action_cancel), null)
+                    .show()
+            }
+        }
+    }
+
+    /** Журнал последних событий подключения с кнопкой копирования. */
+    private fun showConnectionLog() {
+        val text = ConnectionLog.recent(this).ifBlank { getString(R.string.diag_no_server) }
+        val view = TextView(this)
+        view.text = text
+        view.textSize = 12f
+        view.setTextColor(ThemeKit.onSurface(this))
+        view.setPadding(dp(20), dp(12), dp(20), dp(12))
+        val scroll = android.widget.ScrollView(this)
+        scroll.addView(view)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.tool_log))
+            .setView(scroll)
+            .setPositiveButton(getString(R.string.action_copy)) { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                clipboard?.setPrimaryClip(
+                    android.content.ClipData.newPlainText("Astra VPN", text)
+                )
+                toast(getString(R.string.log_copied))
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    /** Статистика трафика по дням: сегодня / 7 дней / 30 дней. */
+    private fun renderTrafficStats() {
+        fun fmt(pair: Pair<Long, Long>): String =
+            "\u2193 " + formatBytes(pair.first) + " \u2022 \u2191 " + formatBytes(pair.second)
+        statsTodayValue?.text = fmt(TrafficStatsStore.today(this))
+        statsWeekValue?.text = fmt(TrafficStatsStore.sum(this, 7))
+        statsMonthValue?.text = fmt(TrafficStatsStore.sum(this, 30))
+    }
+
     /** Режим расхода ресурсов: селектор в «Инструментах». */
     private fun setResourceMode(mode: String) {
         VpnSettings.setResourceMode(this, mode)
@@ -1482,5 +1751,8 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_SPEED_RESULTS = "speed_results"
         private const val KEY_LAST_SUB_UPDATE = "last_sub_update"
         private const val KEY_SUB_USERINFO = "sub_userinfo"
+        private const val KEY_LIMIT_NOTIFIED = "sub_limit_notified"
+        private const val KEY_ONBOARDING = "theme_onboarding_done"
+        const val EXTRA_TOGGLE_VPN = "com.vbrowser.vpnclient.extra.TOGGLE_VPN"
     }
 }

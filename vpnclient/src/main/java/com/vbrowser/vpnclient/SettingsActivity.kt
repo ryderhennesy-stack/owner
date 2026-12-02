@@ -289,6 +289,18 @@ class SettingsActivity : AppCompatActivity() {
             toggleRow(getString(R.string.setting_boot_connect), VpnSettings.bootConnect(this)) { enabled -> VpnSettings.setBootConnect(this, enabled) }
         )
         advancedCard.addView(divider())
+        advancedCard.addView(
+            toggleRow(getString(R.string.setting_auto_best), VpnSettings.autoBest(this)) { enabled -> VpnSettings.setAutoBest(this, enabled) }
+        )
+        advancedCard.addView(divider())
+        advancedCard.addView(
+            toggleRow(getString(R.string.setting_auto_reconnect), VpnSettings.autoReconnect(this)) { enabled -> VpnSettings.setAutoReconnect(this, enabled) }
+        )
+        advancedCard.addView(divider())
+        advancedCard.addView(
+            toggleRow(getString(R.string.setting_kill_switch), VpnSettings.killSwitch(this)) { enabled -> VpnSettings.setKillSwitch(this, enabled) }
+        )
+        advancedCard.addView(divider())
         val systemRow = settingRow(getString(R.string.setting_system_vpn), null)
         systemRow.setOnClickListener {
             runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
@@ -719,9 +731,11 @@ class SettingsActivity : AppCompatActivity() {
                     toast(getString(R.string.update_up_to_date))
                     return@runOnUiThread
                 }
+                val message = getString(R.string.update_available_msg, currentVersion, info.versionName) +
+                    if (info.notes.isBlank()) "" else "\n\n" + info.notes
                 AlertDialog.Builder(this)
                     .setTitle(getString(R.string.update_available_title, info.versionName))
-                    .setMessage(getString(R.string.update_available_msg, currentVersion, info.versionName))
+                    .setMessage(message)
                     .setPositiveButton(getString(R.string.action_update)) { _, _ ->
                         runCatching {
                             startActivity(
