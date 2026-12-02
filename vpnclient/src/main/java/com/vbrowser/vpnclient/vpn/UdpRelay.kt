@@ -1,18 +1,22 @@
 package com.vbrowser.vpnclient.vpn
 
-import android.net.VpnService
 import android.util.Log
+import com.vbrowser.vpnclient.vpn.core.Tunnel
+import com.vbrowser.vpnclient.vpn.core.TunnelFactory
+import com.vbrowser.vpnclient.vpn.core.UdpChannel
 import java.io.IOException
-import java.net.DatagramPacket
-import java.net.DatagramSocket
+import java.io.InputStream
 import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Socket
-import java.net.SocketTimeoutException
 
+/**
+ * Ретранслятор UDP-пакетов из TUN через ядро.
+ *
+ * Если фабрика поддерживает UDP-каналы — пакеты идут напрямую по UdpChannel.
+ * Иначе для DNS (порт 53) используется запасной путь: DNS-запрос поверх TCP-туннеля
+ * (2-байтовая префиксация длиной, как в DNS over TCP).
+ */
 class UdpRelay(
-    private val vpnService: VpnService,
-    private val config: VpnConfig,
+    private val factory: TunnelFactory,
     private val tun: TunWriter
 ) {
     private val flows = HashMap<String, Flow>()
@@ -43,31 +47,40 @@ class UdpRelay(
     }
 
     private fun createFlow(packet: Ip4Packet, segment: UdpSegment, key: String): Flow? {
+        val targetAddress = packet.destinationAddress
+        val targetPort = segment.destinationPort
         return try {
-            val controlSocket = Socket()
-            vpnService.protect(controlSocket)
-            controlSocket.connect(InetSocketAddress(config.serverHost, config.serverPort), CONNECT_TIMEOUT_MS)
-            val relay = Socks5Client.udpAssociate(controlSocket, config)
-            val datagramSocket = DatagramSocket()
-            vpnService.protect(datagramSocket)
-            val flow = Flow(
-                key = key,
-                controlSocket = controlSocket,
-                socket = datagramSocket,
-                relayAddress = relay.relayAddress,
-                relayPort = relay.relayPort,
-                targetAddress = packet.destinationAddress,
-                targetPort = segment.destinationPort,
-                clientAddress = packet.sourceAddress,
-                clientPort = segment.sourcePort
-            )
+            val flow: Flow = if (factory.udpSupported()) {
+                val channel = factory.connectUdp(targetAddress.hostAddress, targetPort)
+                    ?: return null
+                ChannelFlow(
+                    key = key,
+                    channel = channel,
+                    targetAddress = targetAddress,
+                    targetPort = targetPort,
+                    clientAddress = packet.sourceAddress,
+                    clientPort = segment.sourcePort
+                )
+            } else if (targetPort == 53) {
+                // UDP не поддерживается протоколом — DNS через TCP-туннель.
+                DnsTcpFlow(
+                    key = key,
+                    factory = factory,
+                    targetAddress = targetAddress,
+                    targetPort = targetPort,
+                    clientAddress = packet.sourceAddress,
+                    clientPort = segment.sourcePort
+                )
+            } else {
+                return null
+            }
             synchronized(lock) { flows[key] = flow }
             flow.start()
             flow
         } catch (e: Exception) {
             Log.w(
                 TAG,
-                "Failed to create UDP flow to ${packet.destinationAddress.hostAddress}:${segment.destinationPort}",
+                "Failed to create UDP flow to ${targetAddress.hostAddress}:$targetPort",
                 e
             )
             null
@@ -81,90 +94,134 @@ class UdpRelay(
         flow.stop()
     }
 
-    private inner class Flow(
+    /** Отвечает UDP-пакетом из туннеля обратно в TUN. */
+    private fun deliverResponse(
+        targetAddress: InetAddress,
+        targetPort: Int,
+        clientAddress: InetAddress,
+        clientPort: Int,
+        payload: ByteArray
+    ) {
+        val response = Ip4Packet.buildUdpPacket(
+            targetAddress,
+            clientAddress,
+            targetPort,
+            clientPort,
+            payload
+        )
+        tun.write(response)
+    }
+
+    /** UDP-поток поверх UdpChannel фабрики (Shadowsocks UDP, SOCKS5 UDP associate). */
+    private inner class ChannelFlow(
         private val key: String,
-        private val controlSocket: Socket,
-        private val socket: DatagramSocket,
-        private val relayAddress: InetAddress,
-        private val relayPort: Int,
+        private val channel: UdpChannel,
         private val targetAddress: InetAddress,
         private val targetPort: Int,
         private val clientAddress: InetAddress,
         private val clientPort: Int
-    ) {
+    ) : Flow {
         @Volatile private var stopped = false
-        private val thread = Thread { receiveLoop() }
 
-        fun start() {
-            thread.isDaemon = true
-            thread.name = "vbrowser-udp-$targetPort"
-            thread.start()
-        }
-
-        fun forward(payload: ByteArray) {
-            val request = ByteArray(SOCKS_UDP_HEADER_LENGTH + payload.size)
-            request[2] = 0
-            request[3] = ADDRESS_TYPE_IPV4.toByte()
-            targetAddress.address.copyInto(request, 4)
-            request[8] = ((targetPort ushr 8) and 0xFF).toByte()
-            request[9] = (targetPort and 0xFF).toByte()
-            payload.copyInto(request, SOCKS_UDP_HEADER_LENGTH)
-            socket.send(DatagramPacket(request, request.size, relayAddress, relayPort))
-        }
-
-        private fun receiveLoop() {
-            val buffer = ByteArray(MAX_DATAGRAM_SIZE)
-            val packet = DatagramPacket(buffer, buffer.size)
-            try {
-                socket.soTimeout = FLOW_IDLE_TIMEOUT_MS
-                while (!stopped) {
-                    try {
-                        socket.receive(packet)
-                    } catch (_: SocketTimeoutException) {
-                        break
-                    } catch (_: IOException) {
-                        break
-                    }
-                    val payload = parseRelayDatagram(buffer, packet.length) ?: continue
-                    val response = Ip4Packet.buildUdpPacket(
-                        targetAddress,
-                        clientAddress,
-                        targetPort,
-                        clientPort,
-                        payload
-                    )
-                    tun.write(response)
-                }
-            } finally {
-                stop()
-                removeFlow(key, this)
+        override fun start() {
+            channel.startReceive { payload ->
+                if (stopped) return@startReceive
+                deliverResponse(targetAddress, targetPort, clientAddress, clientPort, payload)
             }
         }
 
-        private fun parseRelayDatagram(buffer: ByteArray, length: Int): ByteArray? {
-            if (length <= SOCKS_UDP_HEADER_LENGTH) return null
-            val addressType = buffer[3].toInt() and 0xFF
-            if (addressType != ADDRESS_TYPE_IPV4) return null
-            if (length < SOCKS_UDP_HEADER_LENGTH) return null
-            return buffer.copyOfRange(SOCKS_UDP_HEADER_LENGTH, length)
+        override fun forward(payload: ByteArray) {
+            channel.send(payload)
         }
 
-        fun stop() {
+        override fun stop() {
+            if (stopped) return
             stopped = true
-            socket.close()
             try {
-                controlSocket.close()
-            } catch (_: IOException) {
+                channel.close()
+            } catch (_: Exception) {
+            }
+            removeFlow(key, this)
+        }
+    }
+
+    /** DNS over TCP: каждый запрос — отдельный TCP-туннель с 2-байтовой длиной. */
+    private inner class DnsTcpFlow(
+        private val key: String,
+        private val factory: TunnelFactory,
+        private val targetAddress: InetAddress,
+        private val targetPort: Int,
+        private val clientAddress: InetAddress,
+        private val clientPort: Int
+    ) : Flow {
+        @Volatile private var stopped = false
+
+        override fun start() = Unit
+
+        override fun forward(payload: ByteArray) {
+            if (stopped) return
+            Thread {
+                var tunnel: Tunnel? = null
+                try {
+                    val active = factory.connectTcp(targetAddress.hostAddress, targetPort)
+                    tunnel = active
+                    val query = ByteArray(2 + payload.size)
+                    query[0] = ((payload.size ushr 8) and 0xFF).toByte()
+                    query[1] = (payload.size and 0xFF).toByte()
+                    payload.copyInto(query, 2)
+                    active.output.write(query)
+                    active.output.flush()
+                    val response = readDnsResponse(active.input) ?: return@Thread
+                    deliverResponse(targetAddress, targetPort, clientAddress, clientPort, response)
+                } catch (e: Exception) {
+                    Log.w(TAG, "DNS-over-TCP query failed: ${e.message}")
+                } finally {
+                    try {
+                        tunnel?.close()
+                    } catch (_: Exception) {
+                    }
+                }
+            }.apply {
+                isDaemon = true
+                name = "vbrowser-dns-tcp"
+                start()
             }
         }
+
+        override fun stop() {
+            stopped = true
+            removeFlow(key, this)
+        }
+
+        private fun readDnsResponse(input: InputStream): ByteArray? {
+            val header = ByteArray(2)
+            var read = 0
+            while (read < 2) {
+                val chunk = input.read(header, read, 2 - read)
+                if (chunk <= 0) return null
+                read += chunk
+            }
+            val length = ((header[0].toInt() and 0xFF) shl 8) or (header[1].toInt() and 0xFF)
+            if (length <= 0 || length > MAX_DATAGRAM_SIZE) return null
+            val data = ByteArray(length)
+            var total = 0
+            while (total < length) {
+                val chunk = input.read(data, total, length - total)
+                if (chunk <= 0) return null
+                total += chunk
+            }
+            return data
+        }
+    }
+
+    private interface Flow {
+        fun start()
+        fun forward(payload: ByteArray)
+        fun stop()
     }
 
     companion object {
         private const val TAG = "UdpRelay"
-        private const val CONNECT_TIMEOUT_MS = 15000
         private const val MAX_DATAGRAM_SIZE = 65535
-        private const val FLOW_IDLE_TIMEOUT_MS = 300000
-        private const val SOCKS_UDP_HEADER_LENGTH = 10
-        private const val ADDRESS_TYPE_IPV4 = 1
     }
 }

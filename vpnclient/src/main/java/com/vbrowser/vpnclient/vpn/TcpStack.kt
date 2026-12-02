@@ -1,13 +1,12 @@
 package com.vbrowser.vpnclient.vpn
 
-import android.net.VpnService
 import android.util.Log
+import com.vbrowser.vpnclient.vpn.core.Tunnel
+import com.vbrowser.vpnclient.vpn.core.TunnelFactory
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.random.Random
@@ -19,8 +18,7 @@ internal const val TCP_FLAG_PSH = 0x08
 internal const val TCP_FLAG_ACK = 0x10
 
 class TcpStack(
-    private val vpnService: VpnService,
-    private val config: VpnConfig,
+    private val factory: TunnelFactory,
     private val tun: TunWriter
 ) {
     private val connections = HashMap<String, TcpConnection>()
@@ -39,8 +37,7 @@ class TcpStack(
                 (segment.flags and TCP_FLAG_ACK) == 0
             if (!isInitialSyn) return
             val connection = TcpConnection(
-                vpnService = vpnService,
-                config = config,
+                factory = factory,
                 destinationAddress = packet.destinationAddress,
                 destinationPort = segment.destinationPort,
                 clientAddress = packet.sourceAddress,
@@ -67,8 +64,7 @@ class TcpStack(
 }
 
 class TcpConnection(
-    private val vpnService: VpnService,
-    private val config: VpnConfig,
+    private val factory: TunnelFactory,
     private val destinationAddress: InetAddress,
     private val destinationPort: Int,
     private val clientAddress: InetAddress,
@@ -81,7 +77,7 @@ class TcpConnection(
     private val socketLock = Any()
     private val sendLock = Any()
     private val unacknowledged = ArrayDeque<Pair<ByteArray, Long>>()
-    private var socket: Socket? = null
+    private var tunnel: Tunnel? = null
     private var socketInput: InputStream? = null
     private var socketOutput: OutputStream? = null
 
@@ -95,20 +91,23 @@ class TcpConnection(
 
     fun start() {
         Thread {
-            val connection = Socket()
+            val active = try {
+                factory.connectTcp(destinationAddress.hostAddress, destinationPort)
+            } catch (e: Exception) {
+                Log.w(TAG, "Connection to $destinationAddress:$destinationPort failed", e)
+                sendReset()
+                shutdown()
+                return@Thread
+            }
             try {
-                vpnService.protect(connection)
-                connection.tcpNoDelay = true
-                connection.connect(InetSocketAddress(config.serverHost, config.serverPort), CONNECT_TIMEOUT_MS)
-                Socks5Client.connect(connection, config, destinationAddress, destinationPort)
                 synchronized(socketLock) {
-                    socket = connection
-                    socketInput = connection.getInputStream()
-                    socketOutput = connection.getOutputStream()
+                    tunnel = active
+                    socketInput = active.input
+                    socketOutput = active.output
                 }
                 sendRawPacket(initialSequenceNumber, TCP_FLAG_SYN or TCP_FLAG_ACK, receiveNext, null)
                 startRetransmitLoop()
-                readFromProxy(connection.getInputStream())
+                readFromProxy(active.input)
             } catch (e: Exception) {
                 Log.w(TAG, "Connection to $destinationAddress:$destinationPort failed", e)
                 sendReset()
@@ -173,7 +172,7 @@ class TcpConnection(
     fun shutdown() {
         if (!closed.compareAndSet(false, true)) return
         try {
-            socket?.close()
+            tunnel?.close()
         } catch (_: IOException) {
         }
         onClosed(this)

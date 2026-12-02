@@ -41,6 +41,7 @@ import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
+import com.vbrowser.vpnclient.vpn.SpeedTester
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
 import java.net.InetSocketAddress
@@ -169,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.button_refresh).setOnClickListener { refreshSubscription() }
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
+        findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
         findViewById<View>(R.id.button_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -402,6 +404,48 @@ class MainActivity : AppCompatActivity() {
             )
         )
         renderServers()
+    }
+
+    private fun showSpeedTestDialog() {
+        val message = TextView(this)
+        message.setPadding(dp(24), dp(12), dp(24), dp(8))
+        message.textSize = 15f
+        message.setTextColor(Color.WHITE)
+        message.text = getString(R.string.speed_testing)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.button_speedtest))
+            .setView(message)
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .create()
+        dialog.show()
+        testExecutor.execute {
+            try {
+                val useProxy = VpnSettings.localProxy(this)
+                val httpPort = VpnSettings.httpPort(this)
+                val mbps = SpeedTester.measureMbps(useProxy, httpPort) { live, _ ->
+                    runOnUiThread {
+                        message.text = String.format(
+                            Locale.US,
+                            getString(R.string.speed_result_fmt),
+                            live
+                        )
+                    }
+                }
+                runOnUiThread {
+                    message.text = String.format(
+                        Locale.US,
+                        getString(R.string.speed_result_fmt),
+                        mbps
+                    )
+                    toast(String.format(Locale.US, getString(R.string.speed_result_fmt), mbps))
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    message.text = getString(R.string.speed_test_failed)
+                    toast(getString(R.string.speed_test_failed))
+                }
+            }
+        }
     }
 
     private fun testServers() {

@@ -83,6 +83,10 @@
     <string name="language_ru">Русский</string>
     <string name="filter_all">Все</string>
     <string name="speed_fmt">↓ %1$s • ↑ %2$s</string>
+    <string name="button_speedtest">Проверить скорость</string>
+    <string name="speed_testing">Измеряю скорость загрузки…</string>
+    <string name="speed_result_fmt">Скорость: %.1f Мбит/с</string>
+    <string name="speed_test_failed">Не удалось выполнить тест скорости</string>
 
     <string name="settings_section_network">Сетевые настройки</string>
     <string name="setting_run_mode">Режим</string>

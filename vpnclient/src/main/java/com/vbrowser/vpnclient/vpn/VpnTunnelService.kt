@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.vbrowser.vpnclient.MainActivity
 import com.vbrowser.vpnclient.R
+import com.vbrowser.vpnclient.vpn.core.BuiltinCore
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -125,6 +126,11 @@ class VpnTunnelService : VpnService() {
             runCoreTunnel(vpnInterface, config)
             return
         }
+        val profile = resolveProfile(config)
+        if (profile == null) {
+            stopTunnel()
+            return
+        }
         val output = FileOutputStream(vpnInterface.fileDescriptor)
         val input = FileInputStream(vpnInterface.fileDescriptor)
         val tunWriter = TunWriter { packet ->
@@ -133,8 +139,9 @@ class VpnTunnelService : VpnService() {
                 output.flush()
             }
         }
-        val tcp = TcpStack(this, config, tunWriter)
-        val udp = UdpRelay(this, config, tunWriter)
+        val factory = BuiltinCore.factory(this, profile)
+        val tcp = TcpStack(factory, tunWriter)
+        val udp = UdpRelay(factory, tunWriter)
         tcpStack = tcp
         udpRelay = udp
         updateState(STATE_CONNECTED)
@@ -151,6 +158,7 @@ class VpnTunnelService : VpnService() {
         } finally {
             tcp.shutdown()
             udp.shutdown()
+            factory.shutdown()
             stopTunnel()
         }
     }
