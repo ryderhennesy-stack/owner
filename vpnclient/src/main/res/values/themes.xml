@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.VpnClient" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.VpnClient" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorSecondary">@color/accent</item>
+        <item name="colorSurface">#1A2140</item>
+        <item name="colorSurfaceVariant">#232B4E</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#C9D2F2</item>
+        <item name="android:colorBackground">#0C0F1E</item>
+        <item name="android:windowBackground">@drawable/bg_screen</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

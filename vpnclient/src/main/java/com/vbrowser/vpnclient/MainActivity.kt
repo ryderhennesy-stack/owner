@@ -31,7 +31,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.switchmaterial.SwitchMaterial
+import android.widget.Switch
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.ShareLinkParser
 import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var serversContainer: LinearLayout
     private lateinit var serversEmpty: TextView
     private lateinit var serversCount: TextView
-    private lateinit var autoConnectSwitch: SwitchMaterial
+    private lateinit var autoConnectSwitch: Switch
 
     private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
     private val testExecutor: ExecutorService = Executors.newFixedThreadPool(8)
@@ -131,9 +131,11 @@ class MainActivity : AppCompatActivity() {
         serversCount = findViewById(R.id.servers_count)
         autoConnectSwitch = findViewById(R.id.auto_connect_switch)
 
-        if (XrayCoreManager.isRunning()) {
-            currentState = VpnTunnelService.STATE_CONNECTED
-            connectedAt = prefs().getLong(KEY_CONNECTED_AT, 0L)
+        runCatching {
+            if (XrayCoreManager.isRunning()) {
+                currentState = VpnTunnelService.STATE_CONNECTED
+                connectedAt = prefs().getLong(KEY_CONNECTED_AT, 0L)
+            }
         }
 
         powerButton.setOnClickListener {
@@ -477,12 +479,9 @@ class MainActivity : AppCompatActivity() {
         row.tag = "server_row_$index"
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setBackgroundResource(R.drawable.bg_server_card)
-        if (isSelected) {
-            row.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.row_selected)
-            )
-        }
+        row.setBackgroundResource(
+            if (isSelected) R.drawable.bg_glass_card_selected else R.drawable.bg_glass_card
+        )
         row.foreground = rippleDrawable()
         row.setPadding(dp(14), dp(12), dp(14), dp(12))
         val params = LinearLayout.LayoutParams(
@@ -654,19 +653,20 @@ class MainActivity : AppCompatActivity() {
         }
         statusText.setTextColor(ContextCompat.getColor(this, stateColor))
         if (message.isNullOrBlank()) {
-            statusMessage.isVisible(false)
+            statusMessage.visibility = View.GONE
         } else {
             statusMessage.text = message
-            statusMessage.isVisible(true)
+            statusMessage.visibility = View.VISIBLE
         }
         powerButton.setBackgroundResource(
             if (currentState == VpnTunnelService.STATE_CONNECTED) {
-                R.drawable.bg_power_button_on
+                R.drawable.bg_glass_power_on
             } else {
-                R.drawable.bg_power_button
+                R.drawable.bg_glass_power
             }
         )
-        reconnectButton.isVisible(currentState == VpnTunnelService.STATE_CONNECTED)
+        reconnectButton.visibility =
+            if (currentState == VpnTunnelService.STATE_CONNECTED) View.VISIBLE else View.GONE
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
             uiHandler.removeCallbacks(uptimeRunnable)
             uiHandler.post(uptimeRunnable)
@@ -684,14 +684,10 @@ class MainActivity : AppCompatActivity() {
             val m = (seconds % 3600) / 60
             val s = seconds % 60
             uptimeText.text = String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
-            uptimeText.isVisible(true)
+            uptimeText.visibility = View.VISIBLE
         } else {
-            uptimeText.isVisible(false)
+            uptimeText.visibility = View.GONE
         }
-    }
-
-    private fun View.isVisible(visible: Boolean) {
-        visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun toast(text: String) {
