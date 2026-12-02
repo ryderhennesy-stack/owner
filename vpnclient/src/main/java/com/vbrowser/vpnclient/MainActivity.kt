@@ -27,9 +27,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -119,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applyLanguage()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -185,8 +188,39 @@ class MainActivity : AppCompatActivity() {
 
         renderState(null)
         renderServers()
+        applyGlassAccent()
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
             uiHandler.post(uptimeRunnable)
+        }
+    }
+
+    /** Применяет выбранный язык ко всему приложению (per-app locales). */
+    private fun applyLanguage() {
+        val lang = VpnSettings.language(this)
+        val target = if (lang == "system") {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(lang)
+        }
+        if (AppCompatDelegate.getApplicationLocales() != target) {
+            AppCompatDelegate.setApplicationLocales(target)
+        }
+    }
+
+    /** Динамические цвета: акцентирует основные кнопки цветом темы. */
+    private fun applyGlassAccent() {
+        if (!VpnSettings.glassAccent(this)) return
+        val accent = ContextCompat.getColor(this, R.color.primary)
+        listOf(
+            R.id.button_test,
+            R.id.button_speedtest,
+            R.id.button_best,
+            R.id.reconnect_button
+        ).forEach { id ->
+            val view = findViewById<View>(id) ?: return@forEach
+            val bg = view.background?.mutate() ?: return@forEach
+            bg.setTint(accent)
+            view.background = bg
         }
     }
 
@@ -202,6 +236,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyGlassAccent()
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         maybeAutoConnect()
     }

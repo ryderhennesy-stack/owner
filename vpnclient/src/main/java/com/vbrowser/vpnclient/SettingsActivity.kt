@@ -18,12 +18,14 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.os.LocaleListCompat
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnSettings
@@ -33,6 +35,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applyLanguage()
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val scroll = ScrollView(this)
@@ -350,10 +353,23 @@ class SettingsActivity : AppCompatActivity() {
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 VpnSettings.setLanguage(this, values[which])
                 dialog.dismiss()
-                rebuildAll()
+                applyLanguage()
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
+    }
+
+    /** Применяет выбранный язык ко всему приложению (per-app locales). */
+    private fun applyLanguage() {
+        val lang = VpnSettings.language(this)
+        val target = if (lang == "system") {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(lang)
+        }
+        if (AppCompatDelegate.getApplicationLocales() != target) {
+            AppCompatDelegate.setApplicationLocales(target)
+        }
     }
 
     private fun showRunModeDialog() {
