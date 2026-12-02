@@ -28,7 +28,8 @@ data class CoreOptions(
     val fragmentEnabled: Boolean = false,
     val fragmentPackets: String = "10-20",
     val fragmentLength: String = "100-200",
-    val fragmentInterval: String = "10-20"
+    val fragmentInterval: String = "10-20",
+    val adBlock: Boolean = false
 )
 
 data class XrayProfile(
@@ -403,21 +404,32 @@ object ShareLinkParser {
                 )
             )
         }
-        if (options.bypassLan || options.domainStrategy.isNotEmpty()) {
+        val routingRules = JSONArray()
+        if (options.adBlock) {
+            val blocked = JSONArray()
+            AdBlockList.rules().forEach { blocked.put(it) }
+            routingRules.put(
+                JSONObject()
+                    .put("type", "field")
+                    .put("domains", blocked)
+                    .put("outboundTag", "block")
+            )
+        }
+        if (options.bypassLan || options.adBlock || options.domainStrategy.isNotEmpty()) {
             val routing = JSONObject()
             if (options.domainStrategy.isNotEmpty()) {
                 routing.put("domainStrategy", options.domainStrategy)
             }
             if (options.bypassLan) {
-                routing.put(
-                    "rules",
-                    JSONArray().put(
-                        JSONObject()
-                            .put("type", "field")
-                            .put("ip", JSONArray(PRIVATE_IP_RANGES.map { it }))
-                            .put("outboundTag", "direct")
-                    )
+                routingRules.put(
+                    JSONObject()
+                        .put("type", "field")
+                        .put("ip", JSONArray(PRIVATE_IP_RANGES.map { it }))
+                        .put("outboundTag", "direct")
                 )
+            }
+            if (routingRules.length() > 0) {
+                routing.put("rules", routingRules)
             }
             root.put("routing", routing)
         }
@@ -456,6 +468,66 @@ object ShareLinkParser {
         }
         outbounds.put(proxyOutbound)
         outbounds.put(JSONObject().put("protocol", "freedom").put("tag", "direct"))
+        if (options.adBlock) {
+            outbounds.put(JSONObject().put("protocol", "blackhole").put("tag", "block"))
+        }
+        root.put("outbounds", outbounds)
+        return root.toString()
+    }
+
+    /**
+     * Конфиг режима «только DNS»: TUN-инбаунд перехватывает DNS-запросы (порт 53)
+     * и пересылает их выбранному публичному резолверу, весь остальной трафик
+     * уходит напрямую (freedom). Работает без подписки на сервер.
+     */
+    fun buildDnsOnlyConfig(dnsServers: List<String>, tunMtu: Int): String {
+        val root = JSONObject()
+        root.put("log", JSONObject().put("loglevel", "warning"))
+        val sniffing = JSONObject()
+            .put("enabled", true)
+            .put("destOverride", JSONArray().put("http").put("tls"))
+            .put("routeOnly", false)
+        val inbounds = JSONArray()
+        if (tunMtu > 0) {
+            inbounds.put(
+                JSONObject()
+                    .put("tag", "tun")
+                    .put("protocol", "tun")
+                    .put(
+                        "settings",
+                        JSONObject().put("name", "xray0").put("MTU", tunMtu).put("userLevel", 0)
+                    )
+                    .put("sniffing", sniffing)
+            )
+        }
+        root.put("inbounds", inbounds)
+
+        val routing = JSONObject()
+        routing.put(
+            "rules",
+            JSONArray().put(
+                JSONObject()
+                    .put("type", "field")
+                    .put("port", "53")
+                    .put("network", "udp,tcp")
+                    .put("outboundTag", "dns-out")
+            )
+        )
+        root.put("routing", routing)
+
+        val outbounds = JSONArray()
+        // Первый outbound — default: весь не-DNS трафик идёт напрямую.
+        outbounds.put(JSONObject().put("protocol", "freedom").put("tag", "direct"))
+        val resolver = dnsServers.firstOrNull().orEmpty().ifEmpty { "1.1.1.1" }
+        outbounds.put(
+            JSONObject()
+                .put("tag", "dns-out")
+                .put("protocol", "dns")
+                .put(
+                    "settings",
+                    JSONObject().put("address", resolver).put("port", 53).put("nonIPQuery", "drop")
+                )
+        )
         root.put("outbounds", outbounds)
         return root.toString()
     }

@@ -110,6 +110,84 @@
         <item name="themeError">#D9534F</item>
     </style>
 
+    <!-- TikTok: чёрный + неон циан/розовый -->
+    <style name="Theme.VpnClient.TikTok" parent="Theme.VpnClient">
+        <item name="colorPrimary">#25F4EE</item>
+        <item name="colorSecondary">#25F4EE</item>
+        <item name="colorSurface">#14141E</item>
+        <item name="colorSurfaceVariant">#1C1C28</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#C8E8F2</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#C8E8F2</item>
+        <item name="android:colorBackground">#060609</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@drawable/bg_screen_tiktok</item>
+        <item name="bgScreen">@drawable/bg_screen_tiktok</item>
+        <item name="bgHeader">@drawable/bg_header_tiktok</item>
+        <item name="bgCard">@drawable/bg_card_tiktok</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_tiktok</item>
+        <item name="bgPill">@drawable/bg_pill_tiktok</item>
+        <item name="bgHero">@drawable/bg_hero_tiktok</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_tiktok</item>
+        <item name="bgPower">@drawable/bg_power_tiktok</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_tiktok</item>
+        <item name="themeAccent">#25F4EE</item>
+        <item name="themeConnected">#34D399</item>
+        <item name="themeError">#F87171</item>
+    </style>
+    <!-- MedKid: фиолетовый неон, сцена -->
+    <style name="Theme.VpnClient.Medkid" parent="Theme.VpnClient">
+        <item name="colorPrimary">#B266FF</item>
+        <item name="colorSecondary">#B266FF</item>
+        <item name="colorSurface">#1E1330</item>
+        <item name="colorSurfaceVariant">#281840</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#E2D4F5</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#E2D4F5</item>
+        <item name="android:colorBackground">#0C0616</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@drawable/bg_screen_medkid</item>
+        <item name="bgScreen">@drawable/bg_screen_medkid</item>
+        <item name="bgHeader">@drawable/bg_header_medkid</item>
+        <item name="bgCard">@drawable/bg_card_medkid</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_medkid</item>
+        <item name="bgPill">@drawable/bg_pill_medkid</item>
+        <item name="bgHero">@drawable/bg_hero_medkid</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_medkid</item>
+        <item name="bgPower">@drawable/bg_power_medkid</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_medkid</item>
+        <item name="themeAccent">#B266FF</item>
+        <item name="themeConnected">#64E8C8</item>
+        <item name="themeError">#FF6B6B</item>
+    </style>
+    <!-- Friendly Thug: холодный Питер, стальной синий -->
+    <style name="Theme.VpnClient.Ftag" parent="Theme.VpnClient">
+        <item name="colorPrimary">#6FB6E8</item>
+        <item name="colorSecondary">#6FB6E8</item>
+        <item name="colorSurface">#131C26</item>
+        <item name="colorSurfaceVariant">#1A2532</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#CFE0EE</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#CFE0EE</item>
+        <item name="android:colorBackground">#080D13</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@drawable/bg_screen_ftag</item>
+        <item name="bgScreen">@drawable/bg_screen_ftag</item>
+        <item name="bgHeader">@drawable/bg_header_ftag</item>
+        <item name="bgCard">@drawable/bg_card_ftag</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_ftag</item>
+        <item name="bgPill">@drawable/bg_pill_ftag</item>
+        <item name="bgHero">@drawable/bg_hero_ftag</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_ftag</item>
+        <item name="bgPower">@drawable/bg_power_ftag</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_ftag</item>
+        <item name="themeAccent">#6FB6E8</item>
+        <item name="themeConnected">#7BC96F</item>
+        <item name="themeError">#E0705A</item>
+    </style>
     <!-- Winx: феи, розово-фиолетовая магия -->
     <style name="Theme.VpnClient.Winx" parent="Theme.VpnClient">
         <item name="colorPrimary">#FF5FB8</item>

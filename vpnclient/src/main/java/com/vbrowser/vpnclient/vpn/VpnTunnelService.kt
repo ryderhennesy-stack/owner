@@ -35,6 +35,7 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return START_NOT_STICKY
         }
+        startDnsOnly = intent?.getBooleanExtra(EXTRA_DNS_ONLY, false) == true
         startTunnel(VpnConfigStore.load(this))
         return START_STICKY
     }
@@ -50,6 +51,8 @@ class VpnTunnelService : VpnService() {
         super.onDestroy()
     }
 
+    private var startDnsOnly = false
+
     private fun startTunnel(config: VpnConfig) {
         if (running.get()) stopTunnel()
         if (!running.compareAndSet(false, true)) return
@@ -62,7 +65,9 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return
         }
-        val proxyMode = VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
+        val dnsOnly = startDnsOnly
+        val proxyMode = !dnsOnly &&
+            VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
             config.mode == VpnConfig.MODE_XRAY
         val vpnInterface = if (proxyMode) {
             null
@@ -81,7 +86,11 @@ class VpnTunnelService : VpnService() {
         // Статистика работает и без TUN: ядро считается по UID приложения.
         startTrafficSampler()
         Thread {
-            if (proxyMode) runProxyTunnel(config) else runTunnel(vpnInterface!!, config)
+            when {
+                dnsOnly -> runDnsOnlyTunnel(vpnInterface!!)
+                proxyMode -> runProxyTunnel(config)
+                else -> runTunnel(vpnInterface!!, config)
+            }
         }.apply {
             name = "vbrowser-tunnel"
             start()
@@ -128,6 +137,28 @@ class VpnTunnelService : VpnService() {
     } catch (e: Exception) {
         Log.e(TAG, "Failed to establish VPN interface", e)
         null
+    }
+
+    /**
+     * Режим «только DNS»: ядро получает TUN и правило port 53 -> dns-out
+     * на выбранный резолвер, остальное уходит напрямую. Подписка не нужна.
+     */
+    private fun runDnsOnlyTunnel(vpnInterface: ParcelFileDescriptor) {
+        val resolvers = VpnSettings.vpnDns(this)
+            .split(',', ';', ' ')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty { listOf("1.1.1.1") }
+        val configJson = ShareLinkParser.buildDnsOnlyConfig(resolvers, VpnSettings.mtu(this))
+        ConnectionLog.log(this, "Режим «только DNS»: резолвер ${resolvers.first()} (без подписки)")
+        val dnsProfile = XrayProfile(
+            name = "DNS ${resolvers.first()}",
+            protocol = "freedom",
+            address = resolvers.first(),
+            port = 53,
+            id = ""
+        )
+        runCore(dnsProfile, vpnInterface.fd, VpnSettings.mtu(this), configJson)
     }
 
     private fun runProxyTunnel(config: VpnConfig) {
@@ -219,8 +250,8 @@ class VpnTunnelService : VpnService() {
         }
     }
 
-    private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int) {
-        val configJson = ShareLinkParser.buildConfig(
+    private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int, configJson: String? = null) {
+        val json = configJson ?: ShareLinkParser.buildConfig(
             profile,
             VpnSettings.effectiveSocksPort(this),
             if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
@@ -233,7 +264,7 @@ class VpnTunnelService : VpnService() {
                 var coreMessage: String? = null
                 val started = XrayCoreManager.start(
                     applicationContext,
-                    configJson,
+                    json,
                     tunFd
                 ) { _, message ->
                     coreMessage = message
@@ -457,6 +488,7 @@ class VpnTunnelService : VpnService() {
         private const val MAX_PACKET_SIZE = 65535
 
         const val ACTION_START = "com.vbrowser.vpnclient.vpn.action.START"
+        const val EXTRA_DNS_ONLY = "com.vbrowser.vpnclient.vpn.extra.DNS_ONLY"
         const val ACTION_STOP = "com.vbrowser.vpnclient.vpn.action.STOP"
         const val ACTION_STATE_CHANGED = "com.vbrowser.vpnclient.vpn.action.STATE_CHANGED"
         const val EXTRA_STATE = "state"

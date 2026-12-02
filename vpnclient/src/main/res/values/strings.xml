@@ -190,6 +190,14 @@
     <string name="theme_glass">Liquid Glass</string>
     <string name="theme_falls">Gravity Falls</string>
     <string name="theme_winx">Winx</string>
+    <string name="theme_tiktok">TikTok</string>
+    <string name="theme_medkid">MedKid</string>
+    <string name="theme_ftag">Friendly Thug</string>
+    <string name="setting_ad_block">Блокировка рекламы и трекеров</string>
+    <string name="dns_preset_title">Выбор DNS-сервера</string>
+    <string name="dns_preset_custom">Своё значение…</string>
+    <string name="setting_dns_only">Только DNS (работает без подписки)</string>
+    <string name="current_dns_fmt">Только DNS · %1$s</string>
     <string name="setting_check_updates">Проверить обновления</string>
     <string name="update_checking">Проверяем обновления…</string>
     <string name="update_available_title">Доступно обновление Astra VPN %1$s</string>

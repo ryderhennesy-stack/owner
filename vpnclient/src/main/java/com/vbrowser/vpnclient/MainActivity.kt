@@ -371,6 +371,16 @@ class MainActivity : AppCompatActivity() {
         renderSpeed()
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         maybeAutoConnect()
+        maybeAutoCheckUpdates()
+    }
+
+    /** Автопроверка обновлений не реже раза в 6 часов — в том числе если процесс висит в памяти. */
+    private fun maybeAutoCheckUpdates() {
+        val prefs = getSharedPreferences("xvpn_updater", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("last_check", 0) < UPDATE_CHECK_INTERVAL_MS) return
+        prefs.edit().putLong("last_check", now).apply()
+        checkForUpdates(manual = false)
     }
 
     override fun onStop() {
@@ -403,7 +413,10 @@ class MainActivity : AppCompatActivity() {
             ThemeKit.THEME_BELLE,
             ThemeKit.THEME_GLASS,
             ThemeKit.THEME_FALLS,
-            ThemeKit.THEME_WINX
+            ThemeKit.THEME_WINX,
+            ThemeKit.THEME_TIKTOK,
+            ThemeKit.THEME_MEDKID,
+            ThemeKit.THEME_FTAG
         )
         var selected = ThemeKit.current(this)
 
@@ -536,6 +549,7 @@ class MainActivity : AppCompatActivity() {
         runCatching {
             val intent = Intent(this, VpnTunnelService::class.java)
                 .setAction(VpnTunnelService.ACTION_START)
+                .putExtra(VpnTunnelService.EXTRA_DNS_ONLY, VpnSettings.dnsOnlyMode(this))
             ContextCompat.startForegroundService(this, intent)
         }.onFailure {
             toast(getString(R.string.toast_start_failed))
@@ -946,7 +960,12 @@ class MainActivity : AppCompatActivity() {
         }
         renderServersCount()
         val selectedName = profiles.getOrNull(selected.coerceIn(0, (profiles.size - 1).coerceAtLeast(0)))
-        currentServerText.text = if (selectedName != null) {
+        currentServerText.text = if (VpnSettings.dnsOnlyMode(this)) {
+            val resolver = VpnSettings.vpnDns(this)
+                .split(',', ';', ' ')
+                .firstOrNull { it.isNotEmpty() } ?: "1.1.1.1"
+            getString(R.string.current_dns_fmt, resolver)
+        } else if (selectedName != null) {
             getString(
                 R.string.current_server_fmt,
                 selectedName.name.ifBlank { "${selectedName.protocol.uppercase()} ${selectedName.address}" }
@@ -1786,6 +1805,7 @@ class MainActivity : AppCompatActivity() {
     private fun prefs() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
+        private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
         private const val PING_TIMEOUT_MS = 3000
         private const val PING_GOOD_MS = 200
         private const val RECONNECT_DELAY_MS = 1000L

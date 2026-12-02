@@ -17,10 +17,11 @@ class BootReceiver : BroadcastReceiver() {
         val config = VpnConfigStore.load(context)
         val hasProfile = ProfileStorage.fromJson(config.profilesJson).isNotEmpty() ||
             config.xrayLink.isNotBlank()
-        if (!hasProfile) return
+        if (!hasProfile && !VpnSettings.dnsOnlyMode(context)) return
         runCatching {
             val service = Intent(context, VpnTunnelService::class.java)
                 .setAction(VpnTunnelService.ACTION_START)
+                .putExtra(VpnTunnelService.EXTRA_DNS_ONLY, VpnSettings.dnsOnlyMode(context))
             ContextCompat.startForegroundService(context, service)
         }
     }

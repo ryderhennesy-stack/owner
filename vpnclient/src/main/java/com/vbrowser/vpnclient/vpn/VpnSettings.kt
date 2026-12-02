@@ -60,6 +60,8 @@ object VpnSettings {
     private const val KEY_SORT_MODE = "sort_mode"
     private const val KEY_FAVORITES = "favorites"
     private const val KEY_LIMIT_NOTIFIED = "limit_notified"
+    private const val KEY_AD_BLOCK = "ad_block_enabled"
+    private const val KEY_DNS_ONLY_MODE = "dns_only_mode"
 
     const val DEFAULT_MTU = 1500
     const val DEFAULT_SOCKS_PORT = 10808
@@ -289,6 +291,29 @@ object VpnSettings {
     fun limitNotified(context: Context): Int = prefs(context).getInt(KEY_LIMIT_NOTIFIED, 0)
     fun setLimitNotified(context: Context, v: Int) = put(context, KEY_LIMIT_NOTIFIED, v)
 
+    /** Блокировка рекламы и трекеров на уровне маршрутизации (по умолчанию включена). */
+    fun adBlock(context: Context): Boolean = prefs(context).getBoolean(KEY_AD_BLOCK, true)
+    fun setAdBlock(context: Context, v: Boolean) = put(context, KEY_AD_BLOCK, v)
+
+    /** Режим «только DNS»: выбранный резолвер работает без VPN-подписки. */
+    fun dnsOnlyMode(context: Context): Boolean = prefs(context).getBoolean(KEY_DNS_ONLY_MODE, false)
+    fun setDnsOnlyMode(context: Context, v: Boolean) = put(context, KEY_DNS_ONLY_MODE, v)
+
+    data class DnsPreset(val label: String, val primary: String, val secondary: String, val note: String)
+
+    /** Публичные DNS-резолверы для быстрого выбора. */
+    fun dnsPresets(): List<DnsPreset> = listOf(
+        DnsPreset("Cloudflare", "1.1.1.1", "1.0.0.1", "быстрый, без цензуры"),
+        DnsPreset("Quad9 — нейросети", "9.9.9.9", "149.112.112.112", "для ChatGPT/Gemini, без блокировок"),
+        DnsPreset("Google", "8.8.8.8", "8.8.4.4", "классика"),
+        DnsPreset("AdGuard", "94.140.14.14", "94.140.15.15", "блокирует рекламу"),
+        DnsPreset("OpenDNS", "208.67.222.222", "208.67.220.220", "Cisco"),
+        DnsPreset("dns.sb", "185.222.222.222", "45.11.45.11", "без цензуры"),
+        DnsPreset("Mullvad", "194.242.2.2", "194.242.2.3", "без логов"),
+        DnsPreset("ControlD", "76.76.2.0", "76.76.10.0", "без фильтров"),
+        DnsPreset("Яндекс", "77.88.8.8", "77.88.8.1", "РФ")
+    )
+
     /** Собирает опции ядра из настроек для генерации конфига Xray. */
     fun coreOptions(context: Context): CoreOptions = CoreOptions(
         logLevel = logLevel(context),
@@ -313,7 +338,8 @@ object VpnSettings {
         fragmentEnabled = fragmentEnabled(context),
         fragmentPackets = fragmentPackets(context),
         fragmentLength = fragmentLength(context),
-        fragmentInterval = fragmentInterval(context)
+        fragmentInterval = fragmentInterval(context),
+        adBlock = adBlock(context)
     )
 
     private fun put(context: Context, key: String, value: Boolean) =

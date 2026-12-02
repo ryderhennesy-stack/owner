@@ -20,43 +20,52 @@ object UpdateChecker {
         val notes: String
     )
 
-    /** null — обновлений нет или проверка не удалась. */
+    /** null — обновлений нет или проверка не удалась. С повтором при сбое. */
     fun check(currentVersionName: String): UpdateInfo? {
-        return try {
-            val connection = URL(API_URL).openConnection() as HttpURLConnection
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            val body = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-            val releases = JSONArray(body)
-            for (i in 0 until releases.length()) {
-                val release = releases.getJSONObject(i)
-                if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
-                val tag = release.optString("tag_name")
-                val latest = versionFromTag(tag) ?: continue
-                if (compareVersions(latest, currentVersionName) <= 0) continue
-                val assets = release.optJSONArray("assets") ?: continue
-                for (j in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(j)
-                    val name = asset.optString("name")
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        val url = asset.optString("browser_download_url")
-                        if (url.isNotEmpty()) {
-                            return UpdateInfo(
-                                versionName = latest,
-                                tagName = tag,
-                                apkUrl = url,
-                                notes = release.optString("body").take(400)
-                            )
+        var lastError: Exception? = null
+        repeat(2) { attempt ->
+            try {
+                val connection = URL(API_URL).openConnection() as HttpURLConnection
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
+                connection.setRequestProperty("Accept", "application/vnd.github+json")
+                connection.setRequestProperty("User-Agent", USER_AGENT)
+                val code = connection.responseCode
+                if (code != 200) throw java.io.IOException("HTTP $code")
+                val body = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                val releases = JSONArray(body)
+                for (i in 0 until releases.length()) {
+                    val release = releases.getJSONObject(i)
+                    if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+                    val tag = release.optString("tag_name")
+                    val latest = versionFromTag(tag) ?: continue
+                    if (compareVersions(latest, currentVersionName) <= 0) continue
+                    val assets = release.optJSONArray("assets") ?: continue
+                    for (j in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(j)
+                        val name = asset.optString("name")
+                        if (name.endsWith(".apk", ignoreCase = true)) {
+                            val url = asset.optString("browser_download_url")
+                            if (url.isNotEmpty()) {
+                                return UpdateInfo(
+                                    versionName = latest,
+                                    tagName = tag,
+                                    apkUrl = url,
+                                    notes = release.optString("body").take(400)
+                                )
+                            }
                         }
                     }
                 }
+                return null
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt == 0) {
+                    try { Thread.sleep(1500) } catch (_: InterruptedException) { }
+                }
             }
-            null
-        } catch (_: Exception) {
-            null
         }
+        return null
     }
 
     fun versionFromTag(tag: String): String? {

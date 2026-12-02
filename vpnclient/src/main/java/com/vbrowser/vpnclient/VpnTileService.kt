@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
+import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 
@@ -54,12 +55,13 @@ class VpnTileService : TileService() {
             setTileState(Tile.STATE_INACTIVE)
         } else {
             val profiles = ProfileStorage.fromJson(VpnConfigStore.load(applicationContext).profilesJson)
-            if (profiles.isEmpty()) {
+            if (profiles.isEmpty() && !VpnSettings.dnsOnlyMode(this)) {
                 Toast.makeText(this, getString(R.string.toast_no_servers), Toast.LENGTH_SHORT).show()
                 return
             }
             val intent = Intent(this, VpnTunnelService::class.java)
                 .setAction(VpnTunnelService.ACTION_START)
+                .putExtra(VpnTunnelService.EXTRA_DNS_ONLY, VpnSettings.dnsOnlyMode(this))
             runCatching {
                 ContextCompat.startForegroundService(this, intent)
             }.onFailure { e ->

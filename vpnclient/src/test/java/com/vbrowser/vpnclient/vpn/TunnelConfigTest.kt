@@ -76,6 +76,25 @@ class TunnelConfigTest {
     }
 
     @Test
+    fun buildsDnsOnlyConfigWithoutSubscription() {
+        val config = JSONObject(ShareLinkParser.buildDnsOnlyConfig(listOf("9.9.9.9", "149.112.112.112"), 1500))
+        val inbounds = config.getJSONArray("inbounds")
+        assertEquals(1, inbounds.length())
+        assertEquals("tun", inbounds.getJSONObject(0).getString("protocol"))
+        assertEquals(1500, inbounds.getJSONObject(0).getJSONObject("settings").getInt("MTU"))
+        val outbounds = config.getJSONArray("outbounds")
+        assertEquals("freedom", outbounds.getJSONObject(0).getString("protocol"))
+        assertEquals("direct", outbounds.getJSONObject(0).getString("tag"))
+        assertEquals("dns", outbounds.getJSONObject(1).getString("protocol"))
+        val dnsSettings = outbounds.getJSONObject(1).getJSONObject("settings")
+        assertEquals("9.9.9.9", dnsSettings.getString("address"))
+        assertEquals(53, dnsSettings.getInt("port"))
+        val rule = config.getJSONObject("routing").getJSONArray("rules").getJSONObject(0)
+        assertEquals("53", rule.getString("port"))
+        assertEquals("dns-out", rule.getString("outboundTag"))
+    }
+
+    @Test
     fun parsesSocks5LinkForBuiltinEngine() {
         val parsed = ShareLinkParser.parseLink("socks5://user:secret@proxy.example.com:1080#My%20Proxy")
             ?: throw AssertionError("socks5 link must parse")

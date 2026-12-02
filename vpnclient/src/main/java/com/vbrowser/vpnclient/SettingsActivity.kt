@@ -160,6 +160,10 @@ class SettingsActivity : AppCompatActivity() {
 
         val netCard = glassCard()
         netCard.addView(
+            toggleRow(getString(R.string.setting_ad_block), VpnSettings.adBlock(this)) { enabled -> VpnSettings.setAdBlock(this, enabled) }
+        )
+        netCard.addView(divider())
+        netCard.addView(
             toggleRow(getString(R.string.setting_use_ipv6), VpnSettings.useIpv6(this)) { enabled -> VpnSettings.setUseIpv6(this, enabled) }
         )
         netCard.addView(divider())
@@ -176,8 +180,12 @@ class SettingsActivity : AppCompatActivity() {
         )
         netCard.addView(divider())
         val vpnDnsRow = valueRow(getString(R.string.setting_vpn_dns), VpnSettings.vpnDns(this))
-        vpnDnsRow.setOnClickListener { showTextDialog(R.string.setting_vpn_dns, VpnSettings.vpnDns(this)) { v -> VpnSettings.setVpnDns(this, v) } }
+        vpnDnsRow.setOnClickListener { showDnsPresetDialog() }
         netCard.addView(vpnDnsRow)
+        netCard.addView(divider())
+        netCard.addView(
+            toggleRow(getString(R.string.setting_dns_only), VpnSettings.dnsOnlyMode(this)) { enabled -> VpnSettings.setDnsOnlyMode(this, enabled) }
+        )
         netCard.addView(divider())
         netCard.addView(
             toggleRow(getString(R.string.setting_bypass_lan), VpnSettings.bypassLan(this)) { enabled -> VpnSettings.setBypassLan(this, enabled) }
@@ -748,20 +756,53 @@ class SettingsActivity : AppCompatActivity() {
         }.start()
     }
 
+    /** Выбор DNS: готовые пресеты публичных резолверов или своё значение. */
+    private fun showDnsPresetDialog() {
+        val presets = VpnSettings.dnsPresets()
+        val current = VpnSettings.vpnDns(this)
+        val options = Array(presets.size + 1) { i ->
+            if (i < presets.size) {
+                val p = presets[i]
+                p.label + " \u00b7 " + p.primary + " (" + p.note + ")"
+            } else {
+                getString(R.string.dns_preset_custom)
+            }
+        }
+        VpnDialog.Builder(this)
+            .setTitle(getString(R.string.dns_preset_title))
+            .setItems(options) { _, which ->
+                if (which < presets.size) {
+                    val p = presets[which]
+                    val value = p.primary + ", " + p.secondary
+                    VpnSettings.setVpnDns(this, value)
+                } else {
+                    showTextDialog(R.string.setting_vpn_dns, current) { v -> VpnSettings.setVpnDns(this, v) }
+                }
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
     private fun showDesignDialog() {
         val names = arrayOf(
             getString(R.string.theme_ios),
             getString(R.string.theme_belle),
             getString(R.string.theme_glass),
             getString(R.string.theme_falls),
-            getString(R.string.theme_winx)
+            getString(R.string.theme_winx),
+            getString(R.string.theme_tiktok),
+            getString(R.string.theme_medkid),
+            getString(R.string.theme_ftag)
         )
         val values = arrayOf(
             ThemeKit.THEME_IOS,
             ThemeKit.THEME_BELLE,
             ThemeKit.THEME_GLASS,
             ThemeKit.THEME_FALLS,
-            ThemeKit.THEME_WINX
+            ThemeKit.THEME_WINX,
+            ThemeKit.THEME_TIKTOK,
+            ThemeKit.THEME_MEDKID,
+            ThemeKit.THEME_FTAG
         )
         val checked = values.indexOf(ThemeKit.current(this)).coerceAtLeast(0)
         VpnDialog.Builder(this)

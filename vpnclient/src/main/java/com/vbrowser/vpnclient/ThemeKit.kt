@@ -14,6 +14,9 @@ object ThemeKit {
     const val THEME_GLASS = "glass"
     const val THEME_FALLS = "falls"
     const val THEME_WINX = "winx"
+    const val THEME_TIKTOK = "tiktok"
+    const val THEME_MEDKID = "medkid"
+    const val THEME_FTAG = "ftag"
 
     private const val PREFS = "xvpn_theme"
     private const val KEY_THEME = "theme"
@@ -26,7 +29,10 @@ object ThemeKit {
         THEME_BELLE to R.style.Theme_VpnClient_Belle,
         THEME_GLASS to R.style.Theme_VpnClient_Glass,
         THEME_FALLS to R.style.Theme_VpnClient_Falls,
-        THEME_WINX to R.style.Theme_VpnClient_Winx
+        THEME_WINX to R.style.Theme_VpnClient_Winx,
+        THEME_TIKTOK to R.style.Theme_VpnClient_TikTok,
+        THEME_MEDKID to R.style.Theme_VpnClient_Medkid,
+        THEME_FTAG to R.style.Theme_VpnClient_Ftag
     )
 
     fun current(context: Context): String =
@@ -93,6 +99,9 @@ object ThemeKit {
         THEME_GLASS -> context.getString(R.string.theme_glass)
         THEME_FALLS -> context.getString(R.string.theme_falls)
         THEME_WINX -> context.getString(R.string.theme_winx)
+        THEME_TIKTOK -> context.getString(R.string.theme_tiktok)
+        THEME_MEDKID -> context.getString(R.string.theme_medkid)
+        THEME_FTAG -> context.getString(R.string.theme_ftag)
         else -> context.getString(R.string.theme_ios)
     }
 }
