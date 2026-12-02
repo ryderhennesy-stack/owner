@@ -39,6 +39,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyLanguage()
+        ThemeKit.apply(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val scroll = ScrollView(this)
@@ -76,7 +77,7 @@ class SettingsActivity : AppCompatActivity() {
         header.layoutParams = linearParams().apply { bottomMargin = dp(20) }
 
         val back = FrameLayout(this)
-        back.setBackgroundResource(R.drawable.bg_glass_pill)
+        back.setBackgroundResource(ThemeKit.pill(this))
         back.isClickable = true
         back.isFocusable = true
         back.layoutParams = FrameLayout.LayoutParams(dp(44), dp(44))
@@ -136,6 +137,13 @@ class SettingsActivity : AppCompatActivity() {
         )
         languageRow.setOnClickListener { showLanguageDialog() }
         uiCard.addView(languageRow)
+        uiCard.addView(divider())
+        val designRow = valueRow(
+            getString(R.string.setting_design),
+            ThemeKit.themeLabel(ThemeKit.current(this), this)
+        )
+        designRow.setOnClickListener { showDesignDialog() }
+        uiCard.addView(designRow)
         list.addView(uiCard)
     }
 
@@ -296,7 +304,7 @@ class SettingsActivity : AppCompatActivity() {
         advancedCard.addView(systemRow)
         advancedCard.addView(divider())
         val clearRow = settingRow(getString(R.string.setting_clear_servers), null)
-        (clearRow.getChildAt(0) as TextView).setTextColor(ContextCompat.getColor(this, R.color.status_error))
+        (clearRow.getChildAt(0) as TextView).setTextColor(ThemeKit.error(this))
         clearRow.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle(getString(R.string.setting_clear_servers))
@@ -458,7 +466,7 @@ class SettingsActivity : AppCompatActivity() {
             textSize = 15f
             setTextColor(Color.WHITE)
             setHintTextColor(0x80FFFFFF.toInt())
-            background = ContextCompat.getDrawable(this@SettingsActivity, R.drawable.bg_glass_pill)
+            background = ContextCompat.getDrawable(this@SettingsActivity, ThemeKit.pill(this@SettingsActivity))
             val pad = dp(14)
             setPadding(pad, pad, pad, pad)
         }
@@ -518,7 +526,7 @@ class SettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(10), dp(6), dp(10))
-            background = ContextCompat.getDrawable(this@SettingsActivity, R.drawable.bg_glass_card)
+            background = ContextCompat.getDrawable(this@SettingsActivity, ThemeKit.card(this@SettingsActivity))
             val margin = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -699,6 +707,35 @@ class SettingsActivity : AppCompatActivity() {
         else -> getString(R.string.run_mode_vpn)
     }
 
+    private fun showDesignDialog() {
+        val names = arrayOf(
+            getString(R.string.theme_ios),
+            getString(R.string.theme_belle),
+            getString(R.string.theme_glass),
+            getString(R.string.theme_falls),
+            getString(R.string.theme_winx)
+        )
+        val values = arrayOf(
+            ThemeKit.THEME_IOS,
+            ThemeKit.THEME_BELLE,
+            ThemeKit.THEME_GLASS,
+            ThemeKit.THEME_FALLS,
+            ThemeKit.THEME_WINX
+        )
+        val checked = values.indexOf(ThemeKit.current(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_design))
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                dialog.dismiss()
+                if (values[which] != ThemeKit.current(this)) {
+                    ThemeKit.setTheme(this, values[which])
+                    recreate()
+                }
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
     private fun resourceModeLabel(value: String): String = when (value) {
         VpnSettings.RESOURCE_MODE_BATTERY -> getString(R.string.resource_mode_battery)
         VpnSettings.RESOURCE_MODE_TRAFFIC -> getString(R.string.resource_mode_traffic)
@@ -775,7 +812,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun glassCard(): LinearLayout {
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
-        card.setBackgroundResource(R.drawable.bg_glass_card)
+        card.setBackgroundResource(ThemeKit.card(this))
         card.layoutParams = linearParams().apply { bottomMargin = dp(12) }
         return card
     }

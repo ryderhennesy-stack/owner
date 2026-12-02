@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Xray VPN</string>
-    <string name="vpn_session_name">Xray VPN</string>
+    <string name="app_name">Astra VPN</string>
+    <string name="vpn_session_name">Astra VPN</string>
     <string name="vpn_notification_channel">Состояние VPN</string>
-    <string name="vpn_notification_title">Xray VPN подключён</string>
+    <string name="vpn_notification_title">Astra VPN подключён</string>
     <string name="vpn_notification_text">Трафик защищён</string>
     <string name="vpn_error_core_start">Не удалось запустить ядро Xray</string>
     <string name="vpn_error_empty_link">Сервер не выбран. Добавьте ссылку или подписку</string>
@@ -90,7 +90,7 @@
     <string name="button_best">Подключить лучший сервер</string>
     <string name="toast_best_found">Лучший сервер отвечает за %1$d мс — подключаюсь…</string>
     <string name="toast_best_unavailable">Ни один сервер не отвечает</string>
-    <string name="tile_name">Xray VPN</string>
+    <string name="tile_name">Astra VPN</string>
     <string name="setting_split">Раздельное туннелирование</string>
     <string name="split_off">Выключено</string>
     <string name="split_block">Не пускать выбранные приложения в VPN</string>
@@ -184,4 +184,10 @@
     <string name="sub_never">никогда</string>
     <string name="speed_mbps_fmt">%.1f Мбит/с</string>
     <string name="speed_label">Скорость</string>
+    <string name="setting_design">Дизайн</string>
+    <string name="theme_ios">iOS</string>
+    <string name="theme_belle">Symbian Belle</string>
+    <string name="theme_glass">Liquid Glass</string>
+    <string name="theme_falls">Gravity Falls</string>
+    <string name="theme_winx">Winx</string>
 </resources>

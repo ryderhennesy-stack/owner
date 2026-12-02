@@ -1,16 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- iOS (по умолчанию) -->
     <style name="Theme.VpnClient" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorSecondary">@color/accent</item>
-        <item name="colorSurface">#1A2140</item>
-        <item name="colorSurfaceVariant">#232B4E</item>
+        <item name="colorSurface">#1C1C1E</item>
+        <item name="colorSurfaceVariant">#2C2C2E</item>
         <item name="colorOnSurface">#FFFFFF</item>
         <item name="colorOnSurfaceVariant">#C9D2F2</item>
-        <item name="android:colorBackground">#0C0F1E</item>
+        <item name="android:colorBackground">#000000</item>
         <item name="android:windowBackground">@drawable/bg_screen</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="bgScreen">@drawable/bg_screen</item>
+        <item name="bgHeader">@drawable/bg_header</item>
+        <item name="bgCard">@drawable/bg_glass_card</item>
+        <item name="bgCardSelected">@drawable/bg_glass_card_selected</item>
+        <item name="bgPill">@drawable/bg_glass_pill</item>
+        <item name="bgHero">@drawable/bg_glass_hero</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav</item>
+        <item name="bgPower">@drawable/bg_glass_power</item>
+        <item name="bgPowerOn">@drawable/bg_glass_power_on</item>
+        <item name="themeAccent">@color/primary</item>
+        <item name="themeConnected">@color/status_connected</item>
+        <item name="themeError">@color/status_error</item>
+    </style>
+
+    <!-- Symbian Belle (стиль 3.1) -->
+    <style name="Theme.VpnClient.Belle" parent="Theme.VpnClient">
+        <item name="colorPrimary">#0F8CD6</item>
+        <item name="colorSecondary">#0F8CD6</item>
+        <item name="colorSurface">#16304E</item>
+        <item name="colorSurfaceVariant">#1B3352</item>
+        <item name="android:colorBackground">#081527</item>
+        <item name="android:windowBackground">@drawable/bg_screen_belle</item>
+        <item name="bgScreen">@drawable/bg_screen_belle</item>
+        <item name="bgHeader">@drawable/bg_header_belle</item>
+        <item name="bgCard">@drawable/bg_card_belle</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_belle</item>
+        <item name="bgPill">@drawable/bg_pill_belle</item>
+        <item name="bgHero">@drawable/bg_hero_belle</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_belle</item>
+        <item name="bgPower">@drawable/bg_power_belle</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_belle</item>
+        <item name="themeAccent">#0F8CD6</item>
+        <item name="themeConnected">#1EA84C</item>
+        <item name="themeError">#E04B3A</item>
+    </style>
+
+    <!-- Liquid Glass (стиль 2.x) -->
+    <style name="Theme.VpnClient.Glass" parent="Theme.VpnClient">
+        <item name="colorPrimary">#5B8DEF</item>
+        <item name="colorSecondary">#5B8DEF</item>
+        <item name="colorSurface">#1A1B2E</item>
+        <item name="colorSurfaceVariant">#262840</item>
+        <item name="android:colorBackground">#0B0C14</item>
+        <item name="android:windowBackground">@drawable/bg_screen_glass</item>
+        <item name="bgScreen">@drawable/bg_screen_glass</item>
+        <item name="bgHeader">@drawable/bg_header_glass</item>
+        <item name="bgCard">@drawable/bg_card_glass</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_glass</item>
+        <item name="bgPill">@drawable/bg_pill_glass</item>
+        <item name="bgHero">@drawable/bg_hero_glass</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_glass</item>
+        <item name="bgPower">@drawable/bg_power_glass</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_glass</item>
+        <item name="themeAccent">#5B8DEF</item>
+        <item name="themeConnected">#34D399</item>
+        <item name="themeError">#F87171</item>
+    </style>
+
+    <!-- Gravity Falls: тёмный лес + золото -->
+    <style name="Theme.VpnClient.Falls" parent="Theme.VpnClient">
+        <item name="colorPrimary">#E8B23A</item>
+        <item name="colorSecondary">#E8B23A</item>
+        <item name="colorSurface">#233829</item>
+        <item name="colorSurfaceVariant">#2C4232</item>
+        <item name="android:colorBackground">#081209</item>
+        <item name="android:windowBackground">@drawable/bg_screen_falls</item>
+        <item name="bgScreen">@drawable/bg_screen_falls</item>
+        <item name="bgHeader">@drawable/bg_header_falls</item>
+        <item name="bgCard">@drawable/bg_card_falls</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_falls</item>
+        <item name="bgPill">@drawable/bg_pill_falls</item>
+        <item name="bgHero">@drawable/bg_hero_falls</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_falls</item>
+        <item name="bgPower">@drawable/bg_power_falls</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_falls</item>
+        <item name="themeAccent">#E8B23A</item>
+        <item name="themeConnected">#7BC96F</item>
+        <item name="themeError">#D9534F</item>
+    </style>
+
+    <!-- Winx: феи, розово-фиолетовая магия -->
+    <style name="Theme.VpnClient.Winx" parent="Theme.VpnClient">
+        <item name="colorPrimary">#FF5FB8</item>
+        <item name="colorSecondary">#FF5FB8</item>
+        <item name="colorSurface">#3A1157</item>
+        <item name="colorSurfaceVariant">#4A1668</item>
+        <item name="android:colorBackground">#12041F</item>
+        <item name="android:windowBackground">@drawable/bg_screen_winx</item>
+        <item name="bgScreen">@drawable/bg_screen_winx</item>
+        <item name="bgHeader">@drawable/bg_header_winx</item>
+        <item name="bgCard">@drawable/bg_card_winx</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_winx</item>
+        <item name="bgPill">@drawable/bg_pill_winx</item>
+        <item name="bgHero">@drawable/bg_hero_winx</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_winx</item>
+        <item name="bgPower">@drawable/bg_power_winx</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_winx</item>
+        <item name="themeAccent">#FF5FB8</item>
+        <item name="themeConnected">#64E8C8</item>
+        <item name="themeError">#FF6B6B</item>
     </style>
 </resources>

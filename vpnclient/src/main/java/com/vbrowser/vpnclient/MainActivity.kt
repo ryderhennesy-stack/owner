@@ -143,6 +143,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyLanguage()
+        ThemeKit.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -272,7 +273,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             uiHandler.removeCallbacks(resourcesRunnable)
         }
-        val activeColor = ContextCompat.getColor(this, R.color.primary)
+        val activeColor = ThemeKit.accent(this)
         val inactiveColor = 0x99FFFFFF.toInt()
         listOf(
             R.id.nav_home,
@@ -304,7 +305,7 @@ class MainActivity : AppCompatActivity() {
     /** Динамические цвета: акцентирует основные кнопки цветом темы. */
     private fun applyGlassAccent() {
         if (!VpnSettings.glassAccent(this)) return
-        val accent = ContextCompat.getColor(this, R.color.primary)
+        val accent = ThemeKit.accent(this)
         listOf(
             R.id.button_test,
             R.id.button_speedtest,
@@ -329,6 +330,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
+        if (ThemeKit.needsRecreate(this)) {
+            super.onResume()
+            recreate()
+            return
+        }
         super.onResume()
         applyGlassAccent()
         renderSpeed()
@@ -734,14 +740,11 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.ping_ms, latency)
         }
         ping.setTextColor(
-            ContextCompat.getColor(
-                this,
-                when {
-                    latency < 0 -> R.color.status_error
-                    latency <= PING_GOOD_MS -> R.color.status_connected
-                    else -> R.color.accent
-                }
-            )
+            when {
+                latency < 0 -> ThemeKit.error(this)
+                latency <= PING_GOOD_MS -> ThemeKit.connected(this)
+                else -> ThemeKit.accent(this)
+            }
         )
     }
 
@@ -888,7 +891,7 @@ class MainActivity : AppCompatActivity() {
         drawable.shape = GradientDrawable.RECTANGLE
         drawable.cornerRadius = dp(12).toFloat()
         if (selected) {
-            drawable.setColor(Color.parseColor("#CC0A84FF"))
+            drawable.setColor(ThemeKit.accent(this))
         } else {
             drawable.setColor(0x26FFFFFF)
             drawable.setStroke(dp(1), 0x3DFFFFFF)
@@ -1055,7 +1058,7 @@ class MainActivity : AppCompatActivity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setBackgroundResource(
-            if (isSelected) R.drawable.bg_glass_card_selected else R.drawable.bg_glass_card
+            if (isSelected) ThemeKit.cardSelected(this) else ThemeKit.card(this)
         )
         row.foreground = rippleDrawable()
         row.setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -1093,7 +1096,7 @@ class MainActivity : AppCompatActivity() {
             speed.text = String.format(Locale.US, getString(R.string.speed_mbps_fmt), mbps)
             speed.textSize = 12f
             speed.setTypeface(speed.typeface, Typeface.BOLD)
-            speed.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
+            speed.setTextColor(ThemeKit.connected(this))
             speed.maxLines = 1
             val speedParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -1259,14 +1262,12 @@ class MainActivity : AppCompatActivity() {
         }
         statusText.text = stateText
         val stateColor = when (currentState) {
-            VpnTunnelService.STATE_CONNECTED -> R.color.status_connected
-            VpnTunnelService.STATE_CONNECTING -> R.color.primary
-            else -> R.color.status_error
+            VpnTunnelService.STATE_CONNECTED -> ThemeKit.connected(this)
+            VpnTunnelService.STATE_CONNECTING -> ThemeKit.accent(this)
+            else -> ThemeKit.error(this)
         }
-        statusText.setTextColor(ContextCompat.getColor(this, stateColor))
-        (statusDot.background as? GradientDrawable)?.setColor(
-            ContextCompat.getColor(this, stateColor)
-        )
+        statusText.setTextColor(stateColor)
+        (statusDot.background as? GradientDrawable)?.setColor(stateColor)
         if (message.isNullOrBlank()) {
             statusMessage.visibility = View.GONE
         } else {
@@ -1275,9 +1276,9 @@ class MainActivity : AppCompatActivity() {
         }
         powerButton.setBackgroundResource(
             if (currentState == VpnTunnelService.STATE_CONNECTED) {
-                R.drawable.bg_glass_power_on
+                ThemeKit.powerOn(this)
             } else {
-                R.drawable.bg_glass_power
+                ThemeKit.power(this)
             }
         )
         if (currentState != VpnTunnelService.STATE_CONNECTED) {

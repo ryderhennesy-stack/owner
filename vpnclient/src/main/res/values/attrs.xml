@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="bgScreen" format="reference" />
+    <attr name="bgHeader" format="reference" />
+    <attr name="bgCard" format="reference" />
+    <attr name="bgCardSelected" format="reference" />
+    <attr name="bgPill" format="reference" />
+    <attr name="bgHero" format="reference" />
+    <attr name="bgBottomNav" format="reference" />
+    <attr name="bgPower" format="reference" />
+    <attr name="bgPowerOn" format="reference" />
+    <attr name="themeAccent" format="color" />
+    <attr name="themeConnected" format="color" />
+    <attr name="themeError" format="color" />
+</resources>
