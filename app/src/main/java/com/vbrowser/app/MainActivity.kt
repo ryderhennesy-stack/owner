@@ -15,6 +15,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.database.Cursor
+import android.graphics.Bitmap
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.speech.RecognizerIntent
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
@@ -39,6 +44,8 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
@@ -52,6 +59,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -75,6 +86,8 @@ class MainActivity : AppCompatActivity() {
     private val tabs = mutableListOf<BrowserTab>()
     private var currentTab = -1
     private var settings = BrowserSettings()
+    private var homeOverlay: ScrollView? = null
+    private lateinit var voiceLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         settings = SettingsStore.load(this)
@@ -96,9 +109,20 @@ class MainActivity : AppCompatActivity() {
         suggestionsPanel = findViewById(R.id.suggestions_panel)
         pullRefresh = findViewById(R.id.pull_refresh)
         pullRefresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.primary))
+        voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!text.isNullOrBlank()) {
+                openAddress(text)
+            }
+        }
         pullRefresh.setOnRefreshListener {
             haptic()
-            activeWebView()?.reload()
+            if (homeOverlay?.isVisible == true) {
+                homeOverlay?.let { rebuildHomeContent(it) }
+                pullRefresh.isRefreshing = false
+            } else {
+                activeWebView()?.reload()
+            }
         }
 
         setupEdgeToEdge()
@@ -148,6 +172,17 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.button_menu).setOnClickListener {
             showMenuSheet()
         }
+        findViewById<ImageButton>(R.id.button_voice).setOnClickListener {
+            try {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.address_bar_hint))
+                }
+                voiceLauncher.launch(intent)
+            } catch (_: Exception) {
+                Toast.makeText(this, R.string.voice_search_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
         findViewById<ImageButton>(R.id.find_next).setOnClickListener {
             activeWebView()?.findNext(true)
         }
@@ -166,6 +201,18 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (findBar.isVisible) {
                     hideFindBar()
+                    return
+                }
+                if (homeOverlay?.isVisible == true) {
+                    val webView = activeWebView()
+                    if (webView != null && webView.canGoBack()) {
+                        currentTabOrNull()?.atHome = false
+                        homeOverlay?.isVisible = false
+                    } else if (tabs.size > 1) {
+                        closeTab(currentTab)
+                    } else {
+                        finish()
+                    }
                     return
                 }
                 val webView = activeWebView()
@@ -190,8 +237,8 @@ class MainActivity : AppCompatActivity() {
             settings = fresh
             AppTheme.apply(settings.theme)
             tabs.forEach { configureWebView(it) }
-            if (activeWebView()?.url == SettingsStore.HOME_BASE_URL) {
-                loadHome()
+            if (homeOverlay?.isVisible == true) {
+                homeOverlay?.let { rebuildHomeContent(it) }
             }
         }
     }
@@ -203,6 +250,9 @@ class MainActivity : AppCompatActivity() {
     ) {
         var title: String = ""
         var desktopMode: Boolean = false
+        var atHome: Boolean = false
+        var lastErrorUrl: String? = null
+        var lastScrollY: Int = 0
     }
 
     private fun currentTabOrNull(): BrowserTab? = tabs.getOrNull(currentTab)
@@ -244,6 +294,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun newTab(incognito: Boolean = false) {
         val tab = BrowserTab(nextTabId++, WebView(this), incognito)
+        tab.atHome = true
         configureWebView(tab)
         tabs.add(tab)
         switchToTab(tabs.size - 1)
@@ -260,6 +311,7 @@ class MainActivity : AppCompatActivity() {
         webView.settings.apply {
             javaScriptEnabled = settings.javaScript
             domStorageEnabled = true
+            safeBrowsingEnabled = true
             loadWithOverviewMode = true
             useWideViewPort = true
             builtInZoomControls = true
@@ -271,6 +323,19 @@ class MainActivity : AppCompatActivity() {
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDarkTheme())
+        }
+        webView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            if (tab !== currentTabOrNull() || fullscreenView != null) return@setOnScrollChangeListener
+            if (findBar.isVisible || homeOverlay?.isVisible == true) return@setOnScrollChangeListener
+            val delta = scrollY - tab.lastScrollY
+            tab.lastScrollY = scrollY
+            if (scrollY < 100) {
+                bottomBar.isVisible = true
+            } else if (delta > 14) {
+                bottomBar.isVisible = false
+            } else if (delta < -14) {
+                bottomBar.isVisible = true
+            }
         }
         webView.isFocusableInTouchMode = true
         webView.webViewClient = TabWebViewClient(tab)
@@ -316,12 +381,14 @@ class MainActivity : AppCompatActivity() {
         val tab = tabs.getOrNull(index) ?: return
         container.removeAllViews()
         container.addView(tab.webView)
+        homeOverlay?.let { container.addView(it) }
+        homeOverlay?.isVisible = tab.atHome
         currentTab = index
         if (this::suggestionsPanel.isInitialized) suggestionsPanel.isVisible = false
         val url = tab.webView.url
-        addressBar.setText(if (url == SettingsStore.HOME_BASE_URL) "" else (url ?: ""))
+        addressBar.setText(if (tab.atHome) "" else (url ?: ""))
         bookmarkButton.setImageResource(
-            if (url != null && BrowserStore.isBookmarked(this, url)) {
+            if (!tab.atHome && url != null && BrowserStore.isBookmarked(this, url)) {
                 R.drawable.ic_star_filled
             } else {
                 R.drawable.ic_star
@@ -353,19 +420,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadHome() {
         settings = SettingsStore.load(this)
         updateSystemBarAppearance()
-        val webView = activeWebView() ?: return
-        val sites = if (settings.homeTiles) topSites() else emptyList()
-        if (sites.isEmpty()) {
-            webView.loadUrl(SettingsStore.engineHome(settings.searchEngine))
-        } else {
-            webView.loadDataWithBaseURL(
-                SettingsStore.HOME_BASE_URL,
-                buildHomeHtml(sites),
-                "text/html",
-                "UTF-8",
-                null
-            )
-        }
+        showHomeOverlay()
     }
 
     private fun topSites(): List<StoredLink> {
@@ -379,20 +434,421 @@ class MainActivity : AppCompatActivity() {
         return byHost.values.take(HOME_TILES_COUNT)
     }
 
-    private fun buildHomeHtml(sites: List<StoredLink>): String {
-        val tiles = sites.joinToString("") { site ->
-            val host = Uri.parse(site.url).host.orEmpty().removePrefix("www.")
-            val letter = host.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: "#"
-            val hue = (host.hashCode() % 360 + 360) % 360
-            val label = escapeHtml(host)
-            """<a class="tile" href="${escapeHtml(site.url)}">
-                <span class="avatar" style="background:hsl($hue,58%,52%)">$letter</span>
-                <span class="label">$label</span>
-            </a>"""
+    private fun ensureHomeOverlay(): ScrollView {
+        homeOverlay?.let { return it }
+        val overlay = ScrollView(this)
+        overlay.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        homeOverlay = overlay
+        container.addView(overlay)
+        return overlay
+    }
+
+    private fun showHomeOverlay() {
+        val tab = currentTabOrNull() ?: return
+        tab.atHome = true
+        val overlay = ensureHomeOverlay()
+        rebuildHomeContent(overlay)
+        overlay.isVisible = true
+        addressBar.setText("")
+        bookmarkButton.setImageResource(R.drawable.ic_star)
+        hideKeyboard()
+    }
+
+    private fun rebuildHomeContent(overlay: ScrollView) {
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(22), dp(16), dp(28))
         }
-        val searchPrefix = escapeHtml(SettingsStore.searchPrefix(settings.searchEngine))
-        val dialTitle = escapeHtml(getString(R.string.home_title))
-        val hint = escapeHtml(getString(R.string.home_hint))
+        column.addView(buildHomeHeader(dp))
+        column.addView(buildHomeSearch(dp))
+        column.addView(buildHomeQuickActions(dp))
+        column.addView(buildHomeDial(dp))
+        column.addView(buildHomeRecent(dp))
+        overlay.removeAllViews()
+        overlay.addView(column)
+    }
+
+    private fun greetingTextRes(): Int =
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 5..11 -> R.string.home_greeting_morning
+            in 12..17 -> R.string.home_greeting_afternoon
+            in 18..22 -> R.string.home_greeting_evening
+            else -> R.string.home_greeting_night
+        }
+
+    private fun buildHomeHeader(dp: (Int) -> Int): View {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(context, R.drawable.bg_home_header)
+            setPadding(dp(22), dp(24), dp(22), dp(24))
+        }
+        val clock = TextView(this).apply {
+            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            textSize = 40f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val date = TextView(this).apply {
+            text = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            alpha = 0.85f
+        }
+        val greeting = TextView(this).apply {
+            setText(greetingTextRes())
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(14), 0, 0)
+        }
+        header.addView(clock)
+        header.addView(date)
+        header.addView(greeting)
+        return header
+    }
+
+    private fun buildHomeSearch(dp: (Int) -> Int): LinearLayout {
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = ContextCompat.getDrawable(context, R.drawable.bg_url_pill)
+            foreground = rippleDrawable()
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, dp(16), 0, 0) }
+            setOnClickListener {
+                addressBar.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.showSoftInput(addressBar, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_search)
+            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+        }
+        val hint = TextView(this).apply {
+            setText(R.string.address_bar_hint)
+            textSize = 15f
+            alpha = 0.55f
+            setPadding(dp(12), 0, 0, 0)
+        }
+        pill.addView(icon)
+        pill.addView(hint)
+        return pill
+    }
+
+    private fun buildHomeQuickActions(dp: (Int) -> Int): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(10), dp(4), dp(2))
+        }
+        val actions = listOf(
+            SheetTile(R.string.menu_vpn_short, R.drawable.ic_vpn, false) {
+                startActivity(Intent(this@MainActivity, VpnActivity::class.java))
+            },
+            SheetTile(R.string.menu_downloads, R.drawable.ic_download, false) {
+                showDownloadsDialog()
+            },
+            SheetTile(R.string.menu_bookmarks, R.drawable.ic_star, false) {
+                showBookmarksDialog()
+            },
+            SheetTile(R.string.menu_history, R.drawable.ic_history, false) {
+                showHistoryDialog()
+            }
+        )
+        actions.forEach { tile ->
+            row.addView(createMenuTile(tile, dp) { tile.action() })
+        }
+        return row
+    }
+
+    private fun sectionLabel(labelRes: Int, dp: (Int) -> Int): TextView {
+        return TextView(this).apply {
+            text = getString(labelRes).uppercase()
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            alpha = 0.5f
+            setPadding(dp(4), dp(16), dp(4), dp(8))
+        }
+    }
+
+    private fun homeHintText(labelRes: Int, dp: (Int) -> Int): TextView {
+        return TextView(this).apply {
+            setText(labelRes)
+            textSize = 14f
+            alpha = 0.55f
+            setPadding(dp(4), dp(2), dp(4), dp(8))
+        }
+    }
+
+    private fun buildHomeDial(dp: (Int) -> Int): View {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        column.addView(sectionLabel(R.string.home_dial_section, dp))
+        val sites = if (settings.homeTiles) topSites().take(8) else emptyList()
+        if (sites.isEmpty()) {
+            column.addView(homeHintText(R.string.home_dial_empty, dp))
+            return column
+        }
+        val grid = GridLayout(this).apply {
+            columnCount = 4
+        }
+        sites.forEach { site ->
+            grid.addView(homeDialTile(site, dp))
+        }
+        column.addView(grid)
+        return column
+    }
+
+    private fun homeDialTile(site: StoredLink, dp: (Int) -> Int): LinearLayout {
+        val host = Uri.parse(site.url).host.orEmpty()
+        val seed = host.ifBlank { "v" }
+        val letter = seed.removePrefix("www.").firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "#"
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            )
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            isClickable = true
+            isFocusable = true
+            background = rippleDrawable()
+        }
+        val avatar = TextView(this).apply {
+            text = letter
+            textSize = 20f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+            background = avatarDrawable(seed, dp(16))
+            setTextColor(Color.WHITE)
+        }
+        val label = TextView(this).apply {
+            text = host.removePrefix("www.")
+            textSize = 11f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = android.view.Gravity.CENTER
+            alpha = 0.8f
+            setPadding(0, dp(7), 0, 0)
+        }
+        tile.addView(avatar)
+        tile.addView(label)
+        tile.setOnClickListener {
+            haptic()
+            openAddress(site.url)
+        }
+        return tile
+    }
+
+    private fun buildHomeRecent(dp: (Int) -> Int): View {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val recent = BrowserStore.history(this).take(4)
+        if (recent.isEmpty()) {
+            column.addView(sectionLabel(R.string.home_recent_section, dp))
+            column.addView(homeHintText(R.string.home_recent_empty, dp))
+            return column
+        }
+        column.addView(sectionLabel(R.string.home_recent_section, dp))
+        recent.forEach { entry ->
+            column.addView(homeRecentRow(entry, dp))
+        }
+        return column
+    }
+
+    private fun homeRecentRow(entry: StoredLink, dp: (Int) -> Int): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            isClickable = true
+            isFocusable = true
+            background = rippleDrawable()
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_history)
+            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(12), 0, 0, 0)
+        }
+        val title = TextView(this).apply {
+            text = entry.title.ifBlank { entry.url }
+            textSize = 14f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val url = TextView(this).apply {
+            text = entry.url
+            textSize = 12f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            alpha = 0.55f
+        }
+        column.addView(title)
+        column.addView(url)
+        row.addView(icon)
+        row.addView(column)
+        row.setOnClickListener {
+            haptic()
+            openAddress(entry.url)
+        }
+        return row
+    }
+
+    private fun showDownloadsDialog() {
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        data class DownloadItem(val id: Long, val title: String, val subtitle: String, val uri: String?, val done: Boolean)
+        val items = ArrayList<DownloadItem>()
+        try {
+            val cursor: Cursor? = dm.query(DownloadManager.Query())
+            cursor?.use { c ->
+                val iId = c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)
+                val iTitle = c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)
+                val iStatus = c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)
+                val iDone = c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                val iTotal = c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                val iUri = c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)
+                while (c.moveToNext()) {
+                    val status = c.getInt(iStatus)
+                    val isDone = status == DownloadManager.STATUS_SUCCESSFUL
+                    val doneBytes = c.getLong(iDone)
+                    val total = c.getLong(iTotal)
+                    val subtitle = when {
+                        status == DownloadManager.STATUS_FAILED -> getString(R.string.download_failed)
+                        isDone -> DeviceMonitor.formatBytes(total)
+                        total > 0 -> "${doneBytes * 100 / total}%"
+                        else -> DeviceMonitor.formatBytes(doneBytes)
+                    }
+                    items.add(
+                        DownloadItem(
+                            c.getLong(iId),
+                            c.getString(iTitle) ?: c.getString(iUri) ?: "?",
+                            subtitle,
+                            if (c.getString(iUri) != null) c.getString(iUri) else null,
+                            isDone
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+        }
+        if (items.isEmpty()) {
+            Toast.makeText(this, R.string.downloads_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val scroll = ScrollView(this)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(8))
+        }
+        lateinit var dialog: AlertDialog
+        items.forEach { item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                isClickable = true
+                isFocusable = true
+                background = rippleDrawable()
+            }
+            val icon = ImageView(this).apply {
+                setImageResource(R.drawable.ic_download)
+                setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            }
+            val textColumn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding(dp(12), 0, 0, 0)
+            }
+            val title = TextView(this).apply {
+                text = item.title
+                textSize = 14f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val subtitle = TextView(this).apply {
+                text = item.subtitle
+                textSize = 12f
+                alpha = 0.55f
+            }
+            textColumn.addView(title)
+            textColumn.addView(subtitle)
+            row.addView(icon)
+            row.addView(textColumn)
+            row.setOnClickListener {
+                if (!item.done) {
+                    Toast.makeText(this, R.string.download_failed, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                try {
+                    val uri = Uri.parse(item.uri)
+                    startActivity(Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, dm.getMimeTypeForDownloadedFile(item.id))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    })
+                    dialog.dismiss()
+                } catch (_: Exception) {
+                    Toast.makeText(this, R.string.download_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+            row.setOnLongClickListener {
+                try {
+                    dm.remove(item.id)
+                    Toast.makeText(this, R.string.downloads_removed, Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                    showDownloadsDialog()
+                } catch (_: Exception) {
+                }
+                true
+            }
+            column.addView(row)
+        }
+        scroll.addView(column)
+        dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.menu_downloads)
+            .setView(scroll)
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun savePageAsPdf() {
+        val tab = currentTabOrNull() ?: return
+        val title = tab.title.ifBlank { getString(R.string.app_name) }
+        val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
+        printManager.print(
+            title,
+            tab.webView.createPrintDocumentAdapter(title),
+            PrintAttributes.Builder().build()
+        )
+    }
+
+    private fun buildErrorHtml(failedUrl: String): String {
+        val title = escapeHtml(getString(R.string.error_page_title))
+        val hint = escapeHtml(getString(R.string.error_page_hint))
+        val retry = escapeHtml(getString(R.string.error_page_retry))
+        val jsUrl = failedUrl.replace("\\", "\\\\").replace("\"", "\\\"").replace("<", "\\x3c").replace(">", "\\x3e")
         return """
             <!DOCTYPE html><html><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -400,69 +856,26 @@ class MainActivity : AppCompatActivity() {
               * { box-sizing: border-box; }
               body { margin: 0; min-height: 100vh; font-family: sans-serif;
                      display: flex; flex-direction: column; align-items: center;
-                     padding: 9vh 20px 40px; }
-              .logo { width: 84px; height: 84px; border-radius: 26px; display: flex;
-                      align-items: center; justify-content: center; margin-bottom: 10px;
-                      background: linear-gradient(135deg, #7C4DFF, #4C6FFF);
-                      color: #fff; font-size: 44px; font-weight: 700;
-                      box-shadow: 0 14px 34px rgba(76,111,255,0.4); }
-              .brand { font-size: 22px; font-weight: 700; letter-spacing: 0.5px;
-                       margin: 16px 0 6px; }
-              .greet { font-size: 13px; opacity: 0.5; margin: 0 0 26px; }
-              .search { width: 100%; max-width: 560px; display: flex; align-items: center;
-                        border-radius: 30px; padding: 4px 8px 4px 20px; margin-bottom: 42px;
-                        background: rgba(128,128,128,0.12);
-                        border: 1px solid rgba(128,128,128,0.14); }
-              .search input { flex: 1; border: 0; outline: 0; background: transparent;
-                              font-size: 16px; padding: 13px 8px; color: inherit; }
-              .search button { border: 0; border-radius: 26px; padding: 11px 24px;
-                               background: linear-gradient(135deg, #7C4DFF, #4C6FFF);
-                               color: #fff; font-size: 15px; font-weight: 600;
-                               cursor: pointer; }
-              .dial-title { align-self: flex-start; max-width: 560px; width: 100%;
-                            font-size: 12px; font-weight: 700; letter-spacing: 1.6px;
-                            text-transform: uppercase; opacity: 0.45; margin: 0 0 18px; }
-              .grid { width: 100%; max-width: 560px; display: grid;
-                      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-                      gap: 26px 10px; }
-              .tile { display: flex; flex-direction: column; align-items: center;
-                      text-decoration: none; color: inherit; }
-              .avatar { width: 64px; height: 64px; border-radius: 22px; display: flex;
-                        align-items: center; justify-content: center; color: #fff;
-                        font-size: 26px; font-weight: 700;
-                        box-shadow: 0 8px 18px rgba(0,0,0,0.18);
-                        transition: transform 0.15s ease; }
-              .tile:active .avatar { transform: scale(0.93); }
-              .label { font-size: 12px; margin-top: 9px; max-width: 96px;
-                       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
-              @media (prefers-color-scheme: dark) {
-                body { background: radial-gradient(120% 80% at 50% 0%, #232B4D 0%, #0E111B 62%);
-                       color: #ECEEF8; }
-                .search { background: rgba(255,255,255,0.08);
-                          border-color: rgba(255,255,255,0.08); }
-              }
-              @media (prefers-color-scheme: light) {
-                body { background: radial-gradient(120% 80% at 50% 0%, #E8EDFF 0%, #FAFBFF 62%);
-                       color: #1C1B22; }
-              }
+                     justify-content: center; padding: 32px; text-align: center; }
+              .badge { width: 88px; height: 88px; border-radius: 30px;
+                       background: linear-gradient(135deg, #7C4DFF, #4C6FFF);
+                       color: #fff; font-size: 44px; font-weight: 700;
+                       display: flex; align-items: center; justify-content: center;
+                       box-shadow: 0 14px 34px rgba(76,111,255,0.35); }
+              h1 { font-size: 21px; margin: 24px 0 8px; }
+              p { font-size: 14px; opacity: 0.6; margin: 0 0 28px; }
+              button { border: 0; border-radius: 26px; padding: 13px 34px;
+                       background: linear-gradient(135deg, #7C4DFF, #4C6FFF);
+                       color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+              @media (prefers-color-scheme: dark) { body { background: #0E111B; color: #ECEEF8; } }
+              @media (prefers-color-scheme: light) { body { background: #FAFBFF; color: #1C1B22; } }
             </style></head><body>
-            <div class="logo">V</div>
-            <div class="brand">VBrowser</div>
-            <div class="greet">$hint</div>
-            <form class="search" onsubmit="return go()">
-              <input id="q" type="text" autocomplete="off" autofocus placeholder="$dialTitle">
-              <button type="submit">&#8594;</button>
-            </form>
-            <div class="dial-title">$dialTitle</div>
-            <div class="grid">$tiles</div>
+            <div class="badge">!</div>
+            <h1>$title</h1>
+            <p>$hint</p>
+            <button onclick="retry()">$retry</button>
             <script>
-              var PREFIX = "$searchPrefix";
-              function go() {
-                var q = document.getElementById('q').value.trim();
-                if (!q) return false;
-                location.href = PREFIX + encodeURIComponent(q);
-                return false;
-              }
+              function retry() { location.href = "$jsUrl"; }
             </script>
             </body></html>
         """.trimIndent()
@@ -512,6 +925,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openAddress(input: String) {
         val url = normalizeAddress(input)
+        currentTabOrNull()?.atHome = false
+        homeOverlay?.isVisible = false
         suggestionsPanel.isVisible = false
         addressBar.setText(url)
         activeWebView()?.loadUrl(url)
@@ -587,6 +1002,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openLinkInNewTab(url: String, incognito: Boolean) {
         newTab(incognito = incognito)
+        currentTabOrNull()?.atHome = false
+        homeOverlay?.isVisible = false
         activeWebView()?.loadUrl(url)
         if (incognito) {
             Toast.makeText(this, R.string.incognito_started, Toast.LENGTH_SHORT).show()
@@ -785,17 +1202,33 @@ class MainActivity : AppCompatActivity() {
                     tab.desktopMode = !tab.desktopMode
                     applyDesktopMode(tab)
                 }
+            },
+            SheetTile(R.string.menu_theme_short, R.drawable.ic_moon, false) {
+                val next = when (settings.theme) {
+                    BrowserSettings.THEME_SYSTEM -> BrowserSettings.THEME_LIGHT
+                    BrowserSettings.THEME_LIGHT -> BrowserSettings.THEME_DARK
+                    else -> BrowserSettings.THEME_SYSTEM
+                }
+                settings = settings.copy(theme = next)
+                SettingsStore.save(this, settings)
+                AppTheme.apply(next)
             }
         )
         val tileRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(6), dp(6), dp(6), dp(4))
         }
-        tiles.forEach { tile -> tileRow.addView(createMenuTile(dialog, tile, dp)) }
+        tiles.forEach { tile ->
+            tileRow.addView(createMenuTile(tile, dp) {
+                dialog.dismiss()
+                tile.action()
+            })
+        }
         sheet.addView(tileRow)
         sheet.addView(dividerView(dp))
         val rows = listOf(
             SheetRow(R.string.home_description, R.drawable.ic_home) { loadHome() },
+            SheetRow(R.string.menu_downloads, R.drawable.ic_download) { showDownloadsDialog() },
             SheetRow(R.string.menu_bookmarks, R.drawable.ic_star) { showBookmarksDialog() },
             SheetRow(R.string.menu_history, R.drawable.ic_history) { showHistoryDialog() },
             SheetRow(R.string.menu_share, R.drawable.ic_share) {
@@ -816,6 +1249,7 @@ class MainActivity : AppCompatActivity() {
                     copyToClipboard(url)
                 }
             },
+            SheetRow(R.string.menu_save_pdf, R.drawable.ic_doc) { savePageAsPdf() },
             SheetRow(R.string.menu_vpn_short, R.drawable.ic_vpn) {
                 startActivity(Intent(this, VpnActivity::class.java))
             },
@@ -831,7 +1265,7 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun createMenuTile(dialog: BottomSheetDialog, tile: SheetTile, dp: (Int) -> Int): LinearLayout {
+    private fun createMenuTile(tile: SheetTile, dp: (Int) -> Int, onClick: () -> Unit): LinearLayout {
         val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
@@ -867,9 +1301,8 @@ class MainActivity : AppCompatActivity() {
         cell.addView(icon)
         cell.addView(label)
         cell.setOnClickListener {
-            dialog.dismiss()
             haptic()
-            tile.action()
+            onClick()
         }
         return cell
     }
@@ -1183,6 +1616,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private inner class TabWebViewClient(private val tab: BrowserTab) : WebViewClient() {
+        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            tab.lastErrorUrl = null
+            tab.atHome = false
+            if (tab === currentTabOrNull()) {
+                homeOverlay?.isVisible = false
+                bottomBar.isVisible = true
+            }
+        }
+
+        override fun onReceivedError(
+            view: WebView,
+            request: WebResourceRequest,
+            error: WebResourceError
+        ) {
+            if (!request.isForMainFrame) return
+            val failed = request.url.toString()
+            tab.lastErrorUrl = failed
+            view.loadDataWithBaseURL(failed, buildErrorHtml(failed), "text/html", "UTF-8", null)
+        }
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (fullscreenView != null) {
                 exitFullscreen()
@@ -1210,7 +1663,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 )
             }
-            if (!tab.incognito && finalUrl.startsWith("http") && finalUrl != SettingsStore.HOME_BASE_URL) {
+            if (!tab.incognito && finalUrl.startsWith("http") &&
+                finalUrl != SettingsStore.HOME_BASE_URL && tab.lastErrorUrl == null
+            ) {
                 BrowserStore.addHistory(this@MainActivity, finalUrl, tab.title)
             }
             if (tab === currentTabOrNull()) {

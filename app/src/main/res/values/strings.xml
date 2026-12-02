@@ -129,4 +129,21 @@
     <string name="vpn_fetching">Fetching…</string>
     <string name="vpn_subscription_updated">Subscription updated: %1$d servers</string>
     <string name="vpn_subscription_failed">Failed to update subscription</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Good night</string>
+    <string name="home_dial_section">Most visited</string>
+    <string name="home_recent_section">Recent</string>
+    <string name="home_dial_empty">Sites you visit will appear here</string>
+    <string name="home_recent_empty">No recent sites yet</string>
+    <string name="menu_downloads">Downloads</string>
+    <string name="downloads_empty">No downloads yet</string>
+    <string name="downloads_removed">Download removed</string>
+    <string name="menu_save_pdf">Save as PDF</string>
+    <string name="voice_search_failed">Voice input unavailable</string>
+    <string name="error_page_title">No connection</string>
+    <string name="error_page_hint">Check your internet connection and try again</string>
+    <string name="error_page_retry">Retry</string>
+    <string name="menu_theme_short">Theme</string>
 </resources>

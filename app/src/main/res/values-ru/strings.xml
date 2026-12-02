@@ -129,4 +129,21 @@
     <string name="vpn_fetching">Загружаю…</string>
     <string name="vpn_subscription_updated">Подписка обновлена: %1$d серверов</string>
     <string name="vpn_subscription_failed">Не удалось обновить подписку</string>
+    <string name="home_greeting_morning">Доброе утро</string>
+    <string name="home_greeting_afternoon">Добрый день</string>
+    <string name="home_greeting_evening">Добрый вечер</string>
+    <string name="home_greeting_night">Доброй ночи</string>
+    <string name="home_dial_section">Часто посещаемые</string>
+    <string name="home_recent_section">Недавние</string>
+    <string name="home_dial_empty">Открывайте сайты — они появятся здесь</string>
+    <string name="home_recent_empty">Пока нет недавних сайтов</string>
+    <string name="menu_downloads">Загрузки</string>
+    <string name="downloads_empty">Пока нет загрузок</string>
+    <string name="downloads_removed">Загрузка удалена</string>
+    <string name="menu_save_pdf">Сохранить в PDF</string>
+    <string name="voice_search_failed">Голосовой ввод недоступен</string>
+    <string name="error_page_title">Нет подключения</string>
+    <string name="error_page_hint">Проверьте подключение к интернету и попробуйте ещё раз</string>
+    <string name="error_page_retry">Повторить</string>
+    <string name="menu_theme_short">Тема</string>
 </resources>
