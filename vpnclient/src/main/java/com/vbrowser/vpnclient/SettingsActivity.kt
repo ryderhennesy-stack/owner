@@ -169,6 +169,10 @@ class SettingsActivity : AppCompatActivity() {
             toggleRow(getString(R.string.setting_bypass_lan), VpnSettings.bypassLan(this)) { enabled -> VpnSettings.setBypassLan(this, enabled) }
         )
         netCard.addView(divider())
+        val splitRow = valueRow(getString(R.string.setting_split), splitModeLabel(VpnSettings.splitMode(this)))
+        splitRow.setOnClickListener { showSplitDialog() }
+        netCard.addView(splitRow)
+        netCard.addView(divider())
         val tunRow = valueRow(getString(R.string.setting_tun_address), VpnSettings.tunAddress(this))
         tunRow.setOnClickListener { showTextDialog(R.string.setting_tun_address, VpnSettings.tunAddress(this)) { v -> VpnSettings.setTunAddress(this, v) } }
         netCard.addView(tunRow)
@@ -368,6 +372,82 @@ class SettingsActivity : AppCompatActivity() {
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
+    }
+
+    private fun showSplitDialog() {
+        val modes = arrayOf(
+            getString(R.string.split_off),
+            getString(R.string.split_block),
+            getString(R.string.split_allow)
+        )
+        val values = arrayOf(
+            VpnSettings.SPLIT_MODE_OFF,
+            VpnSettings.SPLIT_MODE_BLOCK,
+            VpnSettings.SPLIT_MODE_ALLOW
+        )
+        val current = VpnSettings.splitMode(this)
+        val checked = values.indexOf(current).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.setting_split))
+            .setSingleChoiceItems(modes, checked) { dialog, which ->
+                VpnSettings.setSplitMode(this, values[which])
+                if (values[which] == VpnSettings.SPLIT_MODE_OFF) {
+                    VpnSettings.setSplitApps(this, emptySet())
+                } else {
+                    showAppPicker()
+                }
+                dialog.dismiss()
+                rebuildAll()
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun showAppPicker() {
+        val apps = launchableApps()
+        if (apps.isEmpty()) {
+            toast(getString(R.string.toast_no_apps))
+            return
+        }
+        val selected = VpnSettings.splitApps(this).toMutableSet()
+        val labels = apps.map { it.first }.toTypedArray()
+        val checked = apps.map { it.second in selected }.toBooleanArray()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.split_choose_apps))
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val pkg = apps[which].second
+                if (isChecked) selected.add(pkg) else selected.remove(pkg)
+            }
+            .setPositiveButton(getString(R.string.action_add)) { _, _ ->
+                VpnSettings.setSplitApps(this, selected)
+            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+    }
+
+    private fun launchableApps(): List<Pair<String, String>> = try {
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        packageManager.queryIntentActivities(intent, 0)
+            .mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                val label = try {
+                    info.loadLabel(packageManager).toString()
+                } catch (_: Exception) {
+                    pkg
+                }
+                label to pkg
+            }
+            .distinctBy { it.second }
+            .sortedBy { it.first.lowercase() }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private fun splitModeLabel(value: String): String = when (value) {
+        VpnSettings.SPLIT_MODE_BLOCK -> getString(R.string.split_block)
+        VpnSettings.SPLIT_MODE_ALLOW -> getString(R.string.split_allow)
+        else -> getString(R.string.split_off)
     }
 
     private fun showEngineDialog() {

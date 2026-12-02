@@ -87,6 +87,16 @@
     <string name="speed_testing">Измеряю скорость загрузки…</string>
     <string name="speed_result_fmt">Скорость: %.1f Мбит/с</string>
     <string name="speed_test_failed">Не удалось выполнить тест скорости</string>
+    <string name="button_best">Подключить лучший сервер</string>
+    <string name="toast_best_found">Лучший сервер отвечает за %1$d мс — подключаюсь…</string>
+    <string name="toast_best_unavailable">Ни один сервер не отвечает</string>
+    <string name="tile_name">Xray VPN</string>
+    <string name="setting_split">Раздельное туннелирование</string>
+    <string name="split_off">Выключено</string>
+    <string name="split_block">Не пускать выбранные приложения в VPN</string>
+    <string name="split_allow">Пускать через VPN только выбранные</string>
+    <string name="split_choose_apps">Выберите приложения</string>
+    <string name="toast_no_apps">Список приложений пуст</string>
 
     <string name="settings_section_network">Сетевые настройки</string>
     <string name="setting_run_mode">Режим</string>

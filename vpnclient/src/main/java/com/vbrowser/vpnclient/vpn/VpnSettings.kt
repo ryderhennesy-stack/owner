@@ -49,6 +49,8 @@ object VpnSettings {
 
     // Advanced
     private const val KEY_BOOT_CONNECT = "boot_connect"
+    private const val KEY_SPLIT_MODE = "split_mode"
+    private const val KEY_SPLIT_APPS = "split_apps"
     private const val KEY_AUTO_CONNECT = "auto_connect"
     private const val KEY_CONNECTED_AT = "connected_at"
 
@@ -65,6 +67,9 @@ object VpnSettings {
 
     const val ENGINE_XRAY = "xray"
     const val ENGINE_BUILTIN = "builtin"
+    const val SPLIT_MODE_OFF = "off"
+    const val SPLIT_MODE_BLOCK = "block"
+    const val SPLIT_MODE_ALLOW = "allow"
 
     // ---------- Interface ----------
     fun showSpeed(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_SPEED, false)
@@ -206,6 +211,21 @@ object VpnSettings {
     // ---------- Advanced ----------
     fun bootConnect(context: Context): Boolean = prefs(context).getBoolean(KEY_BOOT_CONNECT, false)
     fun setBootConnect(context: Context, v: Boolean) = put(context, KEY_BOOT_CONNECT, v)
+
+    fun splitMode(context: Context): String =
+        prefs(context).getString(KEY_SPLIT_MODE, SPLIT_MODE_OFF) ?: SPLIT_MODE_OFF
+
+    fun setSplitMode(context: Context, v: String) = put(context, KEY_SPLIT_MODE, v)
+
+    fun splitApps(context: Context): Set<String> =
+        (prefs(context).getString(KEY_SPLIT_APPS, "") ?: "")
+            .split(',', '\n', ' ')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+    fun setSplitApps(context: Context, apps: Set<String>) =
+        put(context, KEY_SPLIT_APPS, apps.joinToString(","))
 
     fun autoConnect(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO_CONNECT, false)
     fun setAutoConnect(context: Context, v: Boolean) = put(context, KEY_AUTO_CONNECT, v)

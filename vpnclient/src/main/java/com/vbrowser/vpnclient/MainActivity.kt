@@ -171,6 +171,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_refresh).setOnClickListener { refreshSubscription() }
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
         findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
+        findViewById<View>(R.id.button_best).setOnClickListener { connectToBestServer() }
         findViewById<View>(R.id.button_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -443,6 +444,49 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     message.text = getString(R.string.speed_test_failed)
                     toast(getString(R.string.speed_test_failed))
+                }
+            }
+        }
+    }
+
+    private fun connectToBestServer() {
+        val profiles = loadProfiles()
+        if (profiles.isEmpty()) {
+            toast(getString(R.string.toast_no_servers))
+            return
+        }
+        toast(getString(R.string.toast_testing))
+        latencyMap.clear()
+        val pending = AtomicInteger(profiles.size)
+        var bestIndex = -1
+        var bestLatency = Int.MAX_VALUE
+        profiles.forEachIndexed { index, profile ->
+            testExecutor.execute {
+                val latency = tcpPing(profile.address, profile.port)
+                synchronized(this@MainActivity) {
+                    if (latency in 1 until bestLatency) {
+                        bestLatency = latency
+                        bestIndex = index
+                    }
+                }
+                runOnUiThread {
+                    latencyMap[index] = latency
+                    updateServerRowLatency(index, latency)
+                    if (pending.decrementAndGet() == 0) {
+                        renderServersCount()
+                        if (bestIndex >= 0) {
+                            val config = VpnConfigStore.load(this)
+                            VpnConfigStore.save(
+                                this,
+                                config.copy(selectedProfile = bestIndex)
+                            )
+                            renderServers()
+                            toast(getString(R.string.toast_best_found, bestLatency))
+                            connect()
+                        } else {
+                            toast(getString(R.string.toast_best_unavailable))
+                        }
+                    }
                 }
             }
         }

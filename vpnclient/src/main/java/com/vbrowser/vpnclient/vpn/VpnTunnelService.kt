@@ -101,7 +101,16 @@ class VpnTunnelService : VpnService() {
             builder.addRoute("::", 0)
         }
         builder.addDisallowedApplication(packageName)
-            .setBlocking(true)
+        // Раздельное туннелирование: блок-лист или белый список приложений.
+        when (VpnSettings.splitMode(this)) {
+            VpnSettings.SPLIT_MODE_BLOCK -> VpnSettings.splitApps(this).forEach { pkg ->
+                runCatching { builder.addDisallowedApplication(pkg) }
+            }
+            VpnSettings.SPLIT_MODE_ALLOW -> VpnSettings.splitApps(this).forEach { pkg ->
+                runCatching { builder.addAllowedApplication(pkg) }
+            }
+        }
+        builder.setBlocking(true)
             .establish()
     } catch (e: Exception) {
         Log.e(TAG, "Failed to establish VPN interface", e)
