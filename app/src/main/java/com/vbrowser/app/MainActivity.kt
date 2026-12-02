@@ -41,6 +41,7 @@ import com.google.android.material.color.MaterialColors
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -55,7 +56,6 @@ import java.net.URLEncoder
 class MainActivity : AppCompatActivity() {
 
     private lateinit var root: ViewGroup
-    private lateinit var topBar: View
     private lateinit var bottomBar: View
     private lateinit var container: FrameLayout
     private lateinit var addressBar: EditText
@@ -83,7 +83,6 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         root = findViewById(R.id.main_root)
-        topBar = findViewById(R.id.top_bar)
         bottomBar = findViewById(R.id.bottom_bar)
         container = findViewById(R.id.web_container)
         addressBar = findViewById(R.id.address_bar)
@@ -140,9 +139,6 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<ImageButton>(R.id.button_reload).setOnClickListener {
             activeWebView()?.reload()
-        }
-        findViewById<ImageButton>(R.id.button_home).setOnClickListener {
-            loadHome()
         }
         findViewById<ImageView>(R.id.address_icon).setOnClickListener {
             addressBar.requestFocus()
@@ -220,7 +216,7 @@ class MainActivity : AppCompatActivity() {
             val bars: Insets = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            topBar.setPadding(bars.left, bars.top, bars.right, 0)
+            pullRefresh.setPadding(bars.left, bars.top, bars.right, 0)
             bottomBar.setPadding(bars.left, 0, bars.right, bars.bottom)
             insets
         }
@@ -390,12 +386,13 @@ class MainActivity : AppCompatActivity() {
             val hue = (host.hashCode() % 360 + 360) % 360
             val label = escapeHtml(host)
             """<a class="tile" href="${escapeHtml(site.url)}">
-                <span class="avatar" style="background:hsl($hue,72%,46%)">$letter</span>
+                <span class="avatar" style="background:hsl($hue,58%,52%)">$letter</span>
                 <span class="label">$label</span>
             </a>"""
         }
         val searchPrefix = escapeHtml(SettingsStore.searchPrefix(settings.searchEngine))
         val dialTitle = escapeHtml(getString(R.string.home_title))
+        val hint = escapeHtml(getString(R.string.home_hint))
         return """
             <!DOCTYPE html><html><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -403,45 +400,55 @@ class MainActivity : AppCompatActivity() {
               * { box-sizing: border-box; }
               body { margin: 0; min-height: 100vh; font-family: sans-serif;
                      display: flex; flex-direction: column; align-items: center;
-                     padding: 7vh 20px 40px; }
-              .logo { width: 76px; height: 76px; border-radius: 50%; display: flex;
-                      align-items: center; justify-content: center; margin-bottom: 26px;
-                      background: linear-gradient(135deg, #FF1B2D, #C40F1F);
-                      color: #fff; font-size: 38px; font-weight: 700;
-                      box-shadow: 0 10px 28px rgba(255,27,45,0.35); }
-              .search { width: 100%; max-width: 540px; display: flex; align-items: center;
-                        border-radius: 28px; padding: 4px 8px 4px 20px; margin-bottom: 40px;
-                        background: rgba(128,128,128,0.12); }
+                     padding: 9vh 20px 40px; }
+              .logo { width: 84px; height: 84px; border-radius: 26px; display: flex;
+                      align-items: center; justify-content: center; margin-bottom: 10px;
+                      background: linear-gradient(135deg, #7C4DFF, #4C6FFF);
+                      color: #fff; font-size: 44px; font-weight: 700;
+                      box-shadow: 0 14px 34px rgba(76,111,255,0.4); }
+              .brand { font-size: 22px; font-weight: 700; letter-spacing: 0.5px;
+                       margin: 16px 0 6px; }
+              .greet { font-size: 13px; opacity: 0.5; margin: 0 0 26px; }
+              .search { width: 100%; max-width: 560px; display: flex; align-items: center;
+                        border-radius: 30px; padding: 4px 8px 4px 20px; margin-bottom: 42px;
+                        background: rgba(128,128,128,0.12);
+                        border: 1px solid rgba(128,128,128,0.14); }
               .search input { flex: 1; border: 0; outline: 0; background: transparent;
-                              font-size: 16px; padding: 12px 8px; color: inherit; }
-              .search button { border: 0; border-radius: 24px; padding: 10px 22px;
-                               background: #FF1B2D; color: #fff; font-size: 15px;
-                               font-weight: 600; cursor: pointer; }
-              .dial-title { align-self: flex-start; max-width: 540px; width: 100%;
-                            font-size: 13px; font-weight: 700; letter-spacing: 1.4px;
-                            text-transform: uppercase; opacity: 0.45; margin: 0 0 16px; }
-              .grid { width: 100%; max-width: 540px; display: grid;
-                      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-                      gap: 22px 10px; }
+                              font-size: 16px; padding: 13px 8px; color: inherit; }
+              .search button { border: 0; border-radius: 26px; padding: 11px 24px;
+                               background: linear-gradient(135deg, #7C4DFF, #4C6FFF);
+                               color: #fff; font-size: 15px; font-weight: 600;
+                               cursor: pointer; }
+              .dial-title { align-self: flex-start; max-width: 560px; width: 100%;
+                            font-size: 12px; font-weight: 700; letter-spacing: 1.6px;
+                            text-transform: uppercase; opacity: 0.45; margin: 0 0 18px; }
+              .grid { width: 100%; max-width: 560px; display: grid;
+                      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+                      gap: 26px 10px; }
               .tile { display: flex; flex-direction: column; align-items: center;
                       text-decoration: none; color: inherit; }
-              .avatar { width: 62px; height: 62px; border-radius: 50%; display: flex;
+              .avatar { width: 64px; height: 64px; border-radius: 22px; display: flex;
                         align-items: center; justify-content: center; color: #fff;
-                        font-size: 27px; font-weight: 700;
+                        font-size: 26px; font-weight: 700;
+                        box-shadow: 0 8px 18px rgba(0,0,0,0.18);
                         transition: transform 0.15s ease; }
-              .tile:active .avatar { transform: scale(0.92); }
-              .label { font-size: 12px; margin-top: 8px; max-width: 92px;
+              .tile:active .avatar { transform: scale(0.93); }
+              .label { font-size: 12px; margin-top: 9px; max-width: 96px;
                        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
-              .hint { opacity: 0.5; font-size: 13px; margin: 4px 0 0; }
               @media (prefers-color-scheme: dark) {
-                body { background: #1C1B22; color: #ECECF1; }
-                .search { background: rgba(255,255,255,0.09); }
+                body { background: radial-gradient(120% 80% at 50% 0%, #232B4D 0%, #0E111B 62%);
+                       color: #ECEEF8; }
+                .search { background: rgba(255,255,255,0.08);
+                          border-color: rgba(255,255,255,0.08); }
               }
               @media (prefers-color-scheme: light) {
-                body { background: #FAF9FC; color: #1C1B22; }
+                body { background: radial-gradient(120% 80% at 50% 0%, #E8EDFF 0%, #FAFBFF 62%);
+                       color: #1C1B22; }
               }
             </style></head><body>
             <div class="logo">V</div>
+            <div class="brand">VBrowser</div>
+            <div class="greet">$hint</div>
             <form class="search" onsubmit="return go()">
               <input id="q" type="text" autocomplete="off" autofocus placeholder="$dialTitle">
               <button type="submit">&#8594;</button>
@@ -475,7 +482,8 @@ class MainActivity : AppCompatActivity() {
         }
         fullscreenView = custom
         fullscreenCallback = callback
-        topBar.isVisible = false
+        findBar.isVisible = false
+        suggestionsPanel.isVisible = false
         bottomBar.isVisible = false
         pullRefresh.isVisible = false
         root.addView(
@@ -493,7 +501,6 @@ class MainActivity : AppCompatActivity() {
         fullscreenView = null
         fullscreenCallback = null
         root.removeView(custom)
-        topBar.isVisible = true
         bottomBar.isVisible = true
         pullRefresh.isVisible = true
         haptic()
@@ -665,52 +672,133 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private class SheetAction(
+    private class SheetTile(
         val labelRes: Int,
         val iconRes: Int,
         val isActive: Boolean,
         val action: () -> Unit
     )
 
+    private class SheetRow(
+        val labelRes: Int,
+        val iconRes: Int,
+        val action: () -> Unit
+    )
+
+    private fun avatarColor(seed: String): Int {
+        val hue = ((seed.hashCode() % 360) + 360) % 360
+        return ColorUtils.HSLToColor(floatArrayOf(hue / 360f, 0.55f, 0.5f))
+    }
+
+    private fun avatarDrawable(seed: String, radiusPx: Int): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx.toFloat()
+            setColor(avatarColor(seed))
+        }
+    }
+
+    private fun siteHeader(): LinearLayout? {
+        val tab = currentTabOrNull() ?: return null
+        val url = tab.webView.url ?: return null
+        if (url == SettingsStore.HOME_BASE_URL) return null
+        val host = Uri.parse(url).host ?: return null
+        val density = resources.displayMetrics.density
+        val dp = { value: Int -> (value * density).toInt() }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(14))
+        }
+        val avatar = TextView(this).apply {
+            text = host.removePrefix("www.").firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "#"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            background = avatarDrawable(host, dp(12))
+            setTextColor(Color.WHITE)
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(12), 0, 0, 0)
+        }
+        val title = TextView(this).apply {
+            text = tab.title.ifBlank { host }
+            textSize = 15f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val hostView = TextView(this).apply {
+            text = host
+            textSize = 12f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            alpha = 0.6f
+        }
+        column.addView(title)
+        column.addView(hostView)
+        header.addView(avatar)
+        header.addView(column)
+        return header
+    }
+
+    private fun dividerView(dp: (Int) -> Int): View {
+        return View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
+            ).apply { setMargins(dp(14), dp(2), dp(14), dp(2)) }
+            alpha = 0.15f
+            setBackgroundColor(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
+            )
+        }
+    }
+
     private fun showMenuSheet() {
         val dialog = BottomSheetDialog(this)
         val density = resources.displayMetrics.density
         val dp = { value: Int -> (value * density).toInt() }
-        val grid = GridLayout(this).apply {
-            columnCount = 4
-            setPadding(dp(12), dp(18), dp(12), dp(24))
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(6), dp(10), dp(6), dp(24))
         }
-        val actions = listOf(
-            SheetAction(R.string.menu_new_tab, R.drawable.ic_plus, false) {
+        siteHeader()?.let {
+            sheet.addView(it)
+            sheet.addView(dividerView(dp))
+        }
+        val tiles = listOf(
+            SheetTile(R.string.menu_new_tab, R.drawable.ic_plus, false) {
                 newTab()
                 loadHome()
             },
-            SheetAction(R.string.menu_new_incognito, R.drawable.ic_incognito, false) {
+            SheetTile(R.string.menu_new_incognito, R.drawable.ic_incognito, false) {
                 newTab(incognito = true)
                 Toast.makeText(this, R.string.incognito_started, Toast.LENGTH_SHORT).show()
             },
-            SheetAction(R.string.menu_bookmarks, R.drawable.ic_star, false) {
-                showBookmarksDialog()
-            },
-            SheetAction(R.string.menu_history, R.drawable.ic_history, false) {
-                showHistoryDialog()
-            },
-            SheetAction(R.string.menu_find, R.drawable.ic_search, false) {
+            SheetTile(R.string.menu_find, R.drawable.ic_search, false) {
                 showFindBar()
             },
-            SheetAction(R.string.menu_desktop, R.drawable.ic_desktop, currentTabOrNull()?.desktopMode == true) {
+            SheetTile(R.string.menu_desktop, R.drawable.ic_desktop, currentTabOrNull()?.desktopMode == true) {
                 currentTabOrNull()?.let { tab ->
                     tab.desktopMode = !tab.desktopMode
                     applyDesktopMode(tab)
                 }
-            },
-            SheetAction(R.string.menu_vpn_short, R.drawable.ic_vpn, false) {
-                startActivity(Intent(this, VpnActivity::class.java))
-            },
-            SheetAction(R.string.menu_settings, R.drawable.ic_settings, false) {
-                startActivity(Intent(this, SettingsActivity::class.java))
-            },
-            SheetAction(R.string.menu_share, R.drawable.ic_share, false) {
+            }
+        )
+        val tileRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(6), dp(6), dp(6), dp(4))
+        }
+        tiles.forEach { tile -> tileRow.addView(createMenuTile(dialog, tile, dp)) }
+        sheet.addView(tileRow)
+        sheet.addView(dividerView(dp))
+        val rows = listOf(
+            SheetRow(R.string.home_description, R.drawable.ic_home) { loadHome() },
+            SheetRow(R.string.menu_bookmarks, R.drawable.ic_star) { showBookmarksDialog() },
+            SheetRow(R.string.menu_history, R.drawable.ic_history) { showHistoryDialog() },
+            SheetRow(R.string.menu_share, R.drawable.ic_share) {
                 val tab = currentTabOrNull()
                 val url = tab?.webView?.url
                 if (!url.isNullOrBlank()) {
@@ -722,65 +810,100 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent.createChooser(intent, getString(R.string.menu_share)))
                 }
             },
-            SheetAction(R.string.menu_copy_link, R.drawable.ic_copy, false) {
+            SheetRow(R.string.menu_copy_link, R.drawable.ic_copy) {
                 val url = currentTabOrNull()?.webView?.url
                 if (!url.isNullOrBlank()) {
                     copyToClipboard(url)
                 }
             },
-            SheetAction(R.string.settings_device_section, R.drawable.ic_phone, false) {
+            SheetRow(R.string.menu_vpn_short, R.drawable.ic_vpn) {
+                startActivity(Intent(this, VpnActivity::class.java))
+            },
+            SheetRow(R.string.settings_device_section, R.drawable.ic_phone) {
                 showDeviceDialog()
+            },
+            SheetRow(R.string.menu_settings, R.drawable.ic_settings) {
+                startActivity(Intent(this, SettingsActivity::class.java))
             }
         )
-        actions.forEach { action ->
-            grid.addView(createMenuTile(dialog, action, dp))
-        }
-        dialog.setContentView(grid)
+        rows.forEach { row -> sheet.addView(createMenuRow(dialog, row, dp)) }
+        dialog.setContentView(sheet)
         dialog.show()
     }
 
-    private fun createMenuTile(dialog: BottomSheetDialog, action: SheetAction, dp: (Int) -> Int): LinearLayout {
-        val tile = LinearLayout(this).apply {
+    private fun createMenuTile(dialog: BottomSheetDialog, tile: SheetTile, dp: (Int) -> Int): LinearLayout {
+        val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
-            layoutParams = GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED, 1f),
-                GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            )
-            setPadding(dp(4), dp(10), dp(4), dp(10))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(2), dp(8), dp(2), dp(8))
             isClickable = true
             isFocusable = true
             background = rippleDrawable()
         }
         val icon = ImageView(this).apply {
-            setImageResource(action.iconRes)
-            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_menu_tile)
+            setImageResource(tile.iconRes)
+            layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_menu_circle)
             scaleType = ImageView.ScaleType.CENTER
             setColorFilter(
                 MaterialColors.getColor(
                     this,
-                    if (action.isActive) com.google.android.material.R.attr.colorPrimary
+                    if (tile.isActive) com.google.android.material.R.attr.colorPrimary
                     else com.google.android.material.R.attr.colorOnSurfaceVariant
                 )
             )
         }
         val label = TextView(this).apply {
-            setText(action.labelRes)
-            textSize = 12f
+            setText(tile.labelRes)
+            textSize = 11f
             maxLines = 1
             gravity = android.view.Gravity.CENTER
-            setPadding(0, dp(8), 0, 0)
-            if (action.isActive) setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+            setPadding(0, dp(7), 0, 0)
+            if (tile.isActive) {
+                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+            }
         }
-        tile.addView(icon)
-        tile.addView(label)
-        tile.setOnClickListener {
+        cell.addView(icon)
+        cell.addView(label)
+        cell.setOnClickListener {
             dialog.dismiss()
             haptic()
-            action.action()
+            tile.action()
         }
-        return tile
+        return cell
+    }
+
+    private fun createMenuRow(dialog: BottomSheetDialog, row: SheetRow, dp: (Int) -> Int): LinearLayout {
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            isClickable = true
+            isFocusable = true
+            background = rippleDrawable()
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(row.iconRes)
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_menu_square)
+            scaleType = ImageView.ScaleType.CENTER
+            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
+        }
+        val label = TextView(this).apply {
+            setText(row.labelRes)
+            textSize = 15f
+            maxLines = 1
+            setPadding(dp(14), 0, 0, 0)
+        }
+        item.addView(icon)
+        item.addView(label)
+        item.setOnClickListener {
+            dialog.dismiss()
+            haptic()
+            row.action()
+        }
+        return item
     }
 
     private fun rippleDrawable(): android.graphics.drawable.Drawable? {
@@ -816,16 +939,26 @@ class MainActivity : AppCompatActivity() {
         val dialog = BottomSheetDialog(this)
         val density = resources.displayMetrics.density
         val dp = { value: Int -> (value * density).toInt() }
-        val root = LinearLayout(this).apply {
+        val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(20))
+            setPadding(dp(16), dp(18), dp(16), dp(20))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val title = TextView(this).apply {
-            setText(R.string.tabs_sheet_title)
+            text = getString(R.string.tabs_sheet_title) + " \u00b7 " + tabs.size
             textSize = 18f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        root.addView(title)
+        header.addView(title)
+        header.addView(sheetTextButton(R.string.tabs_close_all) {
+            dialog.dismiss()
+            closeAllTabs()
+        })
+        sheet.addView(header)
         val grid = GridLayout(this).apply {
             columnCount = 2
             setPadding(0, dp(12), 0, dp(8))
@@ -836,20 +969,23 @@ class MainActivity : AppCompatActivity() {
         }
         val scroll = ScrollView(this)
         scroll.addView(grid)
-        root.addView(scroll)
+        sheet.addView(scroll)
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(10), 0, 0)
         }
         footer.addView(sheetTextButton(R.string.menu_new_tab) {
+            dialog.dismiss()
             newTab()
             loadHome()
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        footer.addView(sheetTextButton(R.string.tabs_close_all) {
-            closeAllTabs()
+        footer.addView(sheetTextButton(R.string.menu_new_incognito) {
+            dialog.dismiss()
+            newTab(incognito = true)
+            Toast.makeText(this, R.string.incognito_started, Toast.LENGTH_SHORT).show()
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(footer)
-        dialog.setContentView(root)
+        sheet.addView(footer)
+        dialog.setContentView(sheet)
         dialog.show()
     }
 
@@ -860,10 +996,15 @@ class MainActivity : AppCompatActivity() {
         cardWidth: Int,
         dp: (Int) -> Int
     ): LinearLayout {
+        val selected = index == currentTab
+        val host = Uri.parse(tab.webView.url.orEmpty()).host.orEmpty()
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ContextCompat.getDrawable(context, R.drawable.bg_tab_card)
-            setPadding(dp(14), dp(12), dp(10), dp(14))
+            background = ContextCompat.getDrawable(
+                context,
+                if (selected) R.drawable.bg_tab_card_selected else R.drawable.bg_tab_card
+            )
+            setPadding(dp(12), dp(12), dp(8), dp(14))
             layoutParams = GridLayout.LayoutParams().apply {
                 width = cardWidth
                 height = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -876,32 +1017,45 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
+        val seed = host.ifBlank { "v" }
+        val letter = seed.removePrefix("www.").firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "#"
+        val avatar = TextView(this).apply {
+            text = letter
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            background = avatarDrawable(seed, dp(12))
+            setTextColor(Color.WHITE)
+        }
+        val close = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_close)
+            setBackgroundColor(Color.TRANSPARENT)
+            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+        }
+        row.addView(avatar)
+        row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        row.addView(close)
+        card.addView(row)
         val prefix = if (tab.incognito) getString(R.string.tab_incognito_prefix) else ""
         val title = TextView(this).apply {
             text = prefix + tab.title.ifBlank { tab.webView.url ?: getString(R.string.tab_empty_title) }
             textSize = 14f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(0, dp(8), 0, 0)
         }
-        val close = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_close)
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
-            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-        }
-        row.addView(title)
-        row.addView(close)
-        card.addView(row)
-        val host = TextView(this).apply {
-            text = Uri.parse(tab.webView.url.orEmpty()).host.orEmpty()
+        card.addView(title)
+        val hostView = TextView(this).apply {
+            text = host
             textSize = 12f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             alpha = 0.6f
+            setPadding(0, dp(2), 0, 0)
         }
-        card.addView(host)
+        card.addView(hostView)
         card.setOnClickListener {
             dialog.dismiss()
             switchToTab(index)

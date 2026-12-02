@@ -11,8 +11,8 @@ android {
         applicationId = "com.vbrowser.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.8.0"
+        versionCode = 14
+        versionName = "2.0.0"
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
