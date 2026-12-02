@@ -404,35 +404,134 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showAppPicker() {
-        val apps = launchableApps()
+        val apps = installedApps()
         if (apps.isEmpty()) {
             toast(getString(R.string.toast_no_apps))
             return
         }
         val selected = VpnSettings.splitApps(this).toMutableSet()
-        val labels = apps.map { it.first }.toTypedArray()
-        val checked = apps.map { it.second in selected }.toBooleanArray()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+        }
+        val search = EditText(this).apply {
+            hint = getString(R.string.split_search_hint)
+            setSingleLine(true)
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            setHintTextColor(0x80FFFFFF.toInt())
+            background = ContextCompat.getDrawable(this@SettingsActivity, R.drawable.bg_glass_pill)
+            val pad = dp(14)
+            setPadding(pad, pad, pad, pad)
+        }
+        container.addView(search)
+        val listHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply { addView(listHost) }
+        scroll.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(420)
+        )
+        container.addView(scroll)
+
+        fun render(filter: String) {
+            listHost.removeAllViews()
+            val query = filter.trim().lowercase()
+            var count = 0
+            apps.forEach { (label, pkg) ->
+                if (query.isNotEmpty() &&
+                    !label.lowercase().contains(query) &&
+                    !pkg.lowercase().contains(query)
+                ) return@forEach
+                count++
+                listHost.addView(appRow(label, pkg, selected))
+            }
+            if (count == 0) {
+                val empty = TextView(this).apply {
+                    text = getString(R.string.split_no_results)
+                    textSize = 14f
+                    setTextColor(0x99FFFFFF.toInt())
+                    setPadding(dp(8), dp(18), dp(8), dp(18))
+                }
+                listHost.addView(empty)
+            }
+        }
+
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                render(search.text.toString())
+            }
+        })
+        render("")
+
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.split_choose_apps))
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                val pkg = apps[which].second
-                if (isChecked) selected.add(pkg) else selected.remove(pkg)
-            }
-            .setPositiveButton(getString(R.string.action_add)) { _, _ ->
+            .setView(container)
+            .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
                 VpnSettings.setSplitApps(this, selected)
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
-    private fun launchableApps(): List<Pair<String, String>> = try {
-        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
-            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-        packageManager.queryIntentActivities(intent, 0)
+    private fun appRow(label: String, pkg: String, selected: MutableSet<String>): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(6), dp(10))
+            background = ContextCompat.getDrawable(this@SettingsActivity, R.drawable.bg_glass_card)
+            val margin = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            margin.topMargin = dp(6)
+            layoutParams = margin
+            isClickable = true
+            isFocusable = true
+        }
+        val text = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val title = TextView(this).apply {
+            text = label
+            textSize = 15f
+            setTextColor(Color.WHITE)
+        }
+        val sub = TextView(this).apply {
+            text = pkg
+            textSize = 11f
+            alpha = 0.55f
+        }
+        text.addView(title)
+        text.addView(sub)
+        val box = android.widget.CheckBox(this).apply {
+            isChecked = pkg in selected
+            isClickable = false
+            isFocusable = false
+        }
+        row.addView(text)
+        row.addView(box)
+        row.setOnClickListener {
+            if (pkg in selected) {
+                selected.remove(pkg)
+                box.isChecked = false
+            } else {
+                selected.add(pkg)
+                box.isChecked = true
+            }
+        }
+        return row
+    }
+
+    private fun installedApps(): List<Pair<String, String>> = try {
+        packageManager.getInstalledPackages(0)
             .mapNotNull { info ->
-                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                val pkg = info.packageName ?: return@mapNotNull null
+                if (pkg == packageName) return@mapNotNull null
                 val label = try {
-                    info.loadLabel(packageManager).toString()
+                    info.applicationInfo?.loadLabel(packageManager)?.toString() ?: pkg
                 } catch (_: Exception) {
                     pkg
                 }
@@ -574,12 +673,13 @@ class SettingsActivity : AppCompatActivity() {
     private fun sectionLabel(text: String): TextView {
         val label = TextView(this)
         label.text = text.uppercase()
-        label.textSize = 12f
+        label.textSize = 13f
+        label.letterSpacing = 0.08f
         label.setTypeface(label.typeface, Typeface.BOLD)
-        label.alpha = 0.6f
+        label.alpha = 0.7f
         label.setTextColor(Color.WHITE)
         val params = linearParams()
-        params.topMargin = dp(10)
+        params.topMargin = dp(14)
         params.bottomMargin = dp(8)
         params.marginStart = dp(4)
         label.layoutParams = params

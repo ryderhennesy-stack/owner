@@ -97,6 +97,8 @@
     <string name="split_allow">Пускать через VPN только выбранные</string>
     <string name="split_choose_apps">Выберите приложения</string>
     <string name="toast_no_apps">Список приложений пуст</string>
+    <string name="split_search_hint">Поиск приложений</string>
+    <string name="split_no_results">Ничего не найдено</string>
 
     <string name="settings_section_network">Сетевые настройки</string>
     <string name="setting_run_mode">Режим</string>

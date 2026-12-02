@@ -54,6 +54,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class MainActivity : AppCompatActivity() {
 
     private lateinit var statusText: TextView
+    private lateinit var statusDot: View
     private lateinit var statusMessage: TextView
     private lateinit var uptimeText: TextView
     private lateinit var currentServerText: TextView
@@ -131,6 +132,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         statusText = findViewById(R.id.status_text)
+        statusDot = findViewById(R.id.status_dot)
         statusMessage = findViewById(R.id.status_message)
         uptimeText = findViewById(R.id.uptime_text)
         currentServerText = findViewById(R.id.current_server_text)
@@ -921,6 +923,9 @@ class MainActivity : AppCompatActivity() {
             else -> R.color.status_error
         }
         statusText.setTextColor(ContextCompat.getColor(this, stateColor))
+        (statusDot.background as? GradientDrawable)?.setColor(
+            ContextCompat.getColor(this, stateColor)
+        )
         if (message.isNullOrBlank()) {
             statusMessage.visibility = View.GONE
         } else {
