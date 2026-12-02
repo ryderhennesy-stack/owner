@@ -233,7 +233,7 @@ class MainActivity : AppCompatActivity() {
             findViewById<View>(viewId).visibility = if (navId == selectedNav) View.VISIBLE else View.GONE
         }
         val activeColor = ContextCompat.getColor(this, R.color.primary)
-        val inactiveColor = 0x99FFFFFF
+        val inactiveColor = 0x99FFFFFF.toInt()
         listOf(
             R.id.nav_home,
             R.id.nav_servers,
