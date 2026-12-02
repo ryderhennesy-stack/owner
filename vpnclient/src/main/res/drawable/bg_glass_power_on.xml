@@ -2,7 +2,8 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <gradient android:type="radial"
         android:gradientRadius="80dp"
-        android:centerColor="#4D1EA84C"
-        android:edgeColor="#1A1EA84C" />
+        android:startColor="#4D1EA84C"
+        android:centerColor="#331EA84C"
+        android:endColor="#1A1EA84C" />
     <stroke android:width="2dp" android:color="#8C1EA84C" />
 </shape>
