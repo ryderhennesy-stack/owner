@@ -95,8 +95,8 @@ internal class ShadowsocksTunnel(
     password: String,
     targetHeader: ByteArray
 ) : Tunnel {
-    private val input = BufferedInputStream(socket.getInputStream(), BUFFER_SIZE)
-    private val output = BufferedOutputStream(socket.getOutputStream(), BUFFER_SIZE)
+    private val rawInput = BufferedInputStream(socket.getInputStream(), BUFFER_SIZE)
+    private val rawOutput = BufferedOutputStream(socket.getOutputStream(), BUFFER_SIZE)
 
     private val keyLength = AeadCipher.keyLength(method)
     private val masterKey = CoreCrypto.evpBytesToKey(password, keyLength)
@@ -110,9 +110,9 @@ internal class ShadowsocksTunnel(
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             if (reader == null) {
                 val serverSalt = ByteArray(saltLength)
-                readFully(this@ShadowsocksTunnel.input, serverSalt)
+                readFully(this@ShadowsocksTunnel.rawInput, serverSalt)
                 val subKey = CoreCrypto.hkdfSha1(masterKey, serverSalt, INFO, keyLength)
-                reader = AeadChunkReader(this@ShadowsocksTunnel.input, subKey, method)
+                reader = AeadChunkReader(this@ShadowsocksTunnel.rawInput, subKey, method)
             }
             while (position >= buffer.size) {
                 buffer = reader!!.readChunk() ?: return -1
@@ -163,13 +163,13 @@ internal class ShadowsocksTunnel(
         }
 
         override fun flush() {
-            this@ShadowsocksTunnel.output.flush()
+            this@ShadowsocksTunnel.rawOutput.flush()
         }
 
         private fun writeChunk(payload: ByteArray) {
             if (!saltSent) {
                 saltSent = true
-                this@ShadowsocksTunnel.output.write(salt)
+                this@ShadowsocksTunnel.rawOutput.write(salt)
             }
             val lengthBytes = byteArrayOf(
                 ((payload.size ushr 8) and 0xFF).toByte(),
@@ -177,9 +177,9 @@ internal class ShadowsocksTunnel(
             )
             val encryptedLength = cipher.encrypt(lengthBytes)
             val encryptedPayload = cipher.encrypt(payload)
-            this@ShadowsocksTunnel.output.write(encryptedLength)
-            this@ShadowsocksTunnel.output.write(encryptedPayload)
-            this@ShadowsocksTunnel.output.flush()
+            this@ShadowsocksTunnel.rawOutput.write(encryptedLength)
+            this@ShadowsocksTunnel.rawOutput.write(encryptedPayload)
+            this@ShadowsocksTunnel.rawOutput.flush()
         }
     }
 
@@ -194,11 +194,11 @@ internal class ShadowsocksTunnel(
 
     override fun close() {
         try {
-            input.close()
+            rawInput.close()
         } catch (_: Exception) {
         }
         try {
-            output.close()
+            rawOutput.close()
         } catch (_: Exception) {
         }
     }
