@@ -494,16 +494,14 @@ class SettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val title = TextView(this).apply {
-            text = label
-            textSize = 15f
-            setTextColor(Color.WHITE)
-        }
-        val sub = TextView(this).apply {
-            text = pkg
-            textSize = 11f
-            alpha = 0.55f
-        }
+        val title = TextView(this)
+        title.text = label
+        title.textSize = 15f
+        title.setTextColor(Color.WHITE)
+        val sub = TextView(this)
+        sub.text = pkg
+        sub.textSize = 11f
+        sub.alpha = 0.55f
         text.addView(title)
         text.addView(sub)
         val box = android.widget.CheckBox(this).apply {
