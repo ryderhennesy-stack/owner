@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -30,7 +31,7 @@
                 android:letterSpacing="0.08"
                 android:text="@string/app_name"
                 android:textAllCaps="true"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -47,7 +48,8 @@
                     android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/settings_title"
-                    android:src="@drawable/ic_settings" />
+                    android:src="@drawable/ic_settings"
+                app:tint="?attr/colorOnSurface" />
             </FrameLayout>
         </LinearLayout>
 
@@ -102,7 +104,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="@string/status_disconnected"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="28sp"
                             android:textStyle="bold" />
 
@@ -113,7 +115,7 @@
                             android:layout_marginTop="6dp"
                             android:alpha="0.75"
                             android:gravity="center"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp"
                             android:visibility="gone" />
 
@@ -131,7 +133,8 @@
                                 android:layout_height="52dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="@string/action_connect"
-                                android:src="@drawable/ic_power" />
+                                android:src="@drawable/ic_power"
+                app:tint="?attr/colorOnSurface" />
                         </FrameLayout>
 
                         <TextView
@@ -146,7 +149,7 @@
                             android:paddingStart="22dp"
                             android:paddingEnd="22dp"
                             android:text="@string/action_reconnect"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -180,7 +183,7 @@
                                 android:letterSpacing="0.08"
                                 android:text="@string/label_current_server"
                                 android:textAllCaps="true"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
 
@@ -191,7 +194,7 @@
                                 android:layout_marginTop="3dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -214,7 +217,8 @@
                             android:layout_marginStart="10dp"
                             android:alpha="0.6"
                             android:contentDescription="@string/nav_servers"
-                            android:src="@drawable/ic_chevron" />
+                            android:src="@drawable/ic_chevron"
+                app:tint="?attr/colorOnSurface" />
                     </LinearLayout>
 
                     <!-- Статистика -->
@@ -240,7 +244,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -250,7 +254,7 @@
                                 android:layout_marginTop="2dp"
                                 android:alpha="0.55"
                                 android:text="@string/stat_uptime"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="10sp" />
                         </LinearLayout>
 
@@ -268,7 +272,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -278,7 +282,7 @@
                                 android:layout_marginTop="2dp"
                                 android:alpha="0.55"
                                 android:text="@string/stat_speed"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="10sp" />
                         </LinearLayout>
 
@@ -295,7 +299,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -305,7 +309,7 @@
                                 android:layout_marginTop="2dp"
                                 android:alpha="0.55"
                                 android:text="@string/stat_servers"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="10sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -330,7 +334,7 @@
                             android:paddingTop="10dp"
                             android:paddingBottom="10dp"
                             android:text="@string/auto_connect"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp" />
 
                         <Switch
@@ -357,7 +361,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/action_add_server"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -372,7 +376,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/action_import_clipboard"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -414,7 +418,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/action_import_file"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -429,7 +433,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/action_refresh_subscription"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -444,7 +448,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/nav_servers"
                         android:textAllCaps="true"
-                        android:textColor="#FFFFFF"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -465,7 +469,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/sub_section_title"
                             android:textAllCaps="true"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
@@ -482,7 +486,7 @@
                                 android:layout_weight="1"
                                 android:alpha="0.6"
                                 android:text="@string/sub_url_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -493,7 +497,7 @@
                                 android:ellipsize="middle"
                                 android:gravity="end"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -511,7 +515,7 @@
                                 android:layout_weight="1"
                                 android:alpha="0.6"
                                 android:text="@string/sub_updated_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -519,7 +523,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -538,7 +542,7 @@
                                 android:layout_weight="1"
                                 android:alpha="0.6"
                                 android:text="@string/sub_traffic_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -546,7 +550,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -565,7 +569,7 @@
                                 android:layout_weight="1"
                                 android:alpha="0.6"
                                 android:text="@string/sub_expire_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -573,7 +577,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -593,7 +597,7 @@
                         android:gravity="center"
                         android:paddingTop="30dp"
                         android:text="@string/servers_empty"
-                        android:textColor="#FFFFFF"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -634,7 +638,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/button_speedtest"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -644,7 +648,7 @@
                             android:layout_marginTop="10dp"
                             android:alpha="0.55"
                             android:text="@string/tools_speedtest_hint"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -665,7 +669,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/action_test_servers"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -675,7 +679,7 @@
                             android:layout_marginTop="10dp"
                             android:alpha="0.55"
                             android:text="@string/tools_ping_hint"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -696,7 +700,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/button_best"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -706,7 +710,7 @@
                             android:layout_marginTop="10dp"
                             android:alpha="0.55"
                             android:text="@string/tools_best_hint"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -725,7 +729,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/tools_resources_title"
                             android:textAllCaps="true"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
@@ -741,7 +745,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/res_ram_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -749,7 +753,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -766,7 +770,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/res_cpu_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -774,7 +778,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -791,7 +795,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="@string/res_traffic_label"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp" />
 
                             <TextView
@@ -799,7 +803,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -822,7 +826,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/setting_system_vpn"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -832,7 +836,7 @@
                             android:layout_marginTop="10dp"
                             android:alpha="0.55"
                             android:text="@string/tools_system_hint"
-                            android:textColor="#FFFFFF"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -866,7 +870,8 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/nav_home"
-                    android:src="@drawable/ic_home" />
+                    android:src="@drawable/ic_home"
+                    app:tint="?attr/colorOnSurface" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -890,7 +895,8 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/nav_servers"
-                    android:src="@drawable/ic_server" />
+                    android:src="@drawable/ic_server"
+                    app:tint="?attr/colorOnSurface" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -914,7 +920,8 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/nav_tools"
-                    android:src="@drawable/ic_bolt" />
+                    android:src="@drawable/ic_bolt"
+                    app:tint="?attr/colorOnSurface" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -938,7 +945,8 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/settings_title"
-                    android:src="@drawable/ic_settings" />
+                    android:src="@drawable/ic_settings"
+                app:tint="?attr/colorOnSurface" />
 
                 <TextView
                     android:layout_width="wrap_content"

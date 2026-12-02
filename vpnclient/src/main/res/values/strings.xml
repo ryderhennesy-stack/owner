@@ -190,4 +190,16 @@
     <string name="theme_glass">Liquid Glass</string>
     <string name="theme_falls">Gravity Falls</string>
     <string name="theme_winx">Winx</string>
+    <string name="setting_check_updates">Проверить обновления</string>
+    <string name="update_checking">Проверяем обновления…</string>
+    <string name="update_available_title">Доступно обновление Astra VPN %1$s</string>
+    <string name="update_available_msg">Установлена версия %1$s. Доступна %2$s. Скачать и установить?</string>
+    <string name="action_update">Обновить</string>
+    <string name="action_later">Позже</string>
+    <string name="update_up_to_date">У вас последняя версия</string>
+    <string name="update_check_failed">Не удалось скачать обновление</string>
+    <string name="update_download_title">Обновление Astra VPN</string>
+    <string name="update_download_desc">Скачивание APK-файла обновления</string>
+    <string name="update_downloading">Обновление скачивается — установка откроется автоматически</string>
+    <string name="update_install_permission">Разрешите установку из этого источника и попробуйте снова</string>
 </resources>

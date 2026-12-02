@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#0A84FF</color>
-    <color name="accent">#0A84FF</color>
-    <color name="status_connected">#30D158</color>
-    <color name="status_error">#FF453A</color>
-    <color name="card_bg">#F2F2F7</color>
-    <color name="row_selected">#D6E9FF</color>
-    <color name="ic_launcher_background">#0A84FF</color>
+    <color name="primary">#007AFF</color>
+    <color name="accent">#007AFF</color>
+    <color name="status_connected">#34C759</color>
+    <color name="status_error">#FF3B30</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="row_selected">#E1EFFF</color>
+    <color name="ic_launcher_background">#007AFF</color>
 </resources>

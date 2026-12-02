@@ -44,6 +44,9 @@ jobs:
         run: |
           if [ -n "${{ secrets.RELEASE_KEYSTORE_B64 }}" ]; then
             echo "${{ secrets.RELEASE_KEYSTORE_B64 }}" | base64 -d > "app/$KEYSTORE_PATH"
+          elif [ -f "signing/release.keystore" ]; then
+            echo "Using committed release keystore (fixed signature)"
+            cp "signing/release.keystore" "app/$KEYSTORE_PATH"
           else
             keytool -genkeypair -v -keystore "app/$KEYSTORE_PATH" -alias "$KEY_ALIAS" \
               -keyalg RSA -keysize 2048 -validity 10000 \

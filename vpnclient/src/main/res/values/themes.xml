@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- iOS (по умолчанию) -->
+    <!-- iOS (по умолчанию): светлый -->
     <style name="Theme.VpnClient" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorSecondary">@color/accent</item>
-        <item name="colorSurface">#1C1C1E</item>
-        <item name="colorSurfaceVariant">#2C2C2E</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#C9D2F2</item>
-        <item name="android:colorBackground">#000000</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceVariant">#E5E5EA</item>
+        <item name="colorOnSurface">#1C1C1E</item>
+        <item name="colorOnSurfaceVariant">#3C3C43</item>
+        <item name="android:textColorPrimary">#1C1C1E</item>
+        <item name="android:textColorSecondary">#3C3C43</item>
+        <item name="android:colorBackground">#F2F2F7</item>
         <item name="android:windowBackground">@drawable/bg_screen</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="bgScreen">@drawable/bg_screen</item>
         <item name="bgHeader">@drawable/bg_header</item>
         <item name="bgCard">@drawable/bg_glass_card</item>
@@ -29,11 +31,16 @@
 
     <!-- Symbian Belle (стиль 3.1) -->
     <style name="Theme.VpnClient.Belle" parent="Theme.VpnClient">
-        <item name="colorPrimary">#0F8CD6</item>
-        <item name="colorSecondary">#0F8CD6</item>
-        <item name="colorSurface">#16304E</item>
-        <item name="colorSurfaceVariant">#1B3352</item>
-        <item name="android:colorBackground">#081527</item>
+        <item name="colorPrimary">#2AA7E8</item>
+        <item name="colorSecondary">#2AA7E8</item>
+        <item name="colorSurface">#2A2C30</item>
+        <item name="colorSurfaceVariant">#3A3D42</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#C9CDD4</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#C9CDD4</item>
+        <item name="android:colorBackground">#101214</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@drawable/bg_screen_belle</item>
         <item name="bgScreen">@drawable/bg_screen_belle</item>
         <item name="bgHeader">@drawable/bg_header_belle</item>
@@ -44,8 +51,8 @@
         <item name="bgBottomNav">@drawable/bg_bottom_nav_belle</item>
         <item name="bgPower">@drawable/bg_power_belle</item>
         <item name="bgPowerOn">@drawable/bg_power_on_belle</item>
-        <item name="themeAccent">#0F8CD6</item>
-        <item name="themeConnected">#1EA84C</item>
+        <item name="themeAccent">#2AA7E8</item>
+        <item name="themeConnected">#52D017</item>
         <item name="themeError">#E04B3A</item>
     </style>
 
@@ -55,7 +62,12 @@
         <item name="colorSecondary">#5B8DEF</item>
         <item name="colorSurface">#1A1B2E</item>
         <item name="colorSurfaceVariant">#262840</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#C9D2F2</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#C9D2F2</item>
         <item name="android:colorBackground">#0B0C14</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@drawable/bg_screen_glass</item>
         <item name="bgScreen">@drawable/bg_screen_glass</item>
         <item name="bgHeader">@drawable/bg_header_glass</item>
@@ -77,7 +89,12 @@
         <item name="colorSecondary">#E8B23A</item>
         <item name="colorSurface">#233829</item>
         <item name="colorSurfaceVariant">#2C4232</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#D8E2DA</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#D8E2DA</item>
         <item name="android:colorBackground">#081209</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@drawable/bg_screen_falls</item>
         <item name="bgScreen">@drawable/bg_screen_falls</item>
         <item name="bgHeader">@drawable/bg_header_falls</item>
@@ -99,7 +116,12 @@
         <item name="colorSecondary">#FF5FB8</item>
         <item name="colorSurface">#3A1157</item>
         <item name="colorSurfaceVariant">#4A1668</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#EBD4F2</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#EBD4F2</item>
         <item name="android:colorBackground">#12041F</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@drawable/bg_screen_winx</item>
         <item name="bgScreen">@drawable/bg_screen_winx</item>
         <item name="bgHeader">@drawable/bg_header_winx</item>

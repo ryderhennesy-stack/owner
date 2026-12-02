@@ -63,6 +63,13 @@ object ThemeKit {
 
     fun drawable(context: Context, attr: Int): Int = resolveAttr(context, attr).resourceId
 
+    fun onSurface(context: Context): Int =
+        color(context, com.google.android.material.R.attr.colorOnSurface)
+
+    /** Цвет с альфой базового onSurface (для вторичного текста/разделителей). */
+    fun onSurfaceAlpha(context: Context, alpha: Int): Int =
+        (onSurface(context) and 0x00FFFFFF) or (alpha shl 24)
+
     fun accent(context: Context): Int = color(context, R.attr.themeAccent)
 
     fun connected(context: Context): Int = color(context, R.attr.themeConnected)

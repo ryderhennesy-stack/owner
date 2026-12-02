@@ -10,10 +10,12 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.app.DownloadManager
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -45,6 +47,7 @@ import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
 import com.vbrowser.vpnclient.vpn.SpeedTester
+import com.vbrowser.vpnclient.vpn.UpdateChecker
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
 import java.net.InetSocketAddress
@@ -81,6 +84,8 @@ class MainActivity : AppCompatActivity() {
     private var subExpireRow: View? = null
     private var subExpireValue: TextView? = null
     private val speedResults = HashMap<Int, Double>()
+    private var updateDownloadId: Long = -1L
+    private var updateReceiver: BroadcastReceiver? = null
 
     private var currentState: String = VpnTunnelService.STATE_DISCONNECTED
     private var protocolFilter: String? = null
@@ -233,6 +238,7 @@ class MainActivity : AppCompatActivity() {
         renderServers()
         renderSubscriptionInfo()
         applyGlassAccent()
+        checkForUpdates(manual = false)
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
             uiHandler.post(uptimeRunnable)
         }
@@ -274,7 +280,7 @@ class MainActivity : AppCompatActivity() {
             uiHandler.removeCallbacks(resourcesRunnable)
         }
         val activeColor = ThemeKit.accent(this)
-        val inactiveColor = 0x99FFFFFF.toInt()
+        val inactiveColor = ThemeKit.onSurfaceAlpha(this, 0x66)
         listOf(
             R.id.nav_home,
             R.id.nav_servers,
@@ -351,6 +357,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         uiHandler.removeCallbacks(uptimeRunnable)
         uiHandler.removeCallbacks(resourcesRunnable)
+        unregisterUpdateReceiver()
     }
 
     private fun maybeAutoConnect() {
@@ -610,7 +617,7 @@ class MainActivity : AppCompatActivity() {
         val message = TextView(this)
         message.setPadding(dp(24), dp(12), dp(24), dp(8))
         message.textSize = 15f
-        message.setTextColor(Color.WHITE)
+        message.setTextColor(ThemeKit.onSurface(this))
         message.text = getString(R.string.speed_testing)
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.button_speedtest))
@@ -867,7 +874,10 @@ class MainActivity : AppCompatActivity() {
         chip.text = label
         chip.textSize = 12f
         chip.setTypeface(chip.typeface, Typeface.BOLD)
-        chip.setTextColor(Color.WHITE)
+        chip.setTextColor(
+            if (value != null && value == protocolFilter) Color.WHITE
+            else ThemeKit.onSurface(this)
+        )
         chip.background = filterChipDrawable(value != null && value == protocolFilter)
         chip.setPadding(dp(12), dp(6), dp(12), dp(6))
         chip.isClickable = true
@@ -893,8 +903,8 @@ class MainActivity : AppCompatActivity() {
         if (selected) {
             drawable.setColor(ThemeKit.accent(this))
         } else {
-            drawable.setColor(0x26FFFFFF)
-            drawable.setStroke(dp(1), 0x3DFFFFFF)
+            drawable.setColor(0x1F787880)
+            drawable.setStroke(dp(1), 0x29787880)
         }
         return drawable
     }
@@ -1026,6 +1036,110 @@ class MainActivity : AppCompatActivity() {
         val stime = rest.getOrNull(12)?.toLongOrNull() ?: return@runCatching null
         Pair(utime + stime, System.currentTimeMillis())
     }.getOrNull()
+
+    // ---------- Обновления ----------
+
+    /** Проверка обновлений с GitHub Releases; manual=true — показать результат тостом. */
+    private fun checkForUpdates(manual: Boolean) {
+        val currentVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+        } catch (_: Exception) {
+            "?"
+        }
+        Thread {
+            val info = UpdateChecker.check(currentVersion)
+            runOnUiThread {
+                when {
+                    info != null -> showUpdateDialog(info)
+                    manual -> toast(getString(R.string.update_up_to_date))
+                }
+            }
+        }.start()
+    }
+
+    private fun showUpdateDialog(info: UpdateChecker.UpdateInfo) {
+        val currentVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+        } catch (_: Exception) {
+            "?"
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.update_available_title, info.versionName))
+            .setMessage(getString(R.string.update_available_msg, currentVersion, info.versionName))
+            .setPositiveButton(getString(R.string.action_update)) { _, _ -> downloadUpdate(info.apkUrl) }
+            .setNegativeButton(getString(R.string.action_later), null)
+            .show()
+    }
+
+    private fun downloadUpdate(apkUrl: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            toast(getString(R.string.update_install_permission))
+            runCatching {
+                startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
+            return
+        }
+        try {
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val request = DownloadManager.Request(Uri.parse(apkUrl))
+                .setTitle(getString(R.string.update_download_title))
+                .setDescription(getString(R.string.update_download_desc))
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(
+                    Environment.DIRECTORY_DOWNLOADS,
+                    "AstraVPN-update.apk"
+                )
+            updateDownloadId = manager.enqueue(request)
+            registerUpdateReceiver()
+            toast(getString(R.string.update_downloading))
+        } catch (_: Exception) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))) }
+        }
+    }
+
+    private fun registerUpdateReceiver() {
+        unregisterUpdateReceiver()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) ?: return
+                if (id != updateDownloadId) return
+                val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                val uri = manager.getUriForDownloadedFile(id)
+                if (uri == null) {
+                    toast(getString(R.string.update_check_failed))
+                    return
+                }
+                val install = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching { startActivity(install) }
+                    .onFailure { toast(getString(R.string.update_check_failed)) }
+                unregisterUpdateReceiver()
+            }
+        }
+        updateReceiver = receiver
+        ContextCompat.registerReceiver(
+            this,
+            receiver,
+            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    private fun unregisterUpdateReceiver() {
+        updateReceiver?.let { runCatching { unregisterReceiver(it) } }
+        updateReceiver = null
+    }
 
     private fun formatBytes(bytes: Long): String = when {
         bytes >= 1073741824L -> String.format(Locale.US, "%.1f ГБ", bytes / 1073741824.0)
@@ -1213,8 +1327,8 @@ class MainActivity : AppCompatActivity() {
         drawable.shape = GradientDrawable.RECTANGLE
         drawable.cornerRadius = dp(6).toFloat()
         if (VpnSettings.glassAccent(this)) {
-            drawable.setColor(0x33FFFFFF)
-            drawable.setStroke(dp(1), 0x59FFFFFF)
+            drawable.setColor(0x1F787880)
+            drawable.setStroke(dp(1), 0x29787880)
             return drawable
         }
         val color = when (protocol.lowercase(Locale.ROOT)) {

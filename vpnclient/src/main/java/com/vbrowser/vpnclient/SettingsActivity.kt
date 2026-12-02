@@ -92,7 +92,7 @@ class SettingsActivity : AppCompatActivity() {
         title.text = getString(R.string.settings_title)
         title.textSize = 22f
         title.setTypeface(title.typeface, Typeface.BOLD)
-        title.setTextColor(Color.WHITE)
+        title.setTextColor(ThemeKit.onSurface(this))
         val titleParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         titleParams.marginStart = dp(14)
         title.layoutParams = titleParams
@@ -360,6 +360,10 @@ class SettingsActivity : AppCompatActivity() {
         card.addView(settingRow(getString(R.string.about_protocols), getString(R.string.about_protocols_value)))
         card.addView(divider())
         card.addView(settingRow(getString(R.string.about_author), getString(R.string.about_author_value)))
+        card.addView(divider())
+        val updateRow = settingRow(getString(R.string.setting_check_updates), null)
+        updateRow.setOnClickListener { checkForUpdates() }
+        card.addView(updateRow)
         list.addView(card)
     }
 
@@ -464,8 +468,8 @@ class SettingsActivity : AppCompatActivity() {
             hint = getString(R.string.split_search_hint)
             setSingleLine(true)
             textSize = 15f
-            setTextColor(Color.WHITE)
-            setHintTextColor(0x80FFFFFF.toInt())
+            setTextColor(ThemeKit.onSurface(this@SettingsActivity))
+            setHintTextColor(0x80787880)
             background = ContextCompat.getDrawable(this@SettingsActivity, ThemeKit.pill(this@SettingsActivity))
             val pad = dp(14)
             setPadding(pad, pad, pad, pad)
@@ -495,7 +499,7 @@ class SettingsActivity : AppCompatActivity() {
                 val empty = TextView(this).apply {
                     text = getString(R.string.split_no_results)
                     textSize = 14f
-                    setTextColor(0x99FFFFFF.toInt())
+                    setTextColor(ThemeKit.onSurfaceAlpha(this@SettingsActivity, 0x99))
                     setPadding(dp(8), dp(18), dp(8), dp(18))
                 }
                 listHost.addView(empty)
@@ -543,7 +547,7 @@ class SettingsActivity : AppCompatActivity() {
         val title = TextView(this)
         title.text = label
         title.textSize = 15f
-        title.setTextColor(Color.WHITE)
+        title.setTextColor(ThemeKit.onSurface(this))
         val sub = TextView(this)
         sub.text = pkg
         sub.textSize = 11f
@@ -707,6 +711,37 @@ class SettingsActivity : AppCompatActivity() {
         else -> getString(R.string.run_mode_vpn)
     }
 
+    /** Ручная проверка обновлений с GitHub Releases. */
+    private fun checkForUpdates() {
+        toast(getString(R.string.update_checking))
+        val currentVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+        } catch (_: Exception) {
+            "?"
+        }
+        Thread {
+            val info = com.vbrowser.vpnclient.vpn.UpdateChecker.check(currentVersion)
+            runOnUiThread {
+                if (info == null) {
+                    toast(getString(R.string.update_up_to_date))
+                    return@runOnUiThread
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.update_available_title, info.versionName))
+                    .setMessage(getString(R.string.update_available_msg, currentVersion, info.versionName))
+                    .setPositiveButton(getString(R.string.action_update)) { _, _ ->
+                        runCatching {
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.apkUrl))
+                            )
+                        }
+                    }
+                    .setNegativeButton(getString(R.string.action_later), null)
+                    .show()
+            }
+        }.start()
+    }
+
     private fun showDesignDialog() {
         val names = arrayOf(
             getString(R.string.theme_ios),
@@ -800,7 +835,7 @@ class SettingsActivity : AppCompatActivity() {
         label.letterSpacing = 0.08f
         label.setTypeface(label.typeface, Typeface.BOLD)
         label.alpha = 0.7f
-        label.setTextColor(Color.WHITE)
+        label.setTextColor(ThemeKit.onSurface(this))
         val params = linearParams()
         params.topMargin = dp(14)
         params.bottomMargin = dp(8)
@@ -829,7 +864,7 @@ class SettingsActivity : AppCompatActivity() {
         val titleView = TextView(this)
         titleView.text = title
         titleView.textSize = 15f
-        titleView.setTextColor(Color.WHITE)
+        titleView.setTextColor(ThemeKit.onSurface(this))
         titleView.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         row.addView(titleView)
 
@@ -839,7 +874,7 @@ class SettingsActivity : AppCompatActivity() {
             valueView.textSize = 14f
             valueView.setTypeface(valueView.typeface, Typeface.BOLD)
             valueView.alpha = 0.75f
-            valueView.setTextColor(Color.WHITE)
+            valueView.setTextColor(ThemeKit.onSurface(this))
             valueView.maxLines = 2
             val valueParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -866,7 +901,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun divider(): View {
         val divider = View(this)
-        divider.setBackgroundColor(0x1FFFFFFF)
+        divider.setBackgroundColor(ThemeKit.onSurfaceAlpha(this, 0x1F))
         divider.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
         )

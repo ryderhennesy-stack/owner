@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270"
-        android:startColor="#16304E"
-        android:centerColor="#0F2340"
-        android:endColor="#081527"
-        android:type="linear" />
-</shape>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/bg_img_symbian"
+    android:gravity="fill" />
