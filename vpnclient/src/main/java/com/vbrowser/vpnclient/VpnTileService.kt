@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
@@ -50,11 +51,11 @@ class VpnTileService : TileService() {
             val intent = Intent(this, VpnTunnelService::class.java)
                 .setAction(VpnTunnelService.ACTION_STOP)
             startService(intent)
-            updateTileState(Tile.STATE_OFF)
+            setTileState(Tile.STATE_INACTIVE)
         } else {
             val profiles = ProfileStorage.fromJson(VpnConfigStore.load(applicationContext).profilesJson)
             if (profiles.isEmpty()) {
-                openMainActivity()
+                Toast.makeText(this, getString(R.string.toast_no_servers), Toast.LENGTH_SHORT).show()
                 return
             }
             val intent = Intent(this, VpnTunnelService::class.java)
@@ -63,31 +64,10 @@ class VpnTileService : TileService() {
                 ContextCompat.startForegroundService(this, intent)
             }.onFailure { e ->
                 Log.w(TAG, "Failed to start VPN from tile", e)
-                openMainActivity()
+                Toast.makeText(this, getString(R.string.toast_start_failed), Toast.LENGTH_SHORT).show()
                 return
             }
-            updateTileState(Tile.STATE_ON)
-        }
-    }
-
-    private fun openMainActivity() {
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivityAndCollapseCompat(intent)
-    }
-
-    private fun startActivityAndCollapseCompat(intent: Intent) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val pending = android.app.PendingIntent.getActivity(
-                this,
-                0,
-                intent,
-                android.app.PendingIntent.FLAG_IMMUTABLE
-            )
-            qsTile?.startActivityAndCollapse(pending)
-        } else {
-            @Suppress("DEPRECATION")
-            qsTile?.startActivityAndCollapse(intent)
+            setTileState(Tile.STATE_ACTIVE)
         }
     }
 
@@ -97,10 +77,10 @@ class VpnTileService : TileService() {
         } catch (_: Exception) {
             false
         }
-        updateTileState(if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE)
+        setTileState(if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE)
     }
 
-    private fun updateTileState(state: Int) {
+    private fun setTileState(state: Int) {
         val tile = qsTile ?: return
         tile.state = state
         tile.updateTile()
