@@ -1,6 +1,7 @@
 package com.vbrowser.vpnclient.vpn
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -40,6 +41,59 @@ class SpeedGraphView @JvmOverloads constructor(
         head = (head + 1) % maxSamples
         if (filled < maxSamples) filled++
         invalidate()
+    }
+
+    @Synchronized
+    fun maxDownBps(): Float {
+        var m = 0f
+        for (i in 0 until filled) if (down[i] > m) m = down[i]
+        return m
+    }
+
+    @Synchronized
+    fun maxUpBps(): Float {
+        var m = 0f
+        for (i in 0 until filled) if (up[i] > m) m = up[i]
+        return m
+    }
+
+    /**
+     * Рисует текущие данные графика в bitmap произвольного размера —
+     * независимо от того, была ли view разложена на экране (для PNG-экспорта).
+     */
+    @Synchronized
+    fun renderBitmap(width: Int, height: Int, background: Int, labelColor: Int, header: String, stats: String, emptyText: String): Bitmap {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(background)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        var peak = 1f
+        for (i in 0 until filled) {
+            if (down[i] > peak) peak = down[i]
+            if (up[i] > peak) peak = up[i]
+        }
+        drawSeries(canvas, up, w, h, peak, upColor, withFill = true)
+        drawSeries(canvas, up, w, h, peak, upColor, withFill = false)
+        drawSeries(canvas, down, w, h, peak, downColor, withFill = true)
+        drawSeries(canvas, down, w, h, peak, downColor, withFill = false)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = labelColor
+            textSize = 30f
+        }
+        canvas.drawText(header, 28f, 46f, paint)
+        if (filled > 0) {
+            canvas.drawText(stats, 28f, 88f, paint)
+        } else {
+            val center = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = labelColor
+                textSize = 34f
+                textAlign = Paint.Align.CENTER
+                alpha = 140
+            }
+            canvas.drawText(emptyText, w / 2f, h / 2f, center)
+        }
+        return bitmap
     }
 
     @Synchronized

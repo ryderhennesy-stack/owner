@@ -1319,7 +1319,9 @@ class MainActivity : AppCompatActivity() {
         val block = findViewById<View>(R.id.stat_speed_block)
         val show = VpnSettings.showSpeed(this)
         if (block != null) block.visibility = if (show) View.VISIBLE else View.GONE
-        val totals = if (currentState == VpnTunnelService.STATE_CONNECTED) tunByteTotals() else null
+        val totals = if (currentState == VpnTunnelService.STATE_CONNECTED)
+            tunByteTotals() ?: trafficStatsTotals()
+        else null
         if (totals == null) {
             if (lastSpeedTime > 0) speedGraph.addSample(0f, 0f)
             lastRxBytes = 0
@@ -1391,6 +1393,18 @@ class MainActivity : AppCompatActivity() {
             adsLogOffset = len
             if (blocked > 0) AdBlockCounter.increment(this, blocked)
         }
+    }
+
+    /**
+     * Фолбэк: системные счётчики трафика. Нужен для root- и прокси-режимов,
+     * где нет tun-интерфейса и /sys/class/net/tun* недоступен — без этого
+     * график скорости всегда пустой.
+     */
+    private fun trafficStatsTotals(): Pair<Long, Long>? {
+        val rx = android.net.TrafficStats.getTotalRxBytes()
+        val tx = android.net.TrafficStats.getTotalTxBytes()
+        if (rx == android.net.TrafficStats.UNSUPPORTED || tx == android.net.TrafficStats.UNSUPPORTED) return null
+        return rx to tx
     }
 
     private fun tunByteTotals(): Pair<Long, Long>? {
@@ -2097,13 +2111,18 @@ class MainActivity : AppCompatActivity() {
     /** Экспорт живого графика скорости в PNG. */
     private fun writeGraphPng(uri: Uri) {
         val saved = runCatching {
-            val view = speedGraph
-            val width = maxOf(view.width, 600)
-            val height = maxOf(view.height, 400)
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            canvas.drawColor(ThemeKit.color(this, android.R.attr.colorBackground))
-            view.draw(canvas)
+            val width = maxOf(speedGraph.width, 900)
+            val height = maxOf(speedGraph.height * 2, 480)
+            val stats = "\u2193 " + formatSpeed(speedGraph.maxDownBps().toDouble()) +
+                "   \u2191 " + formatSpeed(speedGraph.maxUpBps().toDouble())
+            val bitmap = speedGraph.renderBitmap(
+                width, height,
+                ThemeKit.color(this, android.R.attr.colorBackground),
+                ThemeKit.onSurface(this),
+                getString(R.string.graph_title),
+                stats,
+                getString(R.string.graph_no_data)
+            )
             contentResolver.openOutputStream(uri)?.use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }

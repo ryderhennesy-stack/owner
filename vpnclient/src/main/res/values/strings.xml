@@ -275,6 +275,7 @@
     <string name="onboarding_start">Начать</string>
     <!-- 3.13.0 -->
     <string name="graph_title">Скорость за последнюю минуту</string>
+    <string name="graph_no_data">Нет данных — подключите VPN</string>
     <string name="ads_blocked_fmt">Заблокировано рекламы и трекеров сегодня: %1$d</string>
     <string name="scenarios_title">Сценарии</string>
     <string name="scenario_privacy">Максимальная приватность</string>
