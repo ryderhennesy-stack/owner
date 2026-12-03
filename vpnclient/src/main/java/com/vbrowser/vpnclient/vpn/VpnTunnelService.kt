@@ -15,7 +15,7 @@ import com.vbrowser.vpnclient.MainActivity
 import com.vbrowser.vpnclient.R
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
-import com.wireguard.config.WgQuickConfig
+import com.wireguard.config.Config
 import com.vbrowser.vpnclient.vpn.CoreOptions
 import com.vbrowser.vpnclient.vpn.core.BuiltinCore
 import java.io.FileInputStream
@@ -23,10 +23,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
-class VpnTunnelService : VpnService(), GoBackend.VpnServiceDelegate {
-
-    /** WireGuard (GoBackend) использует наш VpnService для establish(). */
-    override fun provideService(): VpnService = this
+class VpnTunnelService : VpnService() {
 
 
     private var tunnelInterface: ParcelFileDescriptor? = null
@@ -457,7 +454,7 @@ class VpnTunnelService : VpnService(), GoBackend.VpnServiceDelegate {
                 override fun getName(): String = "astra-wg"
                 override fun onStateChange(newState: Tunnel.State) {}
             }
-            val wgConfig = WgQuickConfig.parse(profile.wireguardIni)
+            val wgConfig = Config.parse(profile.wireguardIni.byteInputStream())
             backend.setState(tunnel, Tunnel.State.UP, wgConfig)
             wgBackend = backend
             wgTunnel = tunnel

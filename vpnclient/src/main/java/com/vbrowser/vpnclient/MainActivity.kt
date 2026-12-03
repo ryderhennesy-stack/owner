@@ -209,7 +209,7 @@ class MainActivity : AppCompatActivity() {
         statusMessage = findViewById(R.id.status_message)
         uptimeText = findViewById(R.id.uptime_text)
         currentServerText = findViewById(R.id.current_server_text)
-        powerButton = findViewById(R.id.power_button).also { btn ->
+        powerButton = findViewById<FrameLayout>(R.id.power_button).also { btn ->
             val size = ThemeKit.dimension(this, R.attr.themePowerSize)
             if (size > 0) btn.layoutParams = btn.layoutParams.apply {
                 width = size
