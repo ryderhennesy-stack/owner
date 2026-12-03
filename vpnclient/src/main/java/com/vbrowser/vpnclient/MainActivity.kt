@@ -105,6 +105,7 @@ class MainActivity : AppCompatActivity() {
     private var lastTxBytes = -1L
     private var lastSpeedTime = 0L
     private var adsLogOffset = 0L
+    private var accessCheckRunId = 0
     private val testExecutor: ExecutorService = Executors.newFixedThreadPool(8)
     private val latencyMap = HashMap<Int, Int>()
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -1900,10 +1901,15 @@ class MainActivity : AppCompatActivity() {
      * Каждая платформа проверяется параллельно, статусы обновляются в диалоге живьём:
      * «работает» (зелёный) / «ограничен» (красный). Итог — вердикт про белый список РФ.
      */
+    /**
+     * Проверка реального доступа к известным платформам и белому списку РФ.
+     * Список прокручивается; кнопки «Обновить» и «Закрыть» прямо в диалоге.
+     * Статусы обновляются живьём: «работает» (зелёный) / «ограничен» (красный).
+     */
     private fun showAccessCheck() {
         val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(24), dp(14), dp(24), dp(8))
+            setPadding(dp(24), dp(10), dp(24), dp(8))
         }
         val summary = TextView(this).apply {
             textSize = 14f
@@ -1915,7 +1921,7 @@ class MainActivity : AppCompatActivity() {
             val row = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, dp(9), 0, dp(9))
+                setPadding(0, dp(8), 0, dp(8))
             }
             val name = TextView(this).apply {
                 textSize = 15f
@@ -1932,29 +1938,72 @@ class MainActivity : AppCompatActivity() {
             container.addView(row)
             name to status
         }
-        VpnDialog.Builder(this)
+        // Кнопка «Обновить»
+        val refreshButton = TextView(this).apply {
+            gravity = android.view.Gravity.CENTER
+            textSize = 14f
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            text = getString(R.string.action_refresh)
+            background = ThemeKit.drawable(this@MainActivity, R.attr.bgPill)
+            setTextColor(ThemeKit.onSurface(this@MainActivity))
+            isClickable = true
+            isFocusable = true
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(44)
+            ).apply { topMargin = dp(10) }
+        }
+        container.addView(refreshButton)
+        // Прокрутка: список большой, диалог должен листаться
+        val scroll = android.widget.ScrollView(this).apply {
+            isVerticalScrollBarEnabled = true
+            addView(container)
+        }
+        val dialog = VpnDialog.Builder(this)
             .setTitle(getString(R.string.access_check_title))
-            .setView(container)
-            .setNegativeButton(getString(R.string.action_cancel), null)
-            .show()
+            .setView(scroll)
+            .setPositiveButton(getString(R.string.action_close), null)
+            .create()
+        refreshButton.setOnClickListener { startAccessCheckRun(container, summary, rows) }
+        dialog.show()
+        startAccessCheckRun(container, summary, rows)
+    }
 
-        val done = AtomicInteger(0)
+    /** Один прогон проверки доступа; повторные прогоны сбрасывают статусы и вердикт. */
+    private fun startAccessCheckRun(
+        container: android.widget.LinearLayout,
+        summary: TextView,
+        rows: List<Pair<TextView, TextView>>
+    ) {
+        val runId = ++accessCheckRunId
+        summary.text = getString(R.string.access_check_running)
+        // Убираем вердикт прошлого прогона (он добавляется в конец контейнера)
+        while (container.childCount > rows.size + 2) {
+            container.removeViewAt(container.childCount - 1)
+        }
+        rows.forEach { (_, status) ->
+            status.text = getString(R.string.access_checking)
+            status.setTextColor(ThemeKit.onSurfaceAlpha(this, 0xCC))
+        }
         val total = AccessChecker.PLATFORMS.size
+        val done = AtomicInteger(0)
         val results = java.util.Collections.synchronizedMap(mutableMapOf<AccessChecker.Platform, AccessChecker.Result>())
         AccessChecker.PLATFORMS.forEachIndexed { index, platform ->
             testExecutor.execute {
                 val result = AccessChecker.check(platform)
                 results[platform] = result
+                if (accessCheckRunId != runId) return@execute
                 runOnUiThread {
+                    if (accessCheckRunId != runId) return@runOnUiThread
                     val status = rows[index].second
                     when (result.status) {
                         AccessChecker.Status.OK -> {
                             status.text = getString(R.string.access_works)
-                            status.setTextColor(ThemeKit.connected(this@MainActivity))
+                            status.setTextColor(ThemeKit.connected(this))
                         }
                         AccessChecker.Status.RESTRICTED -> {
                             status.text = getString(R.string.access_restricted)
-                            status.setTextColor(ThemeKit.error(this@MainActivity))
+                            status.setTextColor(ThemeKit.error(this))
                         }
                     }
                     if (result.latencyMs >= 0) {
@@ -1970,17 +2019,20 @@ class MainActivity : AppCompatActivity() {
                             append("\n")
                             append(getString(R.string.access_rf_ok_fmt, rfOk, rf.size))
                         }
-                        summary.setTextColor(ThemeKit.onSurfaceAlpha(this@MainActivity, 0xCC))
                         val verdict = when {
                             rfOk < rf.size -> getString(R.string.access_rf_blocked)
                             intlOk == intl.size -> getString(R.string.access_all_ok)
                             else -> getString(R.string.access_rf_whitelist)
                         }
-                        val verdictView = TextView(this@MainActivity).apply {
+                        summary.setTextColor(
+                            if (verdict == getString(R.string.access_all_ok)) ThemeKit.connected(this)
+                            else ThemeKit.accent(this)
+                        )
+                        val verdictView = TextView(this).apply {
                             textSize = 14f
                             setTextColor(
-                                if (verdict == getString(R.string.access_all_ok)) ThemeKit.connected(this@MainActivity)
-                                else ThemeKit.accent(this@MainActivity)
+                                if (verdict == getString(R.string.access_all_ok)) ThemeKit.connected(this)
+                                else ThemeKit.accent(this)
                             )
                             text = verdict
                             setPadding(0, dp(10), 0, 0)

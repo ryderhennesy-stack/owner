@@ -20,6 +20,8 @@
     <string name="action_test_servers">Проверить серверы</string>
     <string name="action_add">Добавить</string>
     <string name="action_delete">Удалить</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="action_close">Закрыть</string>
     <string name="action_cancel">Отмена</string>
     <string name="servers_header">Серверы</string>
     <string name="servers_empty">Нет серверов. Добавьте ссылку vless://, vmess://, trojan://, ss:// или ссылку на подписку</string>
