@@ -105,12 +105,6 @@ class MainActivity : AppCompatActivity() {
     private var connectedAt = 0L
     private var autoConnectAttempted = false
 
-    companion object {
-        private const val SCENARIO_PRIVACY = 1
-        private const val SCENARIO_AI = 2
-        private const val SCENARIO_STANDARD = 3
-    }
-
     private lateinit var speedGraph: SpeedGraphView
     private lateinit var adsBlockedText: TextView
 
@@ -2068,6 +2062,9 @@ class MainActivity : AppCompatActivity() {
     private fun prefs() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
+        private const val SCENARIO_PRIVACY = 1
+        private const val SCENARIO_AI = 2
+        private const val SCENARIO_STANDARD = 3
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
         private const val PING_TIMEOUT_MS = 3000
         private const val PING_GOOD_MS = 200
