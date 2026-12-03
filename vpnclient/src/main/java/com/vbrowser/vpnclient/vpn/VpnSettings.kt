@@ -304,19 +304,26 @@ object VpnSettings {
     fun rootMode(context: Context): Boolean = prefs(context).getBoolean(KEY_ROOT_MODE, false)
     fun setRootMode(context: Context, v: Boolean) = put(context, KEY_ROOT_MODE, v)
 
-    data class DnsPreset(val label: String, val primary: String, val secondary: String, val note: String)
+    data class DnsPreset(
+        val label: String,
+        val primary: String,
+        val secondary: String,
+        val note: String,
+        val tag: String = ""
+    )
 
-    /** Публичные DNS-резолверы для быстрого выбора. */
+    /** Публичные DNS-резолверы для быстрого выбора. tag — метка в скобках перед пунктом. */
     fun dnsPresets(): List<DnsPreset> = listOf(
-        DnsPreset("Cloudflare", "1.1.1.1", "1.0.0.1", "быстрый, без цензуры"),
-        DnsPreset("Quad9 — нейросети", "9.9.9.9", "149.112.112.112", "для ChatGPT/Gemini, без блокировок"),
+        DnsPreset("Cloudflare", "1.1.1.1", "1.0.0.1", "быстрый, без цензуры", tag = "быстрый"),
+        DnsPreset("Quad9", "9.9.9.9", "149.112.112.112", "для ChatGPT/Gemini, без блокировок", tag = "нейросети"),
+        DnsPreset("Comss.one", "83.220.169.155", "212.109.195.93", "доступ к сервисам, ушедшим из РФ (ChatGPT, Copilot и др.), работает без VPN", tag = "нерезиденты"),
         DnsPreset("Google", "8.8.8.8", "8.8.4.4", "классика"),
-        DnsPreset("AdGuard", "94.140.14.14", "94.140.15.15", "блокирует рекламу"),
+        DnsPreset("AdGuard", "94.140.14.14", "94.140.15.15", "блокирует рекламу", tag = "реклама"),
         DnsPreset("OpenDNS", "208.67.222.222", "208.67.220.220", "Cisco"),
         DnsPreset("dns.sb", "185.222.222.222", "45.11.45.11", "без цензуры"),
         DnsPreset("Mullvad", "194.242.2.2", "194.242.2.3", "без логов"),
         DnsPreset("ControlD", "76.76.2.0", "76.76.10.0", "без фильтров"),
-        DnsPreset("Яндекс", "77.88.8.8", "77.88.8.1", "РФ")
+        DnsPreset("Яндекс", "77.88.8.8", "77.88.8.1", "российский резолвер", tag = "RU")
     )
 
     /** Собирает опции ядра из настроек для генерации конфига Xray. */

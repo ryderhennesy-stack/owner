@@ -767,7 +767,8 @@ class SettingsActivity : AppCompatActivity() {
         val options = Array(presets.size + 1) { i ->
             if (i < presets.size) {
                 val p = presets[i]
-                p.label + " \u00b7 " + p.primary + " (" + p.note + ")"
+                val marker = if (p.tag.isNotEmpty()) "(" + p.tag + ") " else ""
+                marker + p.label + " \u00b7 " + p.primary + " (" + p.note + ")"
             } else {
                 getString(R.string.dns_preset_custom)
             }
