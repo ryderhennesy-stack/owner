@@ -1944,7 +1944,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 14f
             setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
             text = getString(R.string.action_refresh)
-            background = ThemeKit.drawable(this@MainActivity, R.attr.bgPill)
+            background = androidx.core.content.ContextCompat.getDrawable(this@MainActivity, ThemeKit.drawable(this@MainActivity, R.attr.bgPill))
             setTextColor(ThemeKit.onSurface(this@MainActivity))
             isClickable = true
             isFocusable = true
@@ -2031,8 +2031,8 @@ class MainActivity : AppCompatActivity() {
                         val verdictView = TextView(this).apply {
                             textSize = 14f
                             setTextColor(
-                                if (verdict == getString(R.string.access_all_ok)) ThemeKit.connected(this)
-                                else ThemeKit.accent(this)
+                                if (verdict == getString(R.string.access_all_ok)) ThemeKit.connected(this@MainActivity)
+                                else ThemeKit.accent(this@MainActivity)
                             )
                             text = verdict
                             setPadding(0, dp(10), 0, 0)
