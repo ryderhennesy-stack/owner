@@ -1680,7 +1680,7 @@ class MainActivity : AppCompatActivity() {
     /** Диагностика в один тап: сервер, DNS, сайт через туннель. */
     /** Проверка DNS-пресетов на доступ к нейросетям (раздел «Инструменты»). */
     private fun showDnsAccessCheck() {
-        toast(R.string.dns_check_running)
+        toast(getString(R.string.dns_check_running))
         val presets = VpnSettings.dnsPresets()
         Thread {
             val results = DnsTester.testAll(presets.map { it.label to it.primary })

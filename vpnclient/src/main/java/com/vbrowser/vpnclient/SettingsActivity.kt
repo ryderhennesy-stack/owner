@@ -795,7 +795,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** Параллельная проверка всех DNS-пресетов: отвечает ли сервер и есть ли доступ к нейросетям. */
     private fun runDnsAccessCheck() {
-        toast(R.string.dns_check_running)
+        toast(getString(R.string.dns_check_running))
         val presets = VpnSettings.dnsPresets()
         Thread {
             val results = DnsTester.testAll(presets.map { it.label to it.primary })
