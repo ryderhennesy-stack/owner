@@ -195,6 +195,14 @@
     <string name="theme_ftag">Friendly Thug</string>
     <string name="setting_ad_block">Блокировка рекламы и трекеров</string>
     <string name="dns_preset_title">Выбор DNS-сервера</string>
+    <string name="dns_preset_check">Проверить доступ к нейросетям (все сервера)</string>
+    <string name="dns_check_button">Проверить DNS на доступ к нейросетям</string>
+    <string name="tools_dns_hint">Какие DNS-сервера из списка дают доступ к ChatGPT, Gemini и Claude без VPN</string>
+    <string name="dns_check_running">Проверяю DNS-сервера — это займёт до минуты…</string>
+    <string name="dns_check_title">Доступ к нейросетям через DNS</string>
+    <string name="dns_check_access_fmt">доступ %1$d/%2$d</string>
+    <string name="dns_check_no_reply">нет ответа</string>
+    <string name="dns_check_note">Проверка выполняется с текущего подключения: сервер должен отвечать и открывать соединение с ИИ-сервисами по адресам, которые он возвращает. Выбирай вариант с \u2713 и наименьшим временем.</string>
     <string name="dns_preset_custom">Своё значение…</string>
     <string name="setting_dns_only">Только DNS (работает без подписки)</string>
     <string name="current_dns_fmt">Только DNS · %1$s</string>

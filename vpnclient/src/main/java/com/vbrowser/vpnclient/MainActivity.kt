@@ -47,6 +47,7 @@ import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
 import com.vbrowser.vpnclient.vpn.SpeedTester
+import com.vbrowser.vpnclient.vpn.DnsTester
 import com.vbrowser.vpnclient.vpn.UpdateChecker
 import com.vbrowser.vpnclient.vpn.TrafficStatsStore
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
@@ -234,6 +235,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_refresh).setOnClickListener { refreshSubscription() }
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
         findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
+        findViewById<View>(R.id.button_dns_check).setOnClickListener { showDnsAccessCheck() }
         findViewById<View>(R.id.button_best).setOnClickListener { connectToBestServer() }
         findViewById<View>(R.id.mode_perf).setOnClickListener {
             setResourceMode(VpnSettings.RESOURCE_MODE_PERFORMANCE)
@@ -341,6 +343,7 @@ class MainActivity : AppCompatActivity() {
             R.id.button_test,
             R.id.button_speedtest,
             R.id.button_best,
+            R.id.button_dns_check,
             R.id.reconnect_button
         ).forEach { id ->
             val view = findViewById<View>(id) ?: return@forEach
@@ -1675,6 +1678,40 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Диагностика в один тап: сервер, DNS, сайт через туннель. */
+    /** Проверка DNS-пресетов на доступ к нейросетям (раздел «Инструменты»). */
+    private fun showDnsAccessCheck() {
+        toast(R.string.dns_check_running)
+        val presets = VpnSettings.dnsPresets()
+        Thread {
+            val results = DnsTester.testAll(presets.map { it.label to it.primary })
+                .sortedWith(
+                    compareByDescending<DnsTester.Result> { it.hasAiAccess }
+                        .thenByDescending { it.aiOk }
+                        .thenBy { if (it.latencyMs < 0) Int.MAX_VALUE else it.latencyMs }
+                )
+            val sb = StringBuilder()
+            for (r in results) {
+                if (r.reachable) {
+                    sb.append("\u2713 ").append(r.label).append(" \u00b7 ")
+                    if (r.latencyMs >= 0) sb.append(r.latencyMs).append(" \u043c\u0441 \u00b7 ")
+                    sb.append(getString(R.string.dns_check_access_fmt, r.aiOk, r.aiTotal))
+                } else {
+                    sb.append("\u2717 ").append(r.label).append(" \u2014 ").append(getString(R.string.dns_check_no_reply))
+                }
+                sb.append("\n")
+            }
+            sb.append("\n").append(getString(R.string.dns_check_note))
+            val text = sb.toString()
+            runOnUiThread {
+                VpnDialog.Builder(this)
+                    .setTitle(getString(R.string.dns_check_title))
+                    .setMessage(text)
+                    .setPositiveButton(getString(R.string.action_cancel), null)
+                    .show()
+            }
+        }.start()
+    }
+
     private fun runDiagnostics() {
         toast(getString(R.string.diag_running))
         testExecutor.execute {

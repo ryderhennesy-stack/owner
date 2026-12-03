@@ -31,6 +31,7 @@ import androidx.core.os.LocaleListCompat
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnSettings
+import com.vbrowser.vpnclient.vpn.DnsTester
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -764,9 +765,11 @@ class SettingsActivity : AppCompatActivity() {
     private fun showDnsPresetDialog() {
         val presets = VpnSettings.dnsPresets()
         val current = VpnSettings.vpnDns(this)
-        val options = Array(presets.size + 1) { i ->
-            if (i < presets.size) {
-                val p = presets[i]
+        val options = Array(presets.size + 2) { i ->
+            if (i == 0) {
+                getString(R.string.dns_preset_check)
+            } else if (i <= presets.size) {
+                val p = presets[i - 1]
                 val marker = if (p.tag.isNotEmpty()) "(" + p.tag + ") " else ""
                 marker + p.label + " \u00b7 " + p.primary + " (" + p.note + ")"
             } else {
@@ -776,16 +779,57 @@ class SettingsActivity : AppCompatActivity() {
         VpnDialog.Builder(this)
             .setTitle(getString(R.string.dns_preset_title))
             .setItems(options) { _, which ->
-                if (which < presets.size) {
-                    val p = presets[which]
-                    val value = p.primary + ", " + p.secondary
-                    VpnSettings.setVpnDns(this, value)
-                } else {
-                    showTextDialog(R.string.setting_vpn_dns, current) { v -> VpnSettings.setVpnDns(this, v) }
+                when {
+                    which == 0 -> runDnsAccessCheck()
+                    which <= presets.size -> {
+                        val p = presets[which - 1]
+                        val value = p.primary + ", " + p.secondary
+                        VpnSettings.setVpnDns(this, value)
+                    }
+                    else -> showTextDialog(R.string.setting_vpn_dns, current) { v -> VpnSettings.setVpnDns(this, v) }
                 }
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
+    }
+
+    /** Параллельная проверка всех DNS-пресетов: отвечает ли сервер и есть ли доступ к нейросетям. */
+    private fun runDnsAccessCheck() {
+        toast(R.string.dns_check_running)
+        val presets = VpnSettings.dnsPresets()
+        Thread {
+            val results = DnsTester.testAll(presets.map { it.label to it.primary })
+                .sortedWith(
+                    compareByDescending<com.vbrowser.vpnclient.vpn.DnsTester.Result> { it.hasAiAccess }
+                        .thenByDescending { it.aiOk }
+                        .thenBy { if (it.latencyMs < 0) Int.MAX_VALUE else it.latencyMs }
+                )
+            val sb = StringBuilder()
+            for (r in results) {
+                when {
+                    r.reachable -> {
+                        sb.append("\u2713 ")
+                        sb.append(r.label)
+                        sb.append(" \u00b7 ")
+                        if (r.latencyMs >= 0) {
+                            sb.append(r.latencyMs).append(" \u043c\u0441 \u00b7 ")
+                        }
+                        sb.append(getString(R.string.dns_check_access_fmt, r.aiOk, r.aiTotal))
+                        sb.append("\n")
+                    }
+                    else -> sb.append("\u2717 ").append(r.label).append(" \u2014 ").append(getString(R.string.dns_check_no_reply)).append("\n")
+                }
+            }
+            sb.append("\n").append(getString(R.string.dns_check_note))
+            val text = sb.toString()
+            runOnUiThread {
+                VpnDialog.Builder(this)
+                    .setTitle(getString(R.string.dns_check_title))
+                    .setMessage(text)
+                    .setPositiveButton(getString(R.string.action_cancel), null)
+                    .show()
+            }
+        }.start()
     }
 
     private fun showDesignDialog() {
