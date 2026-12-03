@@ -224,6 +224,7 @@ class MainActivity : AppCompatActivity() {
                 height = size
             }
         }
+        applyThemeLayout()
         reconnectButton = findViewById(R.id.reconnect_button)
         serversContainer = findViewById(R.id.servers_container)
         serversEmpty = findViewById(R.id.servers_empty)
@@ -486,6 +487,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Один раз после установки: выбор темы оформления. */
+    /**
+     * Раскладочные отличия темы: у OS-тем (One UI, HyperOS, Google, Metro, Win11, Linux)
+     * навигация — плоская панель во всю ширину (margin 0), у iOS-подобных — плавающая пилюля.
+     * Размер заголовка тоже задаётся темой (Metro — крупный, с CAPS).
+     */
+    private fun applyThemeLayout() {
+        val nav = findViewById<LinearLayout>(R.id.bottom_nav)
+        val margin = ThemeKit.dimension(this, R.attr.themeNavMargin)
+        if (nav != null && margin >= 0) {
+            val lp = nav.layoutParams
+            if (lp is FrameLayout.LayoutParams) {
+                lp.setMargins(margin, dp(8), margin, margin)
+                nav.layoutParams = lp
+            } else if (lp is LinearLayout.LayoutParams) {
+                lp.setMargins(margin, dp(8), margin, margin)
+                nav.layoutParams = lp
+            }
+        }
+        val title = findViewById<TextView>(R.id.title_text)
+        val titleSize = ThemeKit.dimension(this, R.attr.themeTitleSize)
+        if (title != null && titleSize > 0) {
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, titleSize.toFloat())
+        }
+    }
+
     private fun maybeShowThemeOnboarding() {
         if (prefs().getBoolean(KEY_ONBOARDING, false)) return
         prefs().edit().putBoolean(KEY_ONBOARDING, true).apply()

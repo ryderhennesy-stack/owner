@@ -5,6 +5,8 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import java.net.InetSocketAddress
@@ -378,9 +380,10 @@ object SpeedTester {
                 while (startedAt.get() == 0L ||
                     System.currentTimeMillis() - startedAt.get() < MAX_DURATION_MS
                 ) {
+                    val body = payload.toRequestBody("application/octet-stream".toMediaType())
                     val request = Request.Builder()
                         .url(UPLOAD_URL)
-                        .post(payload)
+                        .post(body)
                         .build()
                     val started = System.currentTimeMillis()
                     client.newCall(request).execute().use { response ->

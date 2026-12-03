@@ -17,4 +17,16 @@
     <attr name="themeTitleAllCaps" format="boolean" />
     <attr name="themeNavLabels" format="boolean" />
     <attr name="themePowerSize" format="dimension" />
+    <!-- Стиль нижней навигации: pill (плавающая) или bar (плоская во всю ширину) -->
+    <attr name="themeNavStyle" format="string" />
+    <!-- Отступы навигации от краёв экрана -->
+    <attr name="themeNavMargin" format="dimension" />
+    <!-- Размер заголовка экрана -->
+    <attr name="themeTitleSize" format="dimension" />
+    <!-- Стиль нижней навигации: pill (плавающая) или bar (плоская во всю ширину) -->
+    <attr name="themeNavStyle" format="string" />
+    <!-- Отступы навигации от краёв экрана -->
+    <attr name="themeNavMargin" format="dimension" />
+    <!-- Размер заголовка экрана -->
+    <attr name="themeTitleSize" format="dimension" />
 </resources>
