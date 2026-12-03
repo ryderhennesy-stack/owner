@@ -177,7 +177,7 @@ class VpnTunnelService : VpnService() {
             return
         }
         if (!RootManager.hasSu()) {
-            ConnectionLog.log(this, "Ошибка: root (su) недоступен")
+            ConnectionLog.log(this, "Ошибка: root (su) недоступен. " + RootManager.lastError.take(250))
             updateState(STATE_DISCONNECTED, getString(R.string.toast_root_unavailable))
             stopTunnel()
             return
@@ -201,7 +201,7 @@ class VpnTunnelService : VpnService() {
         val appUid = android.os.Process.myUid()
         val applied = RootManager.applyRedirects(ROOT_TCP_PORT, ROOT_DNS_PORT, appUid, VpnSettings.bypassLan(this))
         if (!applied) {
-            ConnectionLog.log(this, "Ошибка: не удалось применить iptables-правила")
+            ConnectionLog.log(this, "Ошибка: не удалось применить iptables-правила. " + RootManager.lastError.take(250))
             updateState(STATE_DISCONNECTED, getString(R.string.toast_root_unavailable))
             stopTunnel()
             return

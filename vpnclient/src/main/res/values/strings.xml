@@ -85,6 +85,13 @@
     <string name="speed_fmt">↓ %1$s • ↑ %2$s</string>
     <string name="button_speedtest">Проверить скорость</string>
     <string name="speed_testing">Измеряю скорость загрузки…</string>
+    <string name="speed_ping">Пинг</string>
+    <string name="speed_download">Загрузка</string>
+    <string name="speed_upload">Отдача</string>
+    <string name="speed_measuring">измеряю…</string>
+    <string name="speed_ms">мс</string>
+    <string name="speed_unit">Мбит/с</string>
+    <string name="speed_unavailable">недоступно</string>
     <string name="speed_result_fmt">Скорость: %.1f Мбит/с</string>
     <string name="speed_test_failed">Не удалось выполнить тест скорости</string>
     <string name="button_best">Подключить лучший сервер</string>
@@ -203,6 +210,11 @@
     <string name="dns_check_access_fmt">доступ %1$d/%2$d</string>
     <string name="dns_check_no_reply">нет ответа</string>
     <string name="dns_check_note">Проверка выполняется с текущего подключения: сервер должен отвечать и открывать соединение с ИИ-сервисами по адресам, которые он возвращает. Выбирай вариант с \u2713 и наименьшим временем.</string>
+    <string name="dns_auto_button">Авто-подбор рабочего DNS</string>
+    <string name="tools_dns_auto_hint">Сам проверит все сервера, выберет рабочий (с доступом к нейросетям) и сразу подключится</string>
+    <string name="dns_auto_running">Подбираю лучший DNS-сервер…</string>
+    <string name="dns_auto_done_fmt">Выбран DNS: %1$s (%2$s) — подключаю</string>
+    <string name="dns_auto_none">Ни один DNS-сервер не ответил — проверь интернет</string>
     <string name="dns_preset_custom">Своё значение…</string>
     <string name="setting_dns_only">Только DNS (работает без подписки)</string>
     <string name="current_dns_fmt">Только DNS · %1$s</string>

@@ -236,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
         findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
         findViewById<View>(R.id.button_dns_check).setOnClickListener { showDnsAccessCheck() }
+        findViewById<View>(R.id.button_dns_auto).setOnClickListener { runDnsAutoSelect() }
         findViewById<View>(R.id.button_best).setOnClickListener { connectToBestServer() }
         findViewById<View>(R.id.mode_perf).setOnClickListener {
             setResourceMode(VpnSettings.RESOURCE_MODE_PERFORMANCE)
@@ -344,6 +345,7 @@ class MainActivity : AppCompatActivity() {
             R.id.button_speedtest,
             R.id.button_best,
             R.id.button_dns_check,
+            R.id.button_dns_auto,
             R.id.reconnect_button
         ).forEach { id ->
             val view = findViewById<View>(id) ?: return@forEach
@@ -763,14 +765,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSpeedTestDialog() {
-        val message = TextView(this)
-        message.setPadding(dp(24), dp(12), dp(24), dp(8))
-        message.textSize = 15f
-        message.setTextColor(ThemeKit.onSurface(this))
-        message.text = getString(R.string.speed_testing)
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(24), dp(14), dp(24), dp(8))
+        }
+        val pingValue = TextView(this).apply {
+            textSize = 15f
+            setTextColor(ThemeKit.onSurface(this@MainActivity))
+            text = getString(R.string.speed_ping) + ": " + getString(R.string.speed_measuring)
+        }
+        val downloadValue = TextView(this).apply {
+            textSize = 15f
+            setTextColor(ThemeKit.onSurface(this@MainActivity))
+            text = getString(R.string.speed_download) + ": " + getString(R.string.speed_measuring)
+        }
+        val uploadValue = TextView(this).apply {
+            textSize = 15f
+            setTextColor(ThemeKit.onSurface(this@MainActivity))
+            text = getString(R.string.speed_upload) + ": " + getString(R.string.speed_measuring)
+        }
+        container.addView(pingValue)
+        container.addView(downloadValue)
+        container.addView(uploadValue)
         val dialog = VpnDialog.Builder(this)
             .setTitle(getString(R.string.button_speedtest))
-            .setView(message)
+            .setView(container)
             .setNegativeButton(getString(R.string.action_cancel), null)
             .create()
         dialog.show()
@@ -778,30 +797,51 @@ class MainActivity : AppCompatActivity() {
             try {
                 val useProxy = VpnSettings.localProxy(this)
                 val httpPort = VpnSettings.httpPort(this)
-                val mbps = SpeedTester.measureMbps(useProxy, httpPort) { live, _ ->
-                    runOnUiThread {
-                        message.text = String.format(
-                            Locale.US,
-                            getString(R.string.speed_result_fmt),
-                            live
-                        )
+                val result = SpeedTester.measureFull(
+                    useProxy,
+                    httpPort,
+                    onPing = { ping ->
+                        runOnUiThread {
+                            pingValue.text = getString(R.string.speed_ping) + ": " +
+                                ping + " " + getString(R.string.speed_ms)
+                        }
+                    },
+                    onDownload = { live ->
+                        runOnUiThread {
+                            downloadValue.text = getString(R.string.speed_download) + ": " +
+                                String.format(Locale.US, "%.1f", live) + " " + getString(R.string.speed_unit)
+                        }
+                    },
+                    onUpload = { live ->
+                        runOnUiThread {
+                            uploadValue.text = getString(R.string.speed_upload) + ": " +
+                                String.format(Locale.US, "%.1f", live) + " " + getString(R.string.speed_unit)
+                        }
                     }
-                }
+                )
                 runOnUiThread {
-                    message.text = String.format(
-                        Locale.US,
-                        getString(R.string.speed_result_fmt),
-                        mbps
-                    )
-                    toast(String.format(Locale.US, getString(R.string.speed_result_fmt), mbps))
+                    if (result.pingMs >= 0) {
+                        pingValue.text = getString(R.string.speed_ping) + ": " +
+                            result.pingMs + " " + getString(R.string.speed_ms)
+                    } else {
+                        pingValue.text = getString(R.string.speed_ping) + ": " + getString(R.string.speed_unavailable)
+                    }
+                    downloadValue.text = getString(R.string.speed_download) + ": " +
+                        String.format(Locale.US, "%.1f", result.downloadMbps) + " " + getString(R.string.speed_unit)
+                    if (result.uploadMbps > 0) {
+                        uploadValue.text = getString(R.string.speed_upload) + ": " +
+                            String.format(Locale.US, "%.1f", result.uploadMbps) + " " + getString(R.string.speed_unit)
+                    } else {
+                        uploadValue.text = getString(R.string.speed_upload) + ": " + getString(R.string.speed_unavailable)
+                    }
                     val selected = VpnConfigStore.load(this@MainActivity).selectedProfile
-                    saveSpeedResult(selected, mbps)
+                    if (result.downloadMbps > 0) saveSpeedResult(selected, result.downloadMbps)
                     renderServers()
                     renderCurrentServerSpeed()
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    message.text = getString(R.string.speed_test_failed)
+                    downloadValue.text = getString(R.string.speed_test_failed)
                     toast(getString(R.string.speed_test_failed))
                 }
             }
@@ -1708,6 +1748,33 @@ class MainActivity : AppCompatActivity() {
                     .setMessage(text)
                     .setPositiveButton(getString(R.string.action_cancel), null)
                     .show()
+            }
+        }.start()
+    }
+
+    /** Авто-подбор: проверяет все DNS-пресеты, выбирает рабочий и сразу подключается. */
+    private fun runDnsAutoSelect() {
+        toast(getString(R.string.dns_auto_running))
+        val presets = VpnSettings.dnsPresets()
+        Thread {
+            val results = DnsTester.testAll(presets.map { it.label to it.primary })
+            val best = results.filter { it.reachable }
+                .sortedWith(
+                    compareByDescending<DnsTester.Result> { it.hasAiAccess }
+                        .thenByDescending { it.aiOk }
+                        .thenBy { if (it.latencyMs < 0) Int.MAX_VALUE else it.latencyMs }
+                )
+                .firstOrNull()
+            runOnUiThread {
+                if (best == null) {
+                    toast(getString(R.string.dns_auto_none))
+                    return@runOnUiThread
+                }
+                val preset = presets.first { it.label == best.label }
+                VpnSettings.setVpnDns(this, preset.primary + ", " + preset.secondary)
+                val latency = if (best.latencyMs >= 0) best.latencyMs.toString() + " мс" else getString(R.string.dns_check_no_reply)
+                toast(getString(R.string.dns_auto_done_fmt, best.label, latency))
+                startVpnService()
             }
         }.start()
     }
