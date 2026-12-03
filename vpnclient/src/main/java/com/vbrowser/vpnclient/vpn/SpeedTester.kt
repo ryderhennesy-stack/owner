@@ -76,7 +76,7 @@ object SpeedTester {
         }
         // Фолбэк: только download через Cloudflare.
         val fallback = measureMbps(useProxy, httpPort)
-        return SpeedResult(-1, fallback, -1)
+        return SpeedResult(-1, fallback, -1.0)
     }
 
     private fun buildClient(useProxy: Boolean, httpPort: Int): OkHttpClient {
