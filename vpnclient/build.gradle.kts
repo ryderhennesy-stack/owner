@@ -11,8 +11,8 @@ android {
         applicationId = "com.vbrowser.vpnclient"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "3.15.2"
+        versionCode = 32
+        versionName = "3.16.0"
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")

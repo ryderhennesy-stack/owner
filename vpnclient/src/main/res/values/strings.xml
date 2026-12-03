@@ -306,4 +306,15 @@
     <string name="shortcut_toggle">VPN вкл/выкл</string>
     <string name="shortcut_qr">Сканер QR</string>
     <string name="wg_not_supported">WireGuard-профиль: импортируйте ini-конфиг или ссылку wg://</string>
+    <string name="access_check_button">Проверка доступа к сайтам</string>
+    <string name="access_check_title">Доступность платформ</string>
+    <string name="access_check_running">Проверяю доступ…</string>
+    <string name="access_works">работает</string>
+    <string name="access_restricted">ограничен</string>
+    <string name="access_checking">проверка…</string>
+    <string name="access_all_ok">Все ресурсы доступны — интернет без ограничений</string>
+    <string name="access_rf_whitelist">Российские ресурсы работают, зарубежные ограничены — похоже на белый список РФ. Подключите VPN для полного доступа</string>
+    <string name="access_rf_blocked">Недоступны даже российские ресурсы — проверьте интернет-соединение</string>
+    <string name="access_intl_ok_fmt">Зарубежные: %1$d из %2$d работают</string>
+    <string name="access_rf_ok_fmt">РФ: %1$d из %2$d работают</string>
 </resources>

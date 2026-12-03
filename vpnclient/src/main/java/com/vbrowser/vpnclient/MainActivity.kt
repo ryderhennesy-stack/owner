@@ -52,6 +52,7 @@ import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
 import com.vbrowser.vpnclient.vpn.VpnTunnelService
+import com.vbrowser.vpnclient.vpn.AccessChecker
 import com.vbrowser.vpnclient.vpn.SpeedTester
 import com.vbrowser.vpnclient.vpn.DnsTester
 import com.vbrowser.vpnclient.vpn.UpdateChecker
@@ -286,6 +287,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_test).setOnClickListener { testServers() }
         findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
         findViewById<View>(R.id.button_dns_check).setOnClickListener { showDnsAccessCheck() }
+        findViewById<View>(R.id.button_access_check).setOnClickListener { showAccessCheck() }
         findViewById<View>(R.id.button_dns_auto).setOnClickListener { runDnsAutoSelect() }
         findViewById<View>(R.id.button_scenario_privacy).setOnClickListener {
             applyScenario(SCENARIO_PRIVACY, getString(R.string.scenario_privacy))
@@ -422,6 +424,7 @@ class MainActivity : AppCompatActivity() {
             R.id.button_best,
             R.id.button_dns_check,
             R.id.button_dns_auto,
+            R.id.button_access_check,
             R.id.reconnect_button
         ).forEach { id ->
             val view = findViewById<View>(id) ?: return@forEach
@@ -1892,6 +1895,103 @@ class MainActivity : AppCompatActivity() {
 
     /** Диагностика в один тап: сервер, DNS, сайт через туннель. */
     /** Проверка DNS-пресетов на доступ к нейросетям (раздел «Инструменты»). */
+    /**
+     * Проверка реального доступа к известным платформам и белому списку РФ.
+     * Каждая платформа проверяется параллельно, статусы обновляются в диалоге живьём:
+     * «работает» (зелёный) / «ограничен» (красный). Итог — вердикт про белый список РФ.
+     */
+    private fun showAccessCheck() {
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(24), dp(14), dp(24), dp(8))
+        }
+        val summary = TextView(this).apply {
+            textSize = 14f
+            setTextColor(ThemeKit.onSurfaceAlpha(this@MainActivity, 0xCC))
+            text = getString(R.string.access_check_running)
+        }
+        container.addView(summary)
+        val rows = AccessChecker.PLATFORMS.map { platform ->
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, dp(9), 0, dp(9))
+            }
+            val name = TextView(this).apply {
+                textSize = 15f
+                setTextColor(ThemeKit.onSurface(this@MainActivity))
+                text = if (platform.isRf) "\uD83C\uDDF7\uD83C\uDDFA " + platform.name else platform.name
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val status = TextView(this).apply {
+                textSize = 14f
+                text = getString(R.string.access_checking)
+            }
+            row.addView(name)
+            row.addView(status)
+            container.addView(row)
+            name to status
+        }
+        VpnDialog.Builder(this)
+            .setTitle(getString(R.string.access_check_title))
+            .setView(container)
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .show()
+
+        val done = AtomicInteger(0)
+        val total = AccessChecker.PLATFORMS.size
+        val results = java.util.Collections.synchronizedMap(mutableMapOf<AccessChecker.Platform, AccessChecker.Result>())
+        AccessChecker.PLATFORMS.forEachIndexed { index, platform ->
+            testExecutor.execute {
+                val result = AccessChecker.check(platform)
+                results[platform] = result
+                runOnUiThread {
+                    val status = rows[index].second
+                    when (result.status) {
+                        AccessChecker.Status.OK -> {
+                            status.text = getString(R.string.access_works)
+                            status.setTextColor(ThemeKit.connected(this@MainActivity))
+                        }
+                        AccessChecker.Status.RESTRICTED -> {
+                            status.text = getString(R.string.access_restricted)
+                            status.setTextColor(ThemeKit.error(this@MainActivity))
+                        }
+                    }
+                    if (result.latencyMs >= 0) {
+                        status.text = status.text.toString() + " · " + result.latencyMs + " мс"
+                    }
+                    if (done.incrementAndGet() == total) {
+                        val rf = results.values.filter { it.platform.isRf }
+                        val intl = results.values.filter { !it.platform.isRf }
+                        val rfOk = rf.count { it.status == AccessChecker.Status.OK }
+                        val intlOk = intl.count { it.status == AccessChecker.Status.OK }
+                        summary.text = buildString {
+                            append(getString(R.string.access_intl_ok_fmt, intlOk, intl.size))
+                            append("\n")
+                            append(getString(R.string.access_rf_ok_fmt, rfOk, rf.size))
+                        }
+                        summary.setTextColor(ThemeKit.onSurfaceAlpha(this@MainActivity, 0xCC))
+                        val verdict = when {
+                            rfOk < rf.size -> getString(R.string.access_rf_blocked)
+                            intlOk == intl.size -> getString(R.string.access_all_ok)
+                            else -> getString(R.string.access_rf_whitelist)
+                        }
+                        val verdictView = TextView(this@MainActivity).apply {
+                            textSize = 14f
+                            setTextColor(
+                                if (verdict == getString(R.string.access_all_ok)) ThemeKit.connected(this@MainActivity)
+                                else ThemeKit.accent(this@MainActivity)
+                            )
+                            text = verdict
+                            setPadding(0, dp(10), 0, 0)
+                        }
+                        container.addView(verdictView)
+                    }
+                }
+            }
+        }
+    }
+
     private fun showDnsAccessCheck() {
         toast(getString(R.string.dns_check_running))
         val presets = VpnSettings.dnsPresets()
