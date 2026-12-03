@@ -208,7 +208,30 @@ class VpnTunnelService : VpnService() {
             options
         )
         val appUid = android.os.Process.myUid()
-        val applied = RootManager.applyRedirects(ROOT_TCP_PORT, ROOT_DNS_PORT, appUid, VpnSettings.bypassLan(this))
+        // Раздельное туннелирование в root-режиме: маршрутизация по UID через iptables.
+        val splitApps = VpnSettings.splitApps(this)
+        val blockUids: List<Int>
+        val allowUids: List<Int>
+        when (VpnSettings.splitMode(this)) {
+            VpnSettings.SPLIT_MODE_BLOCK -> {
+                blockUids = splitApps.mapNotNull { uidOf(it) }
+                allowUids = emptyList()
+                ConnectionLog.log(this, "Split: не пускаем в VPN " + blockUids.size + " приложений")
+            }
+            VpnSettings.SPLIT_MODE_ALLOW -> {
+                blockUids = emptyList()
+                allowUids = splitApps.mapNotNull { uidOf(it) }
+                ConnectionLog.log(this, "Split: пускаем через VPN " + allowUids.size + " приложений")
+            }
+            else -> {
+                blockUids = emptyList()
+                allowUids = emptyList()
+            }
+        }
+        val applied = RootManager.applyRedirects(
+            ROOT_TCP_PORT, ROOT_DNS_PORT, appUid, VpnSettings.bypassLan(this),
+            blockUids, allowUids
+        )
         if (!applied) {
             ConnectionLog.log(this, "Ошибка: не удалось применить iptables-правила. " + RootManager.lastError.take(250))
             updateState(STATE_DISCONNECTED, getString(R.string.toast_root_unavailable))
@@ -222,6 +245,14 @@ class VpnTunnelService : VpnService() {
             RootManager.removeRedirects()
             ConnectionLog.log(this, "Root-режим: правила iptables сняты")
         }
+    }
+
+    /** UID приложения по пакету; null, если приложение не найдено/деинсталлировано. */
+    private fun uidOf(packageName: String): Int? = try {
+        val uid = packageManager.getPackageUid(packageName, 0)
+        if (uid > 0) uid else null
+    } catch (_: Exception) {
+        null
     }
 
     private fun runProxyTunnel(config: VpnConfig) {

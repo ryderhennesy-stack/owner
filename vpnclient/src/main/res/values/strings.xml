@@ -118,6 +118,10 @@
     <string name="tools_ping_hint">Пинг всех серверов из списка</string>
     <string name="tools_best_hint">Автоматический выбор самого быстрого сервера и подключение</string>
     <string name="tools_system_hint">Открыть системный раздел Android для управления VPN</string>
+    <string name="split_selected_fmt">Выбрано: %1$d</string>
+    <string name="split_clear">Снять всё</string>
+    <string name="split_apply_hint">Изменения применятся при следующем подключении к VPN</string>
+    <string name="split_empty_warning">Ни одно приложение не выбрано — раздельное туннелирование выключено</string>
     <string name="split_search_hint">Поиск приложений</string>
     <string name="split_no_results">Ничего не найдено</string>
 

@@ -470,17 +470,50 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Приложение в списке выбора: метка, пакет, иконка. */
+    private data class AppEntry(val label: String, val pkg: String, val icon: android.graphics.drawable.Drawable?)
+
     private fun showAppPicker() {
         val apps = installedApps()
         if (apps.isEmpty()) {
             toast(getString(R.string.toast_no_apps))
             return
         }
+        val mode = VpnSettings.splitMode(this)
         val selected = VpnSettings.splitApps(this).toMutableSet()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(12), dp(20), dp(4))
         }
+        // Подсказка: когда применяются изменения
+        container.addView(TextView(this).apply {
+            text = getString(R.string.split_apply_hint)
+            textSize = 12f
+            setTextColor(ThemeKit.onSurfaceAlpha(this@SettingsActivity, 0x99))
+            setPadding(0, 0, 0, dp(8))
+        })
+        // Счётчик выбранных + кнопка «снять всё»
+        val counterBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        val counter = TextView(this).apply {
+            textSize = 13f
+            setTextColor(ThemeKit.accent(this@SettingsActivity))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val clearButton = TextView(this).apply {
+            text = getString(R.string.split_clear)
+            textSize = 13f
+            setTextColor(ThemeKit.error(this@SettingsActivity))
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+        }
+        counterBar.addView(counter)
+        counterBar.addView(clearButton)
+        container.addView(counterBar)
         val search = EditText(this).apply {
             hint = getString(R.string.split_search_hint)
             setSingleLine(true)
@@ -500,17 +533,24 @@ class SettingsActivity : AppCompatActivity() {
         )
         container.addView(scroll)
 
+        var currentFilter = ""
+        fun updateCounter() {
+            counter.text = getString(R.string.split_selected_fmt, selected.size)
+        }
         fun render(filter: String) {
+            currentFilter = filter
             listHost.removeAllViews()
             val query = filter.trim().lowercase()
             var count = 0
-            apps.forEach { (label, pkg) ->
+            apps.forEach { app ->
                 if (query.isNotEmpty() &&
-                    !label.lowercase().contains(query) &&
-                    !pkg.lowercase().contains(query)
+                    !app.label.lowercase().contains(query) &&
+                    !app.pkg.lowercase().contains(query)
                 ) return@forEach
                 count++
-                listHost.addView(appRow(label, pkg, selected))
+                listHost.addView(appRow(app, selected) {
+                    updateCounter()
+                })
             }
             if (count == 0) {
                 val empty = TextView(this).apply {
@@ -522,7 +562,10 @@ class SettingsActivity : AppCompatActivity() {
                 listHost.addView(empty)
             }
         }
-
+        clearButton.setOnClickListener {
+            selected.clear()
+            render(currentFilter)
+        }
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
@@ -530,23 +573,40 @@ class SettingsActivity : AppCompatActivity() {
                 render(search.text.toString())
             }
         })
+        updateCounter()
         render("")
 
+        // Пустой список в режиме «пускать только выбранные» = интернет пропадёт у всех.
+        fun saveSelection(): Boolean {
+            if (selected.isEmpty()) {
+                if (mode != VpnSettings.SPLIT_MODE_OFF) {
+                    VpnSettings.setSplitMode(this, VpnSettings.SPLIT_MODE_OFF)
+                    toast(getString(R.string.split_empty_warning))
+                }
+                VpnSettings.setSplitApps(this, emptySet())
+                rebuildAll()
+                return false
+            }
+            VpnSettings.setSplitApps(this, selected)
+            return true
+        }
         VpnDialog.Builder(this)
             .setTitle(getString(R.string.split_choose_apps))
             .setView(container)
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
-                VpnSettings.setSplitApps(this, selected)
+                saveSelection()
             }
-            .setNegativeButton(getString(R.string.action_cancel), null)
+            .setNegativeButton(getString(R.string.action_cancel)) { _, _ ->
+                saveSelection()
+            }
             .show()
     }
 
-    private fun appRow(label: String, pkg: String, selected: MutableSet<String>): View {
+    private fun appRow(app: AppEntry, selected: MutableSet<String>, onChanged: () -> Unit): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(10), dp(6), dp(10))
+            setPadding(dp(10), dp(8), dp(6), dp(8))
             background = ContextCompat.getDrawable(this@SettingsActivity, ThemeKit.card(this@SettingsActivity))
             val margin = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -557,53 +617,67 @@ class SettingsActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
         }
+        val icon = android.widget.ImageView(this).apply {
+            app.icon?.let { setImageDrawable(it) } ?: setImageResource(android.R.drawable.sym_def_app_icon)
+            val lp = LinearLayout.LayoutParams(dp(38), dp(38))
+            lp.marginEnd = dp(10)
+            layoutParams = lp
+        }
         val text = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val title = TextView(this)
-        title.text = label
+        title.text = app.label
         title.textSize = 15f
         title.setTextColor(ThemeKit.onSurface(this))
         val sub = TextView(this)
-        sub.text = pkg
+        sub.text = app.pkg
         sub.textSize = 11f
         sub.alpha = 0.55f
         text.addView(title)
         text.addView(sub)
         val box = android.widget.CheckBox(this).apply {
-            isChecked = pkg in selected
+            isChecked = app.pkg in selected
             isClickable = false
             isFocusable = false
         }
+        row.addView(icon)
         row.addView(text)
         row.addView(box)
         row.setOnClickListener {
-            if (pkg in selected) {
-                selected.remove(pkg)
+            if (app.pkg in selected) {
+                selected.remove(app.pkg)
                 box.isChecked = false
             } else {
-                selected.add(pkg)
+                selected.add(app.pkg)
                 box.isChecked = true
             }
+            onChanged()
         }
         return row
     }
 
-    private fun installedApps(): List<Pair<String, String>> = try {
+    private fun installedApps(): List<AppEntry> = try {
         packageManager.getInstalledPackages(0)
             .mapNotNull { info ->
                 val pkg = info.packageName ?: return@mapNotNull null
                 if (pkg == packageName) return@mapNotNull null
+                val appInfo = info.applicationInfo ?: return@mapNotNull null
                 val label = try {
-                    info.applicationInfo?.loadLabel(packageManager)?.toString() ?: pkg
+                    appInfo.loadLabel(packageManager)?.toString() ?: pkg
                 } catch (_: Exception) {
                     pkg
                 }
-                label to pkg
+                val icon = try {
+                    appInfo.loadIcon(packageManager) as? android.graphics.drawable.Drawable
+                } catch (_: Exception) {
+                    null
+                }
+                AppEntry(label, pkg, icon)
             }
-            .distinctBy { it.second }
-            .sortedBy { it.first.lowercase() }
+            .distinctBy { it.pkg }
+            .sortedBy { it.label.lowercase() }
     } catch (_: Exception) {
         emptyList()
     }

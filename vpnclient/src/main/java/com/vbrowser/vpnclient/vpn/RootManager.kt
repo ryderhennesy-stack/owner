@@ -33,7 +33,14 @@ object RootManager {
      * а DNS-запросы (udp 53) — на отдельный DNS-порт. Собственный трафик приложения
      * (по UID) и loopback не перенаправляются, чтобы ядро не зациклилось.
      */
-    fun applyRedirects(tcpPort: Int, dnsPort: Int, appUid: Int, bypassLan: Boolean): Boolean {
+    fun applyRedirects(
+        tcpPort: Int,
+        dnsPort: Int,
+        appUid: Int,
+        bypassLan: Boolean,
+        blockUids: List<Int> = emptyList(),
+        allowUids: List<Int> = emptyList()
+    ): Boolean {
         val script = buildString {
             appendLine("IPTABLES=\$(command -v iptables 2>/dev/null || true)")
             appendLine("[ -z \"\$IPTABLES\" ] && [ -x /system/bin/iptables ] && IPTABLES=/system/bin/iptables")
@@ -55,8 +62,20 @@ object RootManager {
                     appendLine("\$IPTABLES -t nat -A $CHAIN -d $net -j RETURN")
                 }
             }
-            appendLine("\$IPTABLES -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $dnsPort")
-            appendLine("\$IPTABLES -t nat -A $CHAIN -p tcp -j REDIRECT --to-ports $tcpPort")
+            if (allowUids.isNotEmpty()) {
+                // Белый список: через ядро идут только выбранные приложения (по UID).
+                for (uid in allowUids) {
+                    appendLine("\$IPTABLES -t nat -A $CHAIN -m owner --uid-owner $uid -p udp --dport 53 -j REDIRECT --to-ports $dnsPort")
+                    appendLine("\$IPTABLES -t nat -A $CHAIN -m owner --uid-owner $uid -p tcp -j REDIRECT --to-ports $tcpPort")
+                }
+            } else {
+                // Обычный режим или чёрный список: все (кроме исключённых) идут через ядро.
+                for (uid in blockUids) {
+                    appendLine("\$IPTABLES -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
+                }
+                appendLine("\$IPTABLES -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $dnsPort")
+                appendLine("\$IPTABLES -t nat -A $CHAIN -p tcp -j REDIRECT --to-ports $tcpPort")
+            }
             appendLine("\$IPTABLES -t nat -C OUTPUT -j $CHAIN 2>/dev/null || \$IPTABLES -t nat -I OUTPUT 1 -j $CHAIN")
             // Реальная проверка: цепочка должна существовать и содержать правила.
             appendLine("\$IPTABLES -t nat -L $CHAIN")
