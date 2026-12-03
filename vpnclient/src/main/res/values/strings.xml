@@ -288,4 +288,13 @@
     <string name="backup_failed">Не удалось выполнить операцию с бэкапом</string>
     <string name="backup_restored">Настройки восстановлены</string>
     <string name="backup_bad">Файл не является бэкапом Astra VPN</string>
+    <!-- 3.14.0: новые темы и вкладка диагностики -->
+    <string name="theme_oneui">One UI (Samsung)</string>
+    <string name="theme_hyperos">HyperOS (Xiaomi)</string>
+    <string name="theme_google">Google (Material)</string>
+    <string name="theme_wp">Windows Phone (Metro)</string>
+    <string name="theme_win">Windows 11</string>
+    <string name="theme_linux">Linux (Dark)</string>
+    <string name="nav_diag">Диагностика</string>
+    <string name="diag_title_hint">Проверка соединения, DNS, журнал и бэкап — всё в одном разделе</string>
 </resources>

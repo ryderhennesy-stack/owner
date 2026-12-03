@@ -17,6 +17,12 @@ object ThemeKit {
     const val THEME_TIKTOK = "tiktok"
     const val THEME_MEDKID = "medkid"
     const val THEME_FTAG = "ftag"
+    const val THEME_ONEUI = "oneui"
+    const val THEME_HYPEROS = "hyperos"
+    const val THEME_GOOGLE = "google"
+    const val THEME_WP = "wp"
+    const val THEME_WIN = "win11"
+    const val THEME_LINUX = "linux"
 
     private const val PREFS = "xvpn_theme"
     private const val KEY_THEME = "theme"
@@ -32,7 +38,13 @@ object ThemeKit {
         THEME_WINX to R.style.Theme_VpnClient_Winx,
         THEME_TIKTOK to R.style.Theme_VpnClient_TikTok,
         THEME_MEDKID to R.style.Theme_VpnClient_Medkid,
-        THEME_FTAG to R.style.Theme_VpnClient_Ftag
+        THEME_FTAG to R.style.Theme_VpnClient_Ftag,
+        THEME_ONEUI to R.style.Theme_VpnClient_OneUi,
+        THEME_HYPEROS to R.style.Theme_VpnClient_HyperOs,
+        THEME_GOOGLE to R.style.Theme_VpnClient_Google,
+        THEME_WP to R.style.Theme_VpnClient_Metro,
+        THEME_WIN to R.style.Theme_VpnClient_Win11,
+        THEME_LINUX to R.style.Theme_VpnClient_Linux
     )
 
     fun current(context: Context): String =
@@ -102,6 +114,12 @@ object ThemeKit {
         THEME_TIKTOK -> context.getString(R.string.theme_tiktok)
         THEME_MEDKID -> context.getString(R.string.theme_medkid)
         THEME_FTAG -> context.getString(R.string.theme_ftag)
+        THEME_ONEUI -> context.getString(R.string.theme_oneui)
+        THEME_HYPEROS -> context.getString(R.string.theme_hyperos)
+        THEME_GOOGLE -> context.getString(R.string.theme_google)
+        THEME_WP -> context.getString(R.string.theme_wp)
+        THEME_WIN -> context.getString(R.string.theme_win)
+        THEME_LINUX -> context.getString(R.string.theme_linux)
         else -> context.getString(R.string.theme_ios)
     }
 }

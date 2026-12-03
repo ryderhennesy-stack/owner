@@ -841,7 +841,13 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.theme_winx),
             getString(R.string.theme_tiktok),
             getString(R.string.theme_medkid),
-            getString(R.string.theme_ftag)
+            getString(R.string.theme_ftag),
+            getString(R.string.theme_oneui),
+            getString(R.string.theme_hyperos),
+            getString(R.string.theme_google),
+            getString(R.string.theme_wp),
+            getString(R.string.theme_win),
+            getString(R.string.theme_linux)
         )
         val values = arrayOf(
             ThemeKit.THEME_IOS,
@@ -851,7 +857,13 @@ class SettingsActivity : AppCompatActivity() {
             ThemeKit.THEME_WINX,
             ThemeKit.THEME_TIKTOK,
             ThemeKit.THEME_MEDKID,
-            ThemeKit.THEME_FTAG
+            ThemeKit.THEME_FTAG,
+            ThemeKit.THEME_ONEUI,
+            ThemeKit.THEME_HYPEROS,
+            ThemeKit.THEME_GOOGLE,
+            ThemeKit.THEME_WP,
+            ThemeKit.THEME_WIN,
+            ThemeKit.THEME_LINUX
         )
         val checked = values.indexOf(ThemeKit.current(this)).coerceAtLeast(0)
         VpnDialog.Builder(this)

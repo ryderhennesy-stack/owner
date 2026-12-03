@@ -311,11 +311,13 @@ class MainActivity : AppCompatActivity() {
         val views = mapOf(
             R.id.nav_home to R.id.scroll,
             R.id.nav_servers to R.id.view_servers,
-            R.id.nav_tools to R.id.view_tools
+            R.id.nav_tools to R.id.view_tools,
+            R.id.nav_diag to R.id.view_diag
         )
         findViewById<View>(R.id.nav_home).setOnClickListener { selectNavTab(R.id.nav_home, views) }
         findViewById<View>(R.id.nav_servers).setOnClickListener { selectNavTab(R.id.nav_servers, views) }
         findViewById<View>(R.id.nav_tools).setOnClickListener { selectNavTab(R.id.nav_tools, views) }
+        findViewById<View>(R.id.nav_diag).setOnClickListener { selectNavTab(R.id.nav_diag, views) }
         findViewById<View>(R.id.nav_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -347,6 +349,7 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_home,
             R.id.nav_servers,
             R.id.nav_tools,
+            R.id.nav_diag,
             R.id.nav_settings
         ).forEach { navId ->
             val isActive = navId == selectedNav
@@ -455,7 +458,13 @@ class MainActivity : AppCompatActivity() {
             ThemeKit.THEME_WINX,
             ThemeKit.THEME_TIKTOK,
             ThemeKit.THEME_MEDKID,
-            ThemeKit.THEME_FTAG
+            ThemeKit.THEME_FTAG,
+            ThemeKit.THEME_ONEUI,
+            ThemeKit.THEME_HYPEROS,
+            ThemeKit.THEME_GOOGLE,
+            ThemeKit.THEME_WP,
+            ThemeKit.THEME_WIN,
+            ThemeKit.THEME_LINUX
         )
         var selected = ThemeKit.current(this)
 
