@@ -201,7 +201,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val root = findViewById<View>(R.id.root)
+        val root = findViewById<FrameLayout>(R.id.root)
         val bottomNav = findViewById<LinearLayout>(R.id.bottom_nav)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars: Insets = insets.getInsets(
