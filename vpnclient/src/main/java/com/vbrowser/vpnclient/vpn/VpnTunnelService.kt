@@ -56,6 +56,13 @@ class VpnTunnelService : VpnService() {
     private fun startTunnel(config: VpnConfig) {
         if (running.get()) stopTunnel()
         if (!running.compareAndSet(false, true)) return
+        val dnsOnly = startDnsOnly
+        val rootMode = !dnsOnly &&
+            VpnSettings.rootMode(this) &&
+            config.mode == VpnConfig.MODE_XRAY
+        val proxyMode = !dnsOnly && !rootMode &&
+            VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
+            config.mode == VpnConfig.MODE_XRAY
         startAsForeground()
         updateState(STATE_CONNECTING)
         ConnectionLog.log(this, "Запуск туннеля (режим ${config.mode}${if (rootMode) ", root" else ""})")
@@ -65,13 +72,6 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return
         }
-        val dnsOnly = startDnsOnly
-        val rootMode = !dnsOnly &&
-            VpnSettings.rootMode(this) &&
-            config.mode == VpnConfig.MODE_XRAY
-        val proxyMode = !dnsOnly && !rootMode &&
-            VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
-            config.mode == VpnConfig.MODE_XRAY
         val vpnInterface = if (proxyMode || rootMode) {
             null
         } else {

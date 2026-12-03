@@ -59,29 +59,31 @@ object RootManager {
         )
     }
 
-    private fun exec(commands: List<String>, asRoot: Boolean): String? = try {
-        val process = ProcessBuilder(if (asRoot) "su" else "sh")
-            .redirectErrorStream(true)
-            .start()
-        val writer = DataOutputStream(process.outputStream)
-        commands.forEach { writer.writeBytes(it + "\n") }
-        writer.writeBytes("exit\n")
-        writer.flush()
-        val output = StringBuilder()
-        val reader = Thread {
-            try {
-                process.inputStream.bufferedReader().forEachLine { output.appendLine(it) }
-            } catch (_: Exception) {
+    private fun exec(commands: List<String>, asRoot: Boolean): String? {
+        return try {
+            val process = ProcessBuilder(if (asRoot) "su" else "sh")
+                .redirectErrorStream(true)
+                .start()
+            val writer = DataOutputStream(process.outputStream)
+            commands.forEach { writer.writeBytes(it + "\n") }
+            writer.writeBytes("exit\n")
+            writer.flush()
+            val output = StringBuilder()
+            val reader = Thread {
+                try {
+                    process.inputStream.bufferedReader().forEachLine { output.appendLine(it) }
+                } catch (_: Exception) {
+                }
             }
+            reader.start()
+            if (!process.waitFor(20, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                return null
+            }
+            reader.join(1000)
+            if (process.exitValue() == 0) output.toString() else null
+        } catch (_: Exception) {
+            null
         }
-        reader.start()
-        if (!process.waitFor(20, TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            return null
-        }
-        reader.join(1000)
-        if (process.exitValue() == 0) output.toString() else null
-    } catch (_: Exception) {
-        null
     }
 }
