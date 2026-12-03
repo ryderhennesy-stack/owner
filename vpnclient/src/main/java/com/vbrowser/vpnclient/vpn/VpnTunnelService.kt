@@ -70,7 +70,7 @@ class VpnTunnelService : VpnService() {
             VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
             config.mode == VpnConfig.MODE_XRAY
         val earlyProfile = runCatching { resolveProfile(config) }.getOrNull()
-        val wireguard = earlyProfile?.protocol == XrayProfile.PROTOCOL_WIREGUARD
+        val wireguard = earlyProfile?.protocol == ShareLinkParser.PROTOCOL_WIREGUARD
         startAsForeground()
         updateState(STATE_CONNECTING)
         ConnectionLog.log(this, "Запуск туннеля (режим ${config.mode}${if (rootMode) ", root" else ""})")
