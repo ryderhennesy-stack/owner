@@ -56,7 +56,8 @@ data class XrayProfile(
     val wsHost: String = "",
     val serviceName: String = "",
     val alpn: String = "",
-    val allowInsecure: Boolean = false
+    val allowInsecure: Boolean = false,
+    val wireguardIni: String = ""
 )
 
 object ShareLinkParser {
@@ -68,6 +69,10 @@ object ShareLinkParser {
             .mapNotNull(::parseLink)
 
     fun parseAuto(input: String): List<XrayProfile> {
+        if (input.replace("\r", "").contains("[Interface]", ignoreCase = true)) {
+            val wg = parseWireguardIni(input)
+            if (wg != null) return listOf(wg)
+        }
         val direct = parse(input)
         if (direct.isNotEmpty()) return direct
         return try {
@@ -83,8 +88,68 @@ object ShareLinkParser {
         link.startsWith("vmess://", ignoreCase = true) -> parseVmess(link)
         link.startsWith("ss://", ignoreCase = true) -> parseShadowsocks(link)
         link.startsWith("socks5://", ignoreCase = true) -> parseSocks5(link)
+        link.startsWith("wg://", ignoreCase = true) -> parseWireguardLink(link)
         else -> null
     }
+
+    /** WireGuard: ini-текст с секциями [Interface]/[Peer]. */
+    fun parseWireguardIni(text: String): XrayProfile? {
+        val clean = text.replace("\r", "")
+        if (!clean.contains("[Interface]", ignoreCase = true)) return null
+        var privateKey = ""
+        var publicKey = ""
+        var presharedKey = ""
+        var endpoint = ""
+        var dns = ""
+        var keepalive = ""
+        var section = ""
+        clean.lines().forEach { raw ->
+            val line = raw.trim()
+            when {
+                line.equals("[Interface]", true) -> section = "interface"
+                line.equals("[Peer]", true) -> section = "peer"
+                line.startsWith("[") -> section = ""
+                line.contains('=') -> {
+                    val key = line.substringBefore('=').trim().lowercase()
+                    val value = line.substringAfter('=').trim()
+                    when (key) {
+                        "privatekey" -> privateKey = value
+                        "publickey" -> publicKey = value
+                        "presharedkey" -> presharedKey = value
+                        "endpoint" -> endpoint = value
+                        "dns" -> dns = value
+                        "persistentkeepalive" -> keepalive = value
+                    }
+                }
+            }
+        }
+        if (privateKey.isEmpty()) return null
+        val hostPart = endpoint.substringBeforeLast(':')
+        val host = hostPart.removeSurrounding("[", "]").trim()
+        val port = endpoint.substringAfterLast(':', "").trim().toIntOrNull() ?: 51820
+        if (host.isEmpty() || port !in 1..65535) return null
+        return XrayProfile(
+            name = "WireGuard $host",
+            protocol = PROTOCOL_WIREGUARD,
+            address = host,
+            port = port,
+            id = privateKey,
+            publicKey = publicKey,
+            sni = presharedKey,
+            method = dns,
+            flow = keepalive,
+            wireguardIni = clean
+        )
+    }
+
+    /** wg://<base64 ini>#имя — формат v2rayN. */
+    private fun parseWireguardLink(link: String): XrayProfile? = runCatching {
+        val body = link.substringAfter("://", "").substringBefore('#')
+        if (body.isBlank()) return null
+        val name = urlDecode(link.substringAfterLast('#', ""))
+        val profile = parseWireguardIni(decodeString(decodeBase64(body))) ?: return null
+        if (name.isNotEmpty()) profile.copy(name = name) else profile
+    }.getOrNull()
 
     /** socks5://[user:pass@]host:port#имя — для встроенного ядра. */
     private fun parseSocks5(link: String): XrayProfile? {
@@ -710,6 +775,7 @@ object ShareLinkParser {
     private val STRING_FIELD = Regex("\"([A-Za-z0-9_\\-]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
     private val NUMBER_FIELD = Regex("\"([A-Za-z0-9_\\-]+)\"\\s*:\\s*(-?\\d+)")
 
+    const val PROTOCOL_WIREGUARD = "wireguard"
     const val PROTOCOL_VLESS = "vless"
     const val PROTOCOL_VMESS = "vmess"
     const val PROTOCOL_TROJAN = "trojan"

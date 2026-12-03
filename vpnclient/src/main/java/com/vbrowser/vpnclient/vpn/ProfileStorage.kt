@@ -46,6 +46,7 @@ object ProfileStorage {
         put("serviceName", profile.serviceName)
         put("alpn", profile.alpn)
         put("allowInsecure", profile.allowInsecure)
+        put("wireguardIni", profile.wireguardIni)
     }
 
     private fun fromJsonObject(obj: JSONObject): XrayProfile? {
@@ -78,6 +79,7 @@ object ProfileStorage {
         wsHost = obj.optString("wsHost"),
         serviceName = obj.optString("serviceName"),
         alpn = obj.optString("alpn"),
-        allowInsecure = obj.optBoolean("allowInsecure")
+        allowInsecure = obj.optBoolean("allowInsecure"),
+        wireguardIni = obj.optString("wireguardIni")
     )
 }

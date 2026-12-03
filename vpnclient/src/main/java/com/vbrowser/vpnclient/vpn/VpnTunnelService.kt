@@ -13,6 +13,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.vbrowser.vpnclient.MainActivity
 import com.vbrowser.vpnclient.R
+import com.wireguard.android.backend.GoBackend
+import com.wireguard.android.backend.Tunnel
+import com.wireguard.config.WgQuickConfig
 import com.vbrowser.vpnclient.vpn.CoreOptions
 import com.vbrowser.vpnclient.vpn.core.BuiltinCore
 import java.io.FileInputStream
@@ -20,7 +23,11 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
-class VpnTunnelService : VpnService() {
+class VpnTunnelService : VpnService(), GoBackend.VpnServiceDelegate {
+
+    /** WireGuard (GoBackend) использует наш VpnService для establish(). */
+    override fun provideService(): VpnService = this
+
 
     private var tunnelInterface: ParcelFileDescriptor? = null
     private var tcpStack: TcpStack? = null
@@ -52,6 +59,8 @@ class VpnTunnelService : VpnService() {
     }
 
     private var startDnsOnly = false
+    private var wgBackend: GoBackend? = null
+    private var wgTunnel: Tunnel? = null
 
     private fun startTunnel(config: VpnConfig) {
         if (running.get()) stopTunnel()
@@ -63,6 +72,8 @@ class VpnTunnelService : VpnService() {
         val proxyMode = !dnsOnly && !rootMode &&
             VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
             config.mode == VpnConfig.MODE_XRAY
+        val earlyProfile = runCatching { resolveProfile(config) }.getOrNull()
+        val wireguard = earlyProfile?.protocol == XrayProfile.PROTOCOL_WIREGUARD
         startAsForeground()
         updateState(STATE_CONNECTING)
         ConnectionLog.log(this, "Запуск туннеля (режим ${config.mode}${if (rootMode) ", root" else ""})")
@@ -72,12 +83,12 @@ class VpnTunnelService : VpnService() {
             stopTunnel()
             return
         }
-        val vpnInterface = if (proxyMode || rootMode) {
+        val vpnInterface = if (proxyMode || rootMode || wireguard) {
             null
         } else {
             establishTunnel()
         }
-        if (!proxyMode && !rootMode && vpnInterface == null) {
+        if (!proxyMode && !rootMode && !wireguard && vpnInterface == null) {
             ConnectionLog.log(this, "Ошибка: не удалось создать VPN-интерфейс")
             stopTunnel()
             return
@@ -90,6 +101,7 @@ class VpnTunnelService : VpnService() {
         startTrafficSampler()
         Thread {
             when {
+                wireguard -> runWireguardTunnel(earlyProfile!!)
                 dnsOnly -> runDnsOnlyTunnel(vpnInterface!!)
                 rootMode -> runRootTunnel(config)
                 proxyMode -> runProxyTunnel(config)
@@ -438,6 +450,29 @@ class VpnTunnelService : VpnService() {
         return null
     }
 
+    private fun runWireguardTunnel(profile: XrayProfile) {
+        try {
+            val backend = GoBackend(this)
+            val tunnel = object : Tunnel {
+                override fun getName(): String = "astra-wg"
+                override fun onStateChange(newState: Tunnel.State) {}
+            }
+            val wgConfig = WgQuickConfig.parse(profile.wireguardIni)
+            backend.setState(tunnel, Tunnel.State.UP, wgConfig)
+            wgBackend = backend
+            wgTunnel = tunnel
+            ConnectionLog.log(this, "WireGuard подключён: ${profile.address}:${profile.port}")
+            updateState(STATE_CONNECTED)
+            while (running.get()) {
+                Thread.sleep(1000)
+            }
+        } catch (e: Exception) {
+            ConnectionLog.log(this, "Ошибка WireGuard: ${e.message ?: e.javaClass.simpleName}")
+        } finally {
+            stopTunnel()
+        }
+    }
+
     private fun resolveProfile(config: VpnConfig): XrayProfile? {
         val stored = ProfileStorage.fromJson(config.profilesJson)
         if (stored.isNotEmpty()) {
@@ -470,6 +505,15 @@ class VpnTunnelService : VpnService() {
 
     private fun stopTunnel() {
         val wasRunning = running.getAndSet(false)
+        val wgBackendToStop = wgBackend
+        val wgTunnelToStop = wgTunnel
+        wgBackend = null
+        wgTunnel = null
+        if (wgBackendToStop != null && wgTunnelToStop != null) {
+            Thread {
+                runCatching { wgBackendToStop.setState(wgTunnelToStop, Tunnel.State.DOWN, null) }
+            }.start()
+        }
         stopTrafficSampler()
         tcpStack?.shutdown()
         udpRelay?.shutdown()

@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -43,6 +45,8 @@ import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.ShareLinkParser
 import com.vbrowser.vpnclient.vpn.AdBlockCounter
 import com.vbrowser.vpnclient.vpn.SpeedGraphView
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
@@ -150,6 +154,17 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) readBackup(uri)
         }
 
+    private val qrScanLauncher =
+        registerForActivityResult(ScanContract()) { result ->
+            val text = result.contents?.trim()
+            if (!text.isNullOrBlank()) importServers(text)
+        }
+
+    private val graphExportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+            if (uri != null) writeGraphPng(uri)
+        }
+
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val state = intent?.getStringExtra(VpnTunnelService.EXTRA_STATE) ?: return
@@ -240,6 +255,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         handleToggleIntent(intent)
+        if (intent?.action == ACTION_SCAN_QR) launchQrScanner()
         maybeShowThemeOnboarding()
         reconnectButton.setOnClickListener {
             stopVpn()
@@ -271,6 +287,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_backup_import).setOnClickListener {
             backupImportLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
         }
+        findViewById<View>(R.id.button_qr).setOnClickListener { launchQrScanner() }
+        findViewById<View>(R.id.button_graph_export).setOnClickListener {
+            graphExportLauncher.launch("astra-vpn-graph.png")
+        }
         findViewById<View>(R.id.button_best).setOnClickListener { connectToBestServer() }
         findViewById<View>(R.id.mode_perf).setOnClickListener {
             setResourceMode(VpnSettings.RESOURCE_MODE_PERFORMANCE)
@@ -298,6 +318,7 @@ class MainActivity : AppCompatActivity() {
         renderState(null)
         renderServers()
         renderSubscriptionInfo()
+        maybeAutoUpdateSubscription()
         applyGlassAccent()
         checkForUpdates(manual = false)
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
@@ -343,6 +364,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             uiHandler.removeCallbacks(resourcesRunnable)
         }
+        if (selectedNav == R.id.nav_servers) maybeAutoPingRefresh()
         val activeColor = ThemeKit.accent(this)
         val inactiveColor = ThemeKit.onSurfaceAlpha(this, 0x66)
         listOf(
@@ -414,6 +436,7 @@ class MainActivity : AppCompatActivity() {
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         maybeAutoConnect()
         maybeAutoCheckUpdates()
+        maybeAutoPingRefresh()
     }
 
     /** Автопроверка обновлений не реже раза в 6 часов — в том числе если процесс висит в памяти. */
@@ -547,6 +570,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleToggleIntent(intent)
+        if (intent?.action == ACTION_SCAN_QR) launchQrScanner()
     }
 
     private fun connect() {
@@ -700,7 +724,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }.start()
         } else {
-            val parsed = ShareLinkParser.parse(input)
+            val parsed = ShareLinkParser.parseAuto(input)
+                .ifEmpty { listOfNotNull(ShareLinkParser.parseWireguardIni(input)) }
             if (parsed.isEmpty()) {
                 toast(getString(R.string.toast_parse_failed))
                 return
@@ -1937,6 +1962,79 @@ class MainActivity : AppCompatActivity() {
         editor.apply()
     }
 
+    /** Быстрое подключение: ярлык лончера -> сканер QR. */
+    private fun launchQrScanner() {
+        val options = ScanOptions()
+            .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            .setPrompt(getString(R.string.qr_prompt))
+            .setBeepEnabled(false)
+            .setOrientationLocked(true)
+        qrScanLauncher.launch(options)
+    }
+
+    /** Автообновление подписки раз в 12 часов (без уведомлений). */
+    private fun maybeAutoUpdateSubscription() {
+        val link = VpnConfigStore.load(this).xrayLink.trim()
+        if (!link.startsWith("http://", true) && !link.startsWith("https://", true)) return
+        val last = prefs().getLong(KEY_LAST_SUB_UPDATE, 0L)
+        if (System.currentTimeMillis() - last < SUB_UPDATE_INTERVAL_MS) return
+        Thread {
+            val result = runCatching { SubscriptionFetcher.fetchWithInfo(link) }.getOrNull()
+            if (result == null || result.profiles.isEmpty()) return@Thread
+            if (result.userInfo != null) {
+                prefs().edit().putString(
+                    KEY_SUB_USERINFO,
+                    "${result.userInfo.upload},${result.userInfo.download},${result.userInfo.total},${result.userInfo.expire}"
+                ).apply()
+            }
+            prefs().edit().putLong(KEY_LAST_SUB_UPDATE, System.currentTimeMillis()).apply()
+            saveProfiles(result.profiles, link)
+            runOnUiThread {
+                renderServers()
+                renderSubscriptionInfo()
+            }
+        }.start()
+    }
+
+    /** Тихий пинг всех серверов не чаще раза в час. */
+    private fun maybeAutoPingRefresh() {
+        val profiles = loadProfiles()
+        if (profiles.isEmpty()) return
+        val last = prefs().getLong(KEY_LAST_PING_RUN, 0L)
+        if (System.currentTimeMillis() - last < PING_REFRESH_INTERVAL_MS) return
+        prefs().edit().putLong(KEY_LAST_PING_RUN, System.currentTimeMillis()).apply()
+        val pending = AtomicInteger(profiles.size)
+        profiles.forEachIndexed { index, profile ->
+            testExecutor.execute {
+                val latency = serverPing(profile)
+                runOnUiThread {
+                    latencyMap[index] = latency
+                    updateServerRowLatency(index, latency)
+                    if (pending.decrementAndGet() == 0) renderServersCount()
+                }
+            }
+        }
+    }
+
+    /** Экспорт живого графика скорости в PNG. */
+    private fun writeGraphPng(uri: Uri) {
+        val saved = runCatching {
+            val view = speedGraph
+            val width = maxOf(view.width, 600)
+            val height = maxOf(view.height, 400)
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(ThemeKit.color(this, android.R.attr.colorBackground))
+            view.draw(canvas)
+            contentResolver.openOutputStream(uri)?.use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            bitmap.recycle()
+            true
+        }.getOrDefault(false)
+        toast(getString(if (saved) R.string.graph_saved else R.string.backup_failed))
+    }
+
     private fun runDiagnostics() {
         toast(getString(R.string.diag_running))
         testExecutor.execute {
@@ -2086,6 +2184,10 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_SUB_USERINFO = "sub_userinfo"
         private const val KEY_LIMIT_NOTIFIED = "sub_limit_notified"
         private const val KEY_ONBOARDING = "theme_onboarding_done"
+        private const val KEY_LAST_PING_RUN = "last_ping_run"
+        private const val ACTION_SCAN_QR = "com.vbrowser.vpnclient.action.SCAN_QR"
+        private const val SUB_UPDATE_INTERVAL_MS = 12 * 60 * 60 * 1000L
+        private const val PING_REFRESH_INTERVAL_MS = 60 * 60 * 1000L
         const val EXTRA_TOGGLE_VPN = "com.vbrowser.vpnclient.extra.TOGGLE_VPN"
     }
 }

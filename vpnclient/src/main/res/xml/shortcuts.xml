@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="toggle"
+        android:enabled="true"
+        android:icon="@drawable/ic_bolt"
+        android:shortcutShortLabel="@string/shortcut_toggle"
+        android:shortcutLongLabel="@string/shortcut_toggle">
+        <intent
+            android:action="com.vbrowser.vpnclient.action.TOGGLE_SHORTCUT"
+            android:targetPackage="com.vbrowser.vpnclient"
+            android:targetClass="com.vbrowser.vpnclient.MainActivity">
+            <extra
+                android:name="com.vbrowser.vpnclient.extra.TOGGLE_VPN"
+                android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_qr"
+        android:shortcutShortLabel="@string/shortcut_qr"
+        android:shortcutLongLabel="@string/shortcut_qr">
+        <intent
+            android:action="com.vbrowser.vpnclient.action.SCAN_QR"
+            android:targetPackage="com.vbrowser.vpnclient"
+            android:targetClass="com.vbrowser.vpnclient.MainActivity" />
+    </shortcut>
+</shortcuts>
