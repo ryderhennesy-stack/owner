@@ -2,6 +2,7 @@
 <resources>
     <!-- iOS (по умолчанию): светлый -->
     <style name="Theme.VpnClient" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="themePreset">ios</item>
         <item name="colorPrimary">@color/primary</item>
         <item name="colorSecondary">@color/accent</item>
         <item name="colorSurface">#FFFFFF</item>
@@ -38,6 +39,7 @@
 
     <!-- Symbian Belle (стиль 3.1) -->
     <style name="Theme.VpnClient.Belle" parent="Theme.VpnClient">
+        <item name="themePreset">belle</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">21sp</item>
@@ -70,6 +72,7 @@
 
     <!-- Liquid Glass (стиль 2.x) -->
     <style name="Theme.VpnClient.Glass" parent="Theme.VpnClient">
+        <item name="themePreset">glass</item>
         <item name="colorPrimary">#5B8DEF</item>
         <item name="colorSecondary">#5B8DEF</item>
         <item name="colorSurface">#1A1B2E</item>
@@ -99,6 +102,7 @@
 
     <!-- Gravity Falls: тёмный лес + золото -->
     <style name="Theme.VpnClient.Falls" parent="Theme.VpnClient">
+        <item name="themePreset">falls</item>
         <item name="colorPrimary">#E8B23A</item>
         <item name="colorSecondary">#E8B23A</item>
         <item name="colorSurface">#233829</item>
@@ -126,6 +130,7 @@
 
     <!-- TikTok: чёрный + неон циан/розовый -->
     <style name="Theme.VpnClient.TikTok" parent="Theme.VpnClient">
+        <item name="themePreset">tiktok</item>
         <item name="colorPrimary">#25F4EE</item>
         <item name="colorSecondary">#25F4EE</item>
         <item name="colorSurface">#14141E</item>
@@ -152,6 +157,7 @@
     </style>
     <!-- MedKid: фиолетовый неон, сцена -->
     <style name="Theme.VpnClient.Medkid" parent="Theme.VpnClient">
+        <item name="themePreset">medkid</item>
         <item name="colorPrimary">#B266FF</item>
         <item name="colorSecondary">#B266FF</item>
         <item name="colorSurface">#1E1330</item>
@@ -178,6 +184,7 @@
     </style>
     <!-- Friendly Thug: холодный Питер, стальной синий -->
     <style name="Theme.VpnClient.Ftag" parent="Theme.VpnClient">
+        <item name="themePreset">ftag</item>
         <item name="colorPrimary">#6FB6E8</item>
         <item name="colorSecondary">#6FB6E8</item>
         <item name="colorSurface">#131C26</item>
@@ -204,6 +211,7 @@
     </style>
     <!-- Winx: феи, розово-фиолетовая магия -->
     <style name="Theme.VpnClient.Winx" parent="Theme.VpnClient">
+        <item name="themePreset">winx</item>
         <item name="colorPrimary">#FF5FB8</item>
         <item name="colorSecondary">#FF5FB8</item>
         <item name="colorSurface">#3A1157</item>
@@ -233,6 +241,7 @@
 
     <!-- One UI (Samsung): светлый, крупные радиусы, синий Samsung -->
     <style name="Theme.VpnClient.OneUi" parent="Theme.VpnClient">
+        <item name="themePreset">oneui</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
@@ -266,6 +275,7 @@
 
     <!-- HyperOS (Xiaomi): светлый тёплый, оранжевый Xiaomi -->
     <style name="Theme.VpnClient.HyperOs" parent="Theme.VpnClient">
+        <item name="themePreset">hyperos</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
@@ -299,6 +309,7 @@
 
     <!-- Google (Material): белый, синий Google -->
     <style name="Theme.VpnClient.Google" parent="Theme.VpnClient">
+        <item name="themePreset">google</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
@@ -333,6 +344,7 @@
 
     <!-- Windows Phone (Metro): плоский, акцентные плитки -->
     <style name="Theme.VpnClient.Metro" parent="Theme.VpnClient">
+        <item name="themePreset">wp</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">28sp</item>
@@ -367,6 +379,7 @@
 
     <!-- Windows 11: mica, акриловые карточки -->
     <style name="Theme.VpnClient.Win11" parent="Theme.VpnClient">
+        <item name="themePreset">win11</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
@@ -400,6 +413,7 @@
 
     <!-- Linux (Dark): тёмный, терминальная палитра -->
     <style name="Theme.VpnClient.Linux" parent="Theme.VpnClient">
+        <item name="themePreset">linux</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">19sp</item>
@@ -431,4 +445,39 @@
         <item name="themePowerSize">132dp</item>
 </style>
 
+
+    <!-- Clear: светлые поверхности, чистая типографика, плавающая навигация -->
+    <style name="Theme.VpnClient.Clear" parent="Theme.VpnClient">
+        <item name="colorPrimary">@color/clear_accent</item>
+        <item name="colorSecondary">@color/clear_accent</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceVariant">#EEF1EE</item>
+        <item name="colorOnSurface">@color/clear_text</item>
+        <item name="colorOnSurfaceVariant">#5C635F</item>
+        <item name="android:textColorPrimary">@color/clear_text</item>
+        <item name="android:textColorSecondary">#5C635F</item>
+        <item name="android:colorBackground">@color/clear_bg</item>
+        <item name="android:windowBackground">@drawable/bg_screen_clear</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="bgScreen">@drawable/bg_screen_clear</item>
+        <item name="bgHeader">@drawable/bg_header_clear</item>
+        <item name="bgCard">@drawable/bg_card_clear</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_clear</item>
+        <item name="bgPill">@drawable/bg_pill_clear</item>
+        <item name="bgHero">@drawable/bg_hero_clear</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_clear</item>
+        <item name="bgPower">@drawable/bg_power_clear</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_clear</item>
+        <item name="themeAccent">@color/clear_accent</item>
+        <item name="themeConnected">@color/clear_connected</item>
+        <item name="themeError">@color/clear_error</item>
+        <item name="themeFont">sans-serif</item>
+        <item name="themeTitleAllCaps">false</item>
+        <item name="themeNavLabels">false</item>
+        <item name="themePowerSize">150dp</item>
+        <item name="themeNavStyle">pill</item>
+        <item name="themeNavMargin">18dp</item>
+        <item name="themeTitleSize">20sp</item>
+        <item name="themePreset">clear</item>
+    </style>
 </resources>

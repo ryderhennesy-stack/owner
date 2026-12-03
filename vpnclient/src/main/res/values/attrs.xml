@@ -23,5 +23,7 @@
     <attr name="themeNavMargin" format="dimension" />
     <!-- Размер заголовка экрана -->
     <attr name="themeTitleSize" format="dimension" />
+    <!-- Идентификатор фактически применённой темы (для пересоздания экранов) -->
+    <attr name="themePreset" format="string" />
     <!-- Стиль нижней навигации: pill (плавающая) или bar (плоская во всю ширину) -->
 </resources>

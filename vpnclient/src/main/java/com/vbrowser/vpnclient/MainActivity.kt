@@ -111,6 +111,9 @@ class MainActivity : AppCompatActivity() {
     private val uiHandler = Handler(Looper.getMainLooper())
     private var connectedAt = 0L
     private var autoConnectAttempted = false
+    private val isClearTheme: Boolean get() = ThemeKit.isClear(this)
+    private var selectedNavId = R.id.nav_home
+    private var lastRenderedState: String? = null
 
     private lateinit var speedGraph: SpeedGraphView
     private lateinit var adsBlockedText: TextView
@@ -199,18 +202,28 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val root = findViewById<View>(R.id.root)
-        val bottomNav = findViewById<View>(R.id.bottom_nav)
+        val bottomNav = findViewById<LinearLayout>(R.id.bottom_nav)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars: Insets = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             view.setPadding(bars.left, bars.top, bars.right, 0)
-            bottomNav.setPadding(
-                bottomNav.paddingLeft,
-                bottomNav.paddingTop,
-                bottomNav.paddingRight,
-                bars.bottom + dp(10)
-            )
+            val navParams = bottomNav.layoutParams as? LinearLayout.LayoutParams
+            if (isClearTheme && navParams != null) {
+                // Clear: плавающая капсула живёт на отступе, а не на паддинге.
+                val bottomMargin = bars.bottom + dp(12)
+                if (navParams.bottomMargin != bottomMargin) {
+                    navParams.bottomMargin = bottomMargin
+                    bottomNav.layoutParams = navParams
+                }
+            } else {
+                bottomNav.setPadding(
+                    bottomNav.paddingLeft,
+                    bottomNav.paddingTop,
+                    bottomNav.paddingRight,
+                    bars.bottom + dp(10)
+                )
+            }
             insets
         }
 
@@ -326,10 +339,13 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
-        setupBottomNav()
+        autoConnectAttempted = savedInstanceState?.getBoolean("autoConnectAttempted") ?: false
+        setupBottomNav(savedInstanceState?.getInt("selectedNav", R.id.nav_home) ?: R.id.nav_home)
 
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
+        val autoTrack = ThemeKit.styleSwitch(this, autoConnectSwitch)
         autoConnectSwitch.setOnCheckedChangeListener { _, checked ->
+            ThemeMotion.animateTrack(this, autoConnectSwitch, autoTrack, checked)
             prefs().edit().putBoolean(KEY_AUTO_CONNECT, checked).apply()
         }
 
@@ -338,6 +354,8 @@ class MainActivity : AppCompatActivity() {
         renderSubscriptionInfo()
         maybeAutoUpdateSubscription()
         applyGlassAccent()
+        ThemeMotion.pressControls(root)
+        ThemeMotion.enter(root.getChildAt(0))
         checkForUpdates(manual = false)
         if (currentState == VpnTunnelService.STATE_CONNECTED) {
             uiHandler.post(uptimeRunnable)
@@ -346,7 +364,13 @@ class MainActivity : AppCompatActivity() {
 
     /** Применяет выбранный язык ко всему приложению (per-app locales). */
     /** Нижняя навигация: Главная / Серверы / Инструменты / Настройки. */
-    private fun setupBottomNav() {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("selectedNav", selectedNavId)
+        outState.putBoolean("autoConnectAttempted", autoConnectAttempted)
+    }
+
+    private fun setupBottomNav(restoredNav: Int) {
         val views = mapOf(
             R.id.nav_home to R.id.scroll,
             R.id.nav_servers to R.id.view_servers,
@@ -367,12 +391,25 @@ class MainActivity : AppCompatActivity() {
             runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
                 .onFailure { toast(getString(R.string.toast_no_vpn_settings)) }
         }
-        selectNavTab(R.id.nav_home, views)
+        selectNavTab(restoredNav.takeIf(views::containsKey) ?: R.id.nav_home, views, animate = false)
     }
 
-    private fun selectNavTab(selectedNav: Int, views: Map<Int, Int>) {
+    private fun selectNavTab(selectedNav: Int, views: Map<Int, Int>, animate: Boolean = true) {
+        val previousNav = selectedNavId
+        if (animate && previousNav == selectedNav) return
+        selectedNavId = selectedNav
+        val moving = animate && previousNav != selectedNav
+        val direction = if (views.keys.indexOf(selectedNav) > views.keys.indexOf(previousNav)) 1 else -1
+        val layoutDirection = if (window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1 else 1
         views.forEach { (navId, viewId) ->
-            findViewById<View>(viewId).visibility = if (navId == selectedNav) View.VISIBLE else View.GONE
+            val content = findViewById<View>(viewId)
+            if (navId == selectedNav) {
+                content.visibility = View.VISIBLE
+                if (moving) ThemeMotion.enter(content, horizontal = true, direction = direction * layoutDirection)
+            } else {
+                ThemeMotion.resetEntry(content)
+                content.visibility = View.GONE
+            }
         }
         if (selectedNav == R.id.nav_tools) {
             uiHandler.removeCallbacks(resourcesRunnable)
@@ -385,7 +422,7 @@ class MainActivity : AppCompatActivity() {
         if (selectedNav == R.id.nav_servers) maybeAutoPingRefresh()
         val showLabels = ThemeKit.boolean(this, R.attr.themeNavLabels)
         val activeColor = ThemeKit.accent(this)
-        val inactiveColor = ThemeKit.onSurfaceAlpha(this, 0x66)
+        val inactiveColor = ThemeKit.onSurfaceAlpha(this, 0xB3)
         listOf(
             R.id.nav_home,
             R.id.nav_servers,
@@ -395,8 +432,16 @@ class MainActivity : AppCompatActivity() {
         ).forEach { navId ->
             val isActive = navId == selectedNav
             val container = findViewById<LinearLayout>(navId) ?: return@forEach
+            ThemeMotion.selectTab(container, isActive, moving)
             val icon = container.getChildAt(0) as? ImageView
             val label = container.getChildAt(1) as? TextView
+            if (isClearTheme) {
+                // Подписи живут в подсказках и TalkBack, визуально — только иконки.
+                container.minimumHeight = dp(48)
+                container.contentDescription = label?.text
+                container.tooltipText = label?.text
+                icon?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
             icon?.setColorFilter(if (isActive) activeColor else inactiveColor)
             label?.setTextColor(if (isActive) activeColor else inactiveColor)
             label?.visibility = if (showLabels) View.VISIBLE else View.GONE
@@ -417,8 +462,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Динамические цвета: акцентирует основные кнопки цветом темы. */
     private fun applyGlassAccent() {
-        if (!VpnSettings.glassAccent(this)) return
-        val accent = ThemeKit.accent(this)
+        val enabled = VpnSettings.glassAccent(this)
+        val accent = if (enabled) android.content.res.ColorStateList.valueOf(ThemeKit.accent(this)) else null
+        val textColor = if (enabled) ThemeKit.onAccent(this) else ThemeKit.onSurface(this)
         listOf(
             R.id.button_test,
             R.id.button_speedtest,
@@ -428,10 +474,11 @@ class MainActivity : AppCompatActivity() {
             R.id.button_access_check,
             R.id.reconnect_button
         ).forEach { id ->
-            val view = findViewById<View>(id) ?: return@forEach
-            val bg = view.background?.mutate() ?: return@forEach
-            bg.setTint(accent)
-            view.background = bg
+            val view = findViewById<TextView>(id) ?: return@forEach
+            // backgroundTintList не портит сам drawable: при выключении динамических
+            // цветов кнопки возвращаются к обычному оформлению темы.
+            view.backgroundTintList = accent
+            view.setTextColor(textColor)
         }
     }
 
@@ -500,6 +547,12 @@ class MainActivity : AppCompatActivity() {
         val nav = findViewById<LinearLayout>(R.id.bottom_nav)
         val margin = ThemeKit.dimension(this, R.attr.themeNavMargin)
         if (nav != null && margin >= 0) {
+            nav.elevation = when {
+                isClearTheme -> dp(6).toFloat()
+                ThemeKit.floatingNavigation(this) -> dp(12).toFloat()
+                else -> 0f
+            }
+            if (isClearTheme) nav.setPadding(dp(6), dp(5), dp(6), dp(5))
             val lp = nav.layoutParams
             if (lp is FrameLayout.LayoutParams) {
                 lp.setMargins(margin, dp(8), margin, margin)
@@ -514,27 +567,26 @@ class MainActivity : AppCompatActivity() {
         if (title != null && titleSize > 0) {
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, titleSize.toFloat())
         }
+        if (isClearTheme) {
+            title?.letterSpacing = 0f
+            // Широкая капсула-кнопка вместо круга.
+            powerButton.layoutParams = powerButton.layoutParams.apply {
+                width = LinearLayout.LayoutParams.MATCH_PARENT
+                height = dp(56)
+            }
+            val icon = powerButton.getChildAt(0) as? ImageView
+            icon?.layoutParams = icon?.layoutParams?.apply {
+                width = dp(24)
+                height = dp(24)
+            }
+            icon?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
     }
 
     private fun maybeShowThemeOnboarding() {
         if (prefs().getBoolean(KEY_ONBOARDING, false)) return
         prefs().edit().putBoolean(KEY_ONBOARDING, true).apply()
-        val themes = listOf(
-            ThemeKit.THEME_IOS,
-            ThemeKit.THEME_BELLE,
-            ThemeKit.THEME_GLASS,
-            ThemeKit.THEME_FALLS,
-            ThemeKit.THEME_WINX,
-            ThemeKit.THEME_TIKTOK,
-            ThemeKit.THEME_MEDKID,
-            ThemeKit.THEME_FTAG,
-            ThemeKit.THEME_ONEUI,
-            ThemeKit.THEME_HYPEROS,
-            ThemeKit.THEME_GOOGLE,
-            ThemeKit.THEME_WP,
-            ThemeKit.THEME_WIN,
-            ThemeKit.THEME_LINUX
-        )
+        val themes = ThemeKit.choices.map { it.id }
         var selected = ThemeKit.current(this)
 
         val container = LinearLayout(this).apply {
@@ -1089,6 +1141,7 @@ class MainActivity : AppCompatActivity() {
         val profiles = loadProfiles()
         if (profiles.isEmpty()) {
             serversCount.text = ""
+            updateClearStatistics()
             return
         }
         val tested = latencyMap.size
@@ -1098,6 +1151,19 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.servers_count_fmt, profiles.size)
         }
+        updateClearStatistics()
+    }
+
+    /** Clear: пустые столбцы статистики скрываются, карточка видна только с данными. */
+    private fun updateClearStatistics() {
+        if (!isClearTheme) return
+        val uptimeVisible = uptimeText.visibility == View.VISIBLE
+        val serversVisible = serversCount.text.isNotEmpty()
+        val speedBlock = findViewById<View>(R.id.stat_speed_block)
+        val speedVisible = speedText.visibility == View.VISIBLE &&
+            speedBlock?.visibility == View.VISIBLE
+        (uptimeText.parent as? View)?.visibility = if (uptimeVisible) View.VISIBLE else View.GONE
+        (serversCount.parent as? View)?.visibility = if (serversVisible) View.VISIBLE else View.GONE
     }
 
     private fun renderServers() {
@@ -1323,6 +1389,11 @@ class MainActivity : AppCompatActivity() {
         val block = findViewById<View>(R.id.stat_speed_block)
         val show = VpnSettings.showSpeed(this)
         if (block != null) block.visibility = if (show) View.VISIBLE else View.GONE
+        if (isClearTheme) {
+            speedText.visibility =
+                if (show && currentState == VpnTunnelService.STATE_CONNECTED) View.VISIBLE else View.GONE
+            updateClearStatistics()
+        }
         val totals = if (currentState == VpnTunnelService.STATE_CONNECTED)
             tunByteTotals() ?: trafficStatsTotals()
         else null
@@ -1832,6 +1903,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderState(message: String?) {
+        val previousState = lastRenderedState
+        lastRenderedState = currentState
+        if (previousState != null && previousState != currentState) {
+            ThemeMotion.respond(powerButton.getChildAt(0))
+            ThemeMotion.respond(statusDot)
+        }
         val stateText = when (currentState) {
             VpnTunnelService.STATE_CONNECTED -> getString(R.string.status_connected)
             VpnTunnelService.STATE_CONNECTING -> getString(R.string.status_connecting)

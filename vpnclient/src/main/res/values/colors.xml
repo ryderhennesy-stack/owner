@@ -7,4 +7,11 @@
     <color name="card_bg">#FFFFFF</color>
     <color name="row_selected">#E1EFFF</color>
     <color name="ic_launcher_background">#007AFF</color>
+    <color name="clear_bg">#F7F9F7</color>
+    <color name="clear_text">#202523</color>
+    <color name="clear_accent">#262B29</color>
+    <color name="clear_connected">#176447</color>
+    <color name="clear_mint">#E2F2E9</color>
+    <color name="clear_border">#E3E7E4</color>
+    <color name="clear_error">#C4402F</color>
 </resources>

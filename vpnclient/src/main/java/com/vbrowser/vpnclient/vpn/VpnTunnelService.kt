@@ -69,7 +69,13 @@ class VpnTunnelService : VpnService() {
         val proxyMode = !dnsOnly && !rootMode &&
             VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
             config.mode == VpnConfig.MODE_XRAY
-        val earlyProfile = runCatching { resolveProfile(config) }.getOrNull()
+        // В режиме «только DNS» профиль не нужен: ранее выбранный профиль WireGuard
+        // не должен перехватывать запуск DNS-туннеля.
+        val earlyProfile = if (dnsOnly) {
+            null
+        } else {
+            runCatching { resolveProfile(config) }.getOrNull()
+        }
         val wireguard = earlyProfile?.protocol == ShareLinkParser.PROTOCOL_WIREGUARD
         startAsForeground()
         updateState(STATE_CONNECTING)
@@ -110,46 +116,73 @@ class VpnTunnelService : VpnService() {
         }
     }
 
-    private fun establishTunnel(): ParcelFileDescriptor? = try {
-        val addressSetting = VpnSettings.tunAddress(this)
-        val address = addressSetting.substringBefore('/')
-        val prefix = addressSetting.substringAfter('/', "32").toIntOrNull()
-            ?.coerceIn(1, 32) ?: 32
-        val builder = Builder()
-            .setSession(getString(R.string.vpn_session_name))
-            .setMtu(VpnSettings.mtu(this))
-            .addAddress(address, prefix)
-        val dnsServers = VpnSettings.vpnDns(this)
-            .split(',', ';', ' ')
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .toMutableList()
-        val directDns = VpnSettings.directDns(this)
-        if (directDns.isNotEmpty() && !dnsServers.contains(directDns)) dnsServers.add(directDns)
-        if (dnsServers.isEmpty()) {
-            dnsServers.add("1.1.1.1")
-            dnsServers.add("8.8.8.8")
-        }
-        dnsServers.forEach { builder.addDnsServer(it) }
-        builder.addRoute("0.0.0.0", 0)
-        if (VpnSettings.useIpv6(this)) {
-            builder.addRoute("::", 0)
-        }
-        builder.addDisallowedApplication(packageName)
-        // Раздельное туннелирование: блок-лист или белый список приложений.
-        when (VpnSettings.splitMode(this)) {
-            VpnSettings.SPLIT_MODE_BLOCK -> VpnSettings.splitApps(this).forEach { pkg ->
-                runCatching { builder.addDisallowedApplication(pkg) }
+    private fun establishTunnel(): ParcelFileDescriptor? {
+        return try {
+            val addressSetting = VpnSettings.tunAddress(this)
+            val address = addressSetting.substringBefore('/')
+            val prefix = addressSetting.substringAfter('/', "32").toIntOrNull()
+                ?.coerceIn(1, 32) ?: 32
+            val builder = Builder()
+                .setSession(getString(R.string.vpn_session_name))
+                .setMtu(VpnSettings.mtu(this))
+                .addAddress(address, prefix)
+            val dnsServers = VpnSettings.vpnDns(this)
+                .split(',', ';', ' ')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toMutableList()
+            val directDns = VpnSettings.directDns(this)
+            if (directDns.isNotEmpty() && !dnsServers.contains(directDns)) dnsServers.add(directDns)
+            if (dnsServers.isEmpty()) {
+                dnsServers.add("1.1.1.1")
+                dnsServers.add("8.8.8.8")
             }
-            VpnSettings.SPLIT_MODE_ALLOW -> VpnSettings.splitApps(this).forEach { pkg ->
-                runCatching { builder.addAllowedApplication(pkg) }
+            dnsServers.forEach { builder.addDnsServer(it) }
+            builder.addRoute("0.0.0.0", 0)
+            if (VpnSettings.useIpv6(this)) {
+                builder.addRoute("::", 0)
             }
+            // Android разрешает использовать только ОДИН из двух списков на Builder.
+            // Раздельное туннелирование: блок-лист или белый список приложений.
+            var established: ParcelFileDescriptor? = null
+            when (VpnSettings.splitMode(this)) {
+                VpnSettings.SPLIT_MODE_ALLOW -> {
+                    var allowed = 0
+                    VpnSettings.splitApps(this).forEach { pkg ->
+                        if (runCatching { builder.addAllowedApplication(pkg) }.isSuccess) allowed++
+                    }
+                    if (allowed == 0) {
+                        // Приложение могли удалить после сохранения списка: не создаём
+                        // туннель, чтобы Android не применил маршрутизацию ко всем.
+                        ConnectionLog.log(
+                            this,
+                            "Ошибка: сплит «только выбранные» — ни одно из приложений не установлено, VPN не запущен"
+                        )
+                    } else {
+                        ConnectionLog.log(this, "Сплит: пускаем через VPN $allowed приложений")
+                        established = builder.setBlocking(true).establish()
+                    }
+                }
+                else -> {
+                    // Собственный пакет всегда вне туннеля (иначе петля).
+                    builder.addDisallowedApplication(packageName)
+                    if (VpnSettings.splitMode(this) == VpnSettings.SPLIT_MODE_BLOCK) {
+                        var blocked = 0
+                        VpnSettings.splitApps(this).forEach { pkg ->
+                            if (runCatching { builder.addDisallowedApplication(pkg) }.isSuccess) blocked++
+                        }
+                        if (blocked > 0) {
+                            ConnectionLog.log(this, "Сплит: не пускаем в VPN $blocked приложений")
+                        }
+                    }
+                    established = builder.setBlocking(true).establish()
+                }
+            }
+            established
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to establish VPN interface", e)
+            null
         }
-        builder.setBlocking(true)
-            .establish()
-    } catch (e: Exception) {
-        Log.e(TAG, "Failed to establish VPN interface", e)
-        null
     }
 
     /**

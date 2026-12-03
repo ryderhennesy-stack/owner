@@ -302,6 +302,7 @@
     <string name="theme_wp">Windows Phone (Metro)</string>
     <string name="theme_win">Windows 11</string>
     <string name="theme_linux">Linux (Dark)</string>
+    <string name="theme_clear">Clear</string>
     <string name="nav_diag">Диагностика</string>
     <string name="diag_title_hint">Проверка соединения, DNS, журнал и бэкап — всё в одном разделе</string>
     <!-- 3.15.0: WireGuard, QR, ярлыки, экспорт графика -->

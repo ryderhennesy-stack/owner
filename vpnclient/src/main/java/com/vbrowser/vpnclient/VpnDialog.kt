@@ -145,6 +145,8 @@ class VpnDialog(context: Context) : Dialog(context) {
                 lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
                 attributes = lp
             }
+            // Появление/скрытие карточки в темпе темы (мгновенно без анимаций системы).
+            ThemeMotion.applyDialogMotion(dialog, context)
             return dialog
         }
 

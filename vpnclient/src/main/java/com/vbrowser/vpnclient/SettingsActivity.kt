@@ -457,14 +457,17 @@ class SettingsActivity : AppCompatActivity() {
         VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_split))
             .setSingleChoiceItems(modes, checked) { dialog, which ->
-                VpnSettings.setSplitMode(this, values[which])
                 if (values[which] == VpnSettings.SPLIT_MODE_OFF) {
+                    // Режим и список сохраняются вместе: OFF сбрасывает список.
+                    VpnSettings.setSplitMode(this, VpnSettings.SPLIT_MODE_OFF)
                     VpnSettings.setSplitApps(this, emptySet())
+                    rebuildAll()
+                    dialog.dismiss()
                 } else {
-                    showAppPicker()
+                    // Режим сохранится только после подтверждения в пикере.
+                    dialog.dismiss()
+                    showAppPicker(values[which], current)
                 }
-                dialog.dismiss()
-                rebuildAll()
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
@@ -473,13 +476,12 @@ class SettingsActivity : AppCompatActivity() {
     /** Приложение в списке выбора: метка, пакет, иконка. */
     private data class AppEntry(val label: String, val pkg: String, val icon: android.graphics.drawable.Drawable?)
 
-    private fun showAppPicker() {
+    private fun showAppPicker(mode: String, previousMode: String) {
         val apps = installedApps()
         if (apps.isEmpty()) {
             toast(getString(R.string.toast_no_apps))
             return
         }
-        val mode = VpnSettings.splitMode(this)
         val selected = VpnSettings.splitApps(this).toMutableSet()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -576,18 +578,19 @@ class SettingsActivity : AppCompatActivity() {
         updateCounter()
         render("")
 
-        // Пустой список в режиме «пускать только выбранные» = интернет пропадёт у всех.
+        // Режим и список сохраняются вместе только по «ОК». Отмена оставляет
+        // предыдущие настройки. Пустой список в режиме «только выбранные»
+        // убил бы интернет у всех — требуем хотя бы одно приложение.
         fun saveSelection(): Boolean {
             if (selected.isEmpty()) {
-                if (mode != VpnSettings.SPLIT_MODE_OFF) {
-                    VpnSettings.setSplitMode(this, VpnSettings.SPLIT_MODE_OFF)
-                    toast(getString(R.string.split_empty_warning))
-                }
-                VpnSettings.setSplitApps(this, emptySet())
+                VpnSettings.setSplitMode(this, previousMode)
+                toast(getString(R.string.split_empty_warning))
                 rebuildAll()
                 return false
             }
+            VpnSettings.setSplitMode(this, mode)
             VpnSettings.setSplitApps(this, selected)
+            rebuildAll()
             return true
         }
         VpnDialog.Builder(this)
@@ -596,9 +599,7 @@ class SettingsActivity : AppCompatActivity() {
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
                 saveSelection()
             }
-            .setNegativeButton(getString(R.string.action_cancel)) { _, _ ->
-                saveSelection()
-            }
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -1043,7 +1044,11 @@ class SettingsActivity : AppCompatActivity() {
         val row = settingRow(title, null)
         val switch = Switch(this)
         switch.isChecked = checked
-        switch.setOnCheckedChangeListener { _, isChecked -> onSet(isChecked) }
+        val track = ThemeKit.styleSwitch(this, switch)
+        switch.setOnCheckedChangeListener { _, isChecked ->
+            ThemeMotion.animateTrack(this, switch, track, isChecked)
+            onSet(isChecked)
+        }
         row.addView(switch)
         row.setOnClickListener { switch.toggle() }
         return row
