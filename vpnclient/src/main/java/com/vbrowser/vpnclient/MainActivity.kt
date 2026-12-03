@@ -103,6 +103,7 @@ class MainActivity : AppCompatActivity() {
     private var lastRxBytes = -1L
     private var lastTxBytes = -1L
     private var lastSpeedTime = 0L
+    private var adsLogOffset = 0L
     private val testExecutor: ExecutorService = Executors.newFixedThreadPool(8)
     private val latencyMap = HashMap<Int, Int>()
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -174,9 +175,16 @@ class MainActivity : AppCompatActivity() {
             if (state == VpnTunnelService.STATE_CONNECTED && !wasConnected) {
                 connectedAt = System.currentTimeMillis()
                 prefs().edit().putLong(KEY_CONNECTED_AT, connectedAt).apply()
+                // Подключились при открытом приложении: запускаем живой график скорости.
+                lastRxBytes = 0
+                lastTxBytes = 0
+                lastSpeedTime = 0
+                uiHandler.removeCallbacks(uptimeRunnable)
+                uiHandler.post(uptimeRunnable)
             } else if (state == VpnTunnelService.STATE_DISCONNECTED) {
                 connectedAt = 0L
                 prefs().edit().remove(KEY_CONNECTED_AT).apply()
+                uiHandler.removeCallbacks(uptimeRunnable)
             }
             renderState(message)
         }
@@ -1319,10 +1327,44 @@ class MainActivity : AppCompatActivity() {
     private fun updateAdsCounter() {
         if (!VpnSettings.adBlock(this)) {
             adsBlockedText.visibility = View.GONE
+            adsLogOffset = 0
             return
         }
         adsBlockedText.visibility = View.VISIBLE
+        countBlockedFromAccessLog()
         adsBlockedText.text = getString(R.string.ads_blocked_fmt, AdBlockCounter.today(this))
+    }
+
+    /**
+     * Читает access-лог ядра инкрементально (с последней позиции) и считает строки,
+     * в которых соединение заблокировано рекламным правилом. Ядро не передаёт
+     * access-лог через onEmitStatus, поэтому лог пишется в файл и парсится здесь.
+     */
+    private fun countBlockedFromAccessLog() {
+        val logFile = java.io.File(filesDir, "xray_access.log")
+        if (!logFile.exists()) return
+        val len = logFile.length()
+        if (len < adsLogOffset) adsLogOffset = 0
+        if (len <= adsLogOffset) return
+        var blocked = 0
+        runCatching {
+            logFile.inputStream().use { ins ->
+                var skipped = 0L
+                while (skipped < adsLogOffset) {
+                    val n = ins.skip(adsLogOffset - skipped)
+                    if (n <= 0) break
+                    skipped += n
+                }
+                ins.bufferedReader().forEachLine { line ->
+                    if (line.contains("accepted") &&
+                        (line.contains("[block") || line.contains("-> block") ||
+                            line.contains("blackhole") || line.contains("rejected"))
+                    ) blocked++
+                }
+            }
+            adsLogOffset = len
+            if (blocked > 0) AdBlockCounter.increment(this, blocked)
+        }
     }
 
     private fun tunByteTotals(): Pair<Long, Long>? {

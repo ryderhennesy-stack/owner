@@ -32,7 +32,9 @@ data class CoreOptions(
     val adBlock: Boolean = false,
     val redirectTcpPort: Int = 0,
     val redirectDnsPort: Int = 0,
-    val redirectDnsAddress: String = ""
+    val redirectDnsAddress: String = "",
+    /** Путь к файлу access-лога ядра (для счётчика рекламы); пустая строка = stdout. */
+    val accessLogPath: String = ""
 )
 
 data class XrayProfile(
@@ -396,8 +398,9 @@ object ShareLinkParser {
         val root = JSONObject()
         val log = JSONObject().put("loglevel", options.logLevel)
         if (options.adBlock) {
-            // Access-лог в stdout: по строкам "accepted ... [block]" считаем заблокированную рекламу.
-            log.put("access", "")
+            // Access-лог в файл: приложение парсит строки "accepted ... [block]" и считает рекламу.
+            // Пустая строка означает stdout (старое поведение).
+            log.put("access", options.accessLogPath)
         }
         root.put("log", log)
 

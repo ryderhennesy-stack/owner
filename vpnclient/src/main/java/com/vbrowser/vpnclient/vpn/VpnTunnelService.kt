@@ -295,7 +295,7 @@ class VpnTunnelService : VpnService() {
     /** Применяет выбранный режим потребления ресурсов к параметрам ядра. */
     private fun adjustedCoreOptions(): CoreOptions {
         val base = VpnSettings.coreOptions(this)
-        return when (VpnSettings.resourceMode(this)) {
+        val opts = when (VpnSettings.resourceMode(this)) {
             VpnSettings.RESOURCE_MODE_BATTERY -> base.copy(
                 muxEnabled = true,
                 muxConcurrency = 1,
@@ -311,6 +311,8 @@ class VpnTunnelService : VpnService() {
             )
             else -> base
         }
+        // Access-лог ядра пишем в файл, чтобы приложение считало заблокированную рекламу.
+        return opts.copy(accessLogPath = java.io.File(filesDir, "xray_access.log").absolutePath)
     }
 
     private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int, configJson: String? = null) {
