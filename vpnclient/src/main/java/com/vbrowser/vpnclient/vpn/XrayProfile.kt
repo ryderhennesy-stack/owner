@@ -329,7 +329,12 @@ object ShareLinkParser {
         options: CoreOptions
     ): String {
         val root = JSONObject()
-        root.put("log", JSONObject().put("loglevel", options.logLevel))
+        val log = JSONObject().put("loglevel", options.logLevel)
+        if (options.adBlock) {
+            // Access-лог в stdout: по строкам "accepted ... [block]" считаем заблокированную рекламу.
+            log.put("access", "")
+        }
+        root.put("log", log)
 
         val destOverride = JSONArray().put("http").put("tls")
         if (options.fakeDns) destOverride.put("fakedns")

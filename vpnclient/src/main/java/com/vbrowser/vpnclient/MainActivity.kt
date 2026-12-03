@@ -41,6 +41,8 @@ import android.widget.Switch
 import com.vbrowser.vpnclient.vpn.ConnectionLog
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.ShareLinkParser
+import com.vbrowser.vpnclient.vpn.AdBlockCounter
+import com.vbrowser.vpnclient.vpn.SpeedGraphView
 import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.SubscriptionFetcher
 import com.vbrowser.vpnclient.vpn.VpnConfig
@@ -103,6 +105,15 @@ class MainActivity : AppCompatActivity() {
     private var connectedAt = 0L
     private var autoConnectAttempted = false
 
+    companion object {
+        private const val SCENARIO_PRIVACY = 1
+        private const val SCENARIO_AI = 2
+        private const val SCENARIO_STANDARD = 3
+    }
+
+    private lateinit var speedGraph: SpeedGraphView
+    private lateinit var adsBlockedText: TextView
+
     private val uptimeRunnable = object : Runnable {
         override fun run() {
             renderUptime()
@@ -133,6 +144,16 @@ class MainActivity : AppCompatActivity() {
     private val fileImportLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) importFromFile(uri)
+        }
+
+    private val backupExportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) writeBackup(uri)
+        }
+
+    private val backupImportLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) readBackup(uri)
         }
 
     private val stateReceiver = object : BroadcastReceiver() {
@@ -185,6 +206,10 @@ class MainActivity : AppCompatActivity() {
         serversEmpty = findViewById(R.id.servers_empty)
         serversCount = findViewById(R.id.servers_count)
         speedText = findViewById(R.id.speed_text)
+        speedGraph = findViewById(R.id.speed_graph)
+        speedGraph.downColor = ThemeKit.accent(this)
+        speedGraph.upColor = ThemeKit.onSurfaceAlpha(this, 110)
+        adsBlockedText = findViewById(R.id.ads_blocked_text)
         autoConnectSwitch = findViewById(R.id.auto_connect_switch)
         resRamValue = findViewById(R.id.res_ram_value)
         resCpuValue = findViewById(R.id.res_cpu_value)
@@ -237,6 +262,21 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_speedtest).setOnClickListener { showSpeedTestDialog() }
         findViewById<View>(R.id.button_dns_check).setOnClickListener { showDnsAccessCheck() }
         findViewById<View>(R.id.button_dns_auto).setOnClickListener { runDnsAutoSelect() }
+        findViewById<View>(R.id.button_scenario_privacy).setOnClickListener {
+            applyScenario(SCENARIO_PRIVACY, getString(R.string.scenario_privacy))
+        }
+        findViewById<View>(R.id.button_scenario_ai).setOnClickListener {
+            applyScenario(SCENARIO_AI, getString(R.string.scenario_ai))
+        }
+        findViewById<View>(R.id.button_scenario_standard).setOnClickListener {
+            applyScenario(SCENARIO_STANDARD, getString(R.string.scenario_standard))
+        }
+        findViewById<View>(R.id.button_backup_export).setOnClickListener {
+            backupExportLauncher.launch("astra-vpn-backup.json")
+        }
+        findViewById<View>(R.id.button_backup_import).setOnClickListener {
+            backupImportLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+        }
         findViewById<View>(R.id.button_best).setOnClickListener { connectToBestServer() }
         findViewById<View>(R.id.mode_perf).setOnClickListener {
             setResourceMode(VpnSettings.RESOURCE_MODE_PERFORMANCE)
@@ -1205,18 +1245,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderSpeed() {
-        val block = findViewById<View>(R.id.stat_speed_block) ?: return
-        if (!VpnSettings.showSpeed(this)) {
-            block.visibility = View.GONE
-            return
-        }
-        block.visibility = View.VISIBLE
+        updateAdsCounter()
+        val block = findViewById<View>(R.id.stat_speed_block)
+        val show = VpnSettings.showSpeed(this)
+        if (block != null) block.visibility = if (show) View.VISIBLE else View.GONE
         val totals = if (currentState == VpnTunnelService.STATE_CONNECTED) tunByteTotals() else null
         if (totals == null) {
-            speedText.text = getString(R.string.stat_no_data)
+            if (lastSpeedTime > 0) speedGraph.addSample(0f, 0f)
             lastRxBytes = 0
             lastTxBytes = 0
             lastSpeedTime = 0
+            if (show) speedText.text = getString(R.string.stat_no_data)
             return
         }
         val now = System.currentTimeMillis()
@@ -1224,17 +1263,30 @@ class MainActivity : AppCompatActivity() {
             val seconds = (now - lastSpeedTime) / 1000.0
             val rx = (totals.first - lastRxBytes).coerceAtLeast(0L)
             val tx = (totals.second - lastTxBytes).coerceAtLeast(0L)
-            speedText.text = getString(
-                R.string.speed_fmt,
-                formatSpeed(rx / seconds),
-                formatSpeed(tx / seconds)
-            )
+            speedGraph.addSample((rx / seconds).toFloat(), (tx / seconds).toFloat())
+            if (show) {
+                speedText.text = getString(
+                    R.string.speed_fmt,
+                    formatSpeed(rx / seconds),
+                    formatSpeed(tx / seconds)
+                )
+            }
         } else {
-            speedText.text = getString(R.string.speed_fmt, formatSpeed(0.0), formatSpeed(0.0))
+            speedGraph.addSample(0f, 0f)
+            if (show) speedText.text = getString(R.string.speed_fmt, formatSpeed(0.0), formatSpeed(0.0))
         }
         lastRxBytes = totals.first
         lastTxBytes = totals.second
         lastSpeedTime = now
+    }
+
+    private fun updateAdsCounter() {
+        if (!VpnSettings.adBlock(this)) {
+            adsBlockedText.visibility = View.GONE
+            return
+        }
+        adsBlockedText.visibility = View.VISIBLE
+        adsBlockedText.text = getString(R.string.ads_blocked_fmt, AdBlockCounter.today(this))
     }
 
     private fun tunByteTotals(): Pair<Long, Long>? {
@@ -1777,6 +1829,109 @@ class MainActivity : AppCompatActivity() {
                 startVpnService()
             }
         }.start()
+    }
+
+    /** Сценарий: настроить пачку опций одним тапом и сразу подключить VPN. */
+    private fun applyScenario(scenario: Int, label: String) {
+        when (scenario) {
+            SCENARIO_PRIVACY -> {
+                VpnSettings.setAdBlock(this, true)
+                VpnSettings.setDnsOnlyMode(this, false)
+                VpnSettings.setRootMode(this, false)
+                VpnSettings.setVpnDns(this, "83.220.169.155, 212.109.195.93")
+            }
+            SCENARIO_AI -> {
+                VpnSettings.setDnsOnlyMode(this, true)
+                VpnSettings.setAdBlock(this, true)
+                VpnSettings.setVpnDns(this, "83.220.169.155, 212.109.195.93")
+            }
+            SCENARIO_STANDARD -> {
+                VpnSettings.setDnsOnlyMode(this, false)
+                VpnSettings.setRootMode(this, false)
+                VpnSettings.setAdBlock(this, true)
+                VpnSettings.setVpnDns(this, "1.1.1.1, 1.0.0.1")
+            }
+        }
+        toast(getString(R.string.scenario_applied_fmt, label))
+        startVpnService()
+    }
+
+    private fun dumpPrefs(prefs: android.content.SharedPreferences): org.json.JSONObject {
+        val o = org.json.JSONObject()
+        for ((k, v) in prefs.all) {
+            when (v) {
+                is Boolean -> o.put(k, v)
+                is Int -> o.put(k, v)
+                is Long -> o.put(k, v)
+                is Float -> o.put(k, v.toDouble())
+                is String -> o.put(k, v)
+                is Set<*> -> o.put(k, org.json.JSONArray(v.map { it.toString() }))
+            }
+        }
+        return o
+    }
+
+    private fun writeBackup(uri: Uri) {
+        try {
+            val root = org.json.JSONObject()
+            root.put("app", "astra-vpn")
+            root.put("version", 1)
+            root.put(
+                "settings",
+                dumpPrefs(getSharedPreferences("xvpn_settings", MODE_PRIVATE))
+            )
+            root.put("config", dumpPrefs(getSharedPreferences("vpn_config", MODE_PRIVATE)))
+            contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(root.toString().toByteArray(Charsets.UTF_8))
+            }
+            toast(getString(R.string.backup_done))
+        } catch (e: Exception) {
+            toast(getString(R.string.backup_failed))
+        }
+    }
+
+    private fun readBackup(uri: Uri) {
+        try {
+            val text = contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty()
+            val root = org.json.JSONObject(text)
+            if (root.optString("app") != "astra-vpn") {
+                toast(getString(R.string.backup_bad))
+                return
+            }
+            restorePrefs(
+                getSharedPreferences("xvpn_settings", MODE_PRIVATE),
+                root.optJSONObject("settings")
+            )
+            restorePrefs(
+                getSharedPreferences("vpn_config", MODE_PRIVATE),
+                root.optJSONObject("config")
+            )
+            toast(getString(R.string.backup_restored))
+            recreate()
+        } catch (e: Exception) {
+            toast(getString(R.string.backup_failed))
+        }
+    }
+
+    private fun restorePrefs(prefs: android.content.SharedPreferences, data: org.json.JSONObject?) {
+        if (data == null) return
+        val skip = setOf("connected_at", "limit_notified")
+        val editor = prefs.edit()
+        for (key in data.keys()) {
+            if (key in skip) continue
+            when (val v = data.get(key)) {
+                is Boolean -> editor.putBoolean(key, v)
+                is Int -> editor.putInt(key, v)
+                is Long -> editor.putLong(key, v)
+                is Double -> editor.putFloat(key, v.toFloat())
+                is String -> editor.putString(key, v)
+                is org.json.JSONArray -> editor.putStringSet(
+                    key,
+                    (0 until v.length()).map { v.getString(it) }.toSet()
+                )
+            }
+        }
+        editor.apply()
     }
 
     private fun runDiagnostics() {

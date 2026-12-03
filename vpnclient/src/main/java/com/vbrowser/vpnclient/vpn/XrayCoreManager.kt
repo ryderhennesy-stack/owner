@@ -13,10 +13,18 @@ object XrayCoreManager {
     private val initialized = AtomicBoolean(false)
     private val running = AtomicBoolean(false)
     private var controller: CoreController? = null
+    private var appContext: Context? = null
 
     @Volatile
     var lastStatusMessage: String? = null
         private set
+
+    /** Access-лог ядра: строка "accepted ... [block]" = соединение ушло в blackhole (реклама). */
+    private fun countBlocked(text: String) {
+        if (!text.contains("accepted")) return
+        if (!(text.contains(" [block") || text.contains("-> block") || text.contains("rejected"))) return
+        appContext?.let { AdBlockCounter.increment(it) }
+    }
 
     @Synchronized
     fun start(context: Context, configJson: String, tunFd: Int, onStatus: (Int, String) -> Unit): Boolean {
@@ -35,6 +43,7 @@ object XrayCoreManager {
                 override fun onEmitStatus(level: Long, message: String?): Long {
                     val text = message ?: return 0
                     Log.i(TAG, text)
+                    countBlocked(text)
                     if (level.toInt() > 0 || !text.startsWith("Started")) {
                         lastStatusMessage = text
                     }
@@ -42,6 +51,7 @@ object XrayCoreManager {
                     return 0
                 }
             }
+            appContext = context.applicationContext
             val newController = Libv2ray.newCoreController(handler)
             controller = newController
             running.set(true)
