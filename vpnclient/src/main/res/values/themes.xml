@@ -27,6 +27,10 @@
         <item name="themeAccent">@color/primary</item>
         <item name="themeConnected">@color/status_connected</item>
         <item name="themeError">@color/status_error</item>
+        <item name="themeFont">sans-serif</item>
+        <item name="themeTitleAllCaps">true</item>
+        <item name="themeNavLabels">true</item>
+        <item name="themePowerSize">132dp</item>
     </style>
 
     <!-- Symbian Belle (стиль 3.1) -->
@@ -54,7 +58,9 @@
         <item name="themeAccent">#2AA7E8</item>
         <item name="themeConnected">#52D017</item>
         <item name="themeError">#E04B3A</item>
-    </style>
+            <item name="themeFont">sans-serif-light</item>
+        <item name="themePowerSize">136dp</item>
+</style>
 
     <!-- Liquid Glass (стиль 2.x) -->
     <style name="Theme.VpnClient.Glass" parent="Theme.VpnClient">
@@ -81,7 +87,9 @@
         <item name="themeAccent">#5B8DEF</item>
         <item name="themeConnected">#34D399</item>
         <item name="themeError">#F87171</item>
-    </style>
+            <item name="themeFont">sans-serif</item>
+        <item name="themePowerSize">130dp</item>
+</style>
 
     <!-- Gravity Falls: тёмный лес + золото -->
     <style name="Theme.VpnClient.Falls" parent="Theme.VpnClient">
@@ -242,7 +250,10 @@
         <item name="themeAccent">#1259C3</item>
         <item name="themeConnected">#0FB551</item>
         <item name="themeError">#D93025</item>
-    </style>
+            <item name="themeFont">sans-serif-medium</item>
+        <item name="themePowerSize">148dp</item>
+        <item name="themeTitleAllCaps">false</item>
+</style>
 
     <!-- HyperOS (Xiaomi): светлый тёплый, оранжевый Xiaomi -->
     <style name="Theme.VpnClient.HyperOs" parent="Theme.VpnClient">
@@ -269,7 +280,10 @@
         <item name="themeAccent">#FF6900</item>
         <item name="themeConnected">#22B573</item>
         <item name="themeError">#E5484D</item>
-    </style>
+            <item name="themeFont">sans-serif-medium</item>
+        <item name="themePowerSize">140dp</item>
+        <item name="themeTitleAllCaps">false</item>
+</style>
 
     <!-- Google (Material): белый, синий Google -->
     <style name="Theme.VpnClient.Google" parent="Theme.VpnClient">
@@ -296,7 +310,11 @@
         <item name="themeAccent">#1A73E8</item>
         <item name="themeConnected">#188038</item>
         <item name="themeError">#D93025</item>
-    </style>
+            <item name="themeFont">sans-serif</item>
+        <item name="themeNavLabels">false</item>
+        <item name="themeTitleAllCaps">false</item>
+        <item name="themePowerSize">128dp</item>
+</style>
 
     <!-- Windows Phone (Metro): плоский, акцентные плитки -->
     <style name="Theme.VpnClient.Metro" parent="Theme.VpnClient">
@@ -323,7 +341,11 @@
         <item name="themeAccent">#0078D7</item>
         <item name="themeConnected">#6CCB3D</item>
         <item name="themeError">#E81123</item>
-    </style>
+            <item name="themeFont">sans-serif-condensed</item>
+        <item name="themeNavLabels">false</item>
+        <item name="themeTitleAllCaps">true</item>
+        <item name="themePowerSize">108dp</item>
+</style>
 
     <!-- Windows 11: mica, акриловые карточки -->
     <style name="Theme.VpnClient.Win11" parent="Theme.VpnClient">
@@ -350,7 +372,10 @@
         <item name="themeAccent">#0067C0</item>
         <item name="themeConnected">#107C10</item>
         <item name="themeError">#C42B1C</item>
-    </style>
+            <item name="themeFont">sans-serif</item>
+        <item name="themeTitleAllCaps">false</item>
+        <item name="themePowerSize">126dp</item>
+</style>
 
     <!-- Linux (Dark): тёмный, терминальная палитра -->
     <style name="Theme.VpnClient.Linux" parent="Theme.VpnClient">
@@ -377,6 +402,9 @@
         <item name="themeAccent">#89B4FA</item>
         <item name="themeConnected">#A6E3A1</item>
         <item name="themeError">#F38BA8</item>
-    </style>
+            <item name="themeFont">monospace</item>
+        <item name="themeTitleAllCaps">false</item>
+        <item name="themePowerSize">132dp</item>
+</style>
 
 </resources>

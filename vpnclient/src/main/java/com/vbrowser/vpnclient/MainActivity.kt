@@ -209,7 +209,13 @@ class MainActivity : AppCompatActivity() {
         statusMessage = findViewById(R.id.status_message)
         uptimeText = findViewById(R.id.uptime_text)
         currentServerText = findViewById(R.id.current_server_text)
-        powerButton = findViewById(R.id.power_button)
+        powerButton = findViewById(R.id.power_button).also { btn ->
+            val size = ThemeKit.dimension(this, R.attr.themePowerSize)
+            if (size > 0) btn.layoutParams = btn.layoutParams.apply {
+                width = size
+                height = size
+            }
+        }
         reconnectButton = findViewById(R.id.reconnect_button)
         serversContainer = findViewById(R.id.servers_container)
         serversEmpty = findViewById(R.id.servers_empty)
@@ -365,6 +371,7 @@ class MainActivity : AppCompatActivity() {
             uiHandler.removeCallbacks(resourcesRunnable)
         }
         if (selectedNav == R.id.nav_servers) maybeAutoPingRefresh()
+        val showLabels = ThemeKit.boolean(this, R.attr.themeNavLabels)
         val activeColor = ThemeKit.accent(this)
         val inactiveColor = ThemeKit.onSurfaceAlpha(this, 0x66)
         listOf(
@@ -380,6 +387,7 @@ class MainActivity : AppCompatActivity() {
             val label = container.getChildAt(1) as? TextView
             icon?.setColorFilter(if (isActive) activeColor else inactiveColor)
             label?.setTextColor(if (isActive) activeColor else inactiveColor)
+            label?.visibility = if (showLabels) View.VISIBLE else View.GONE
         }
     }
 
@@ -1549,6 +1557,7 @@ class MainActivity : AppCompatActivity() {
         textColumn.layoutParams = textParams
 
         val name = TextView(this)
+        name.typeface = Typeface.create(ThemeKit.font(this), Typeface.NORMAL)
         name.text = profile.name.ifBlank { "${profile.protocol.uppercase()} ${profile.address}" }
         name.textSize = 15f
         name.setTypeface(name.typeface, Typeface.BOLD)
@@ -1557,6 +1566,7 @@ class MainActivity : AppCompatActivity() {
         textColumn.addView(name)
 
         val subtitle = TextView(this)
+        subtitle.typeface = Typeface.create(ThemeKit.font(this), Typeface.NORMAL)
         subtitle.text = "${profile.address}:${profile.port}"
         subtitle.textSize = 12f
         subtitle.alpha = 0.6f

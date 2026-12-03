@@ -90,6 +90,17 @@ object ThemeKit {
 
     fun accent(context: Context): Int = color(context, R.attr.themeAccent)
 
+    /** Шрифт темы (для программных TextView): "sans-serif-condensed", "monospace" и т.п. */
+    fun font(context: Context): String =
+        runCatching { resolveAttr(context, R.attr.themeFont).string.toString() }.getOrDefault("sans-serif")
+
+    fun boolean(context: Context, attr: Int): Boolean =
+        runCatching { resolveAttr(context, attr).data != 0 }.getOrDefault(false)
+
+    fun dimension(context: Context, attr: Int): Int = runCatching {
+        TypedValue.complexToDimensionPixelSize(resolveAttr(context, attr).data, context.resources.displayMetrics)
+    }.getOrDefault(0)
+
     fun connected(context: Context): Int = color(context, R.attr.themeConnected)
 
     fun error(context: Context): Int = color(context, R.attr.themeError)

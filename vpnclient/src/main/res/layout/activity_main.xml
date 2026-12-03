@@ -28,9 +28,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:fontFamily="?attr/themeFont"
                 android:letterSpacing="0.08"
                 android:text="@string/app_name"
-                android:textAllCaps="true"
+                android:textAllCaps="?attr/themeTitleAllCaps"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -1351,6 +1352,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
+                    android:fontFamily="?attr/themeFont"
                     android:text="@string/nav_home"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -1376,6 +1378,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
+                    android:fontFamily="?attr/themeFont"
                     android:text="@string/nav_servers"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -1401,6 +1404,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
+                    android:fontFamily="?attr/themeFont"
                     android:text="@string/nav_tools"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -1426,6 +1430,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
+                    android:fontFamily="?attr/themeFont"
                     android:text="@string/nav_diag"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -1451,6 +1456,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
+                    android:fontFamily="?attr/themeFont"
                     android:text="@string/settings_title"
                     android:textSize="10sp" />
             </LinearLayout>

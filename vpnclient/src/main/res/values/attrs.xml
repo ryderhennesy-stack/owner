@@ -12,4 +12,9 @@
     <attr name="themeAccent" format="color" />
     <attr name="themeConnected" format="color" />
     <attr name="themeError" format="color" />
+    <!-- 3.15.0: темы меняют не только цвета, но и дизайн-скелет -->
+    <attr name="themeFont" format="string" />
+    <attr name="themeTitleAllCaps" format="boolean" />
+    <attr name="themeNavLabels" format="boolean" />
+    <attr name="themePowerSize" format="dimension" />
 </resources>
