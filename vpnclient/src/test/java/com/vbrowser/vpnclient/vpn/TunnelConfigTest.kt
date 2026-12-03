@@ -95,6 +95,35 @@ class TunnelConfigTest {
     }
 
     @Test
+    fun buildsRedirectInboundsForRootMode() {
+        val config = JSONObject(
+            ShareLinkParser.buildConfig(
+                profile,
+                10808,
+                0,
+                0,
+                CoreOptions(redirectTcpPort = 10811, redirectDnsPort = 10812, redirectDnsAddress = "9.9.9.9")
+            )
+        )
+        val inbounds = config.getJSONArray("inbounds")
+        val byTag = (0 until inbounds.length()).associate {
+            val inbound = inbounds.getJSONObject(it)
+            inbound.getString("tag") to inbound
+        }
+        assertTrue(byTag.containsKey("redirect-in"))
+        assertTrue(byTag.containsKey("dns-in"))
+        val redirect = byTag["redirect-in"]!!
+        assertEquals("dokodemo-door", redirect.getString("protocol"))
+        assertEquals(10811, redirect.getInt("port"))
+        assertTrue(redirect.getJSONObject("settings").getBoolean("followRedirect"))
+        assertTrue(redirect.getJSONObject("sniffing").getBoolean("enabled"))
+        val dns = byTag["dns-in"]!!
+        assertEquals(10812, dns.getInt("port"))
+        assertEquals("9.9.9.9", dns.getJSONObject("settings").getString("address"))
+        assertEquals(53, dns.getJSONObject("settings").getInt("port"))
+    }
+
+    @Test
     fun parsesSocks5LinkForBuiltinEngine() {
         val parsed = ShareLinkParser.parseLink("socks5://user:secret@proxy.example.com:1080#My%20Proxy")
             ?: throw AssertionError("socks5 link must parse")

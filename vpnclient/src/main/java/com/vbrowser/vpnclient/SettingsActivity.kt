@@ -308,6 +308,10 @@ class SettingsActivity : AppCompatActivity() {
             toggleRow(getString(R.string.setting_kill_switch), VpnSettings.killSwitch(this)) { enabled -> VpnSettings.setKillSwitch(this, enabled) }
         )
         advancedCard.addView(divider())
+        advancedCard.addView(
+            toggleRow(getString(R.string.setting_root_mode), VpnSettings.rootMode(this)) { enabled -> VpnSettings.setRootMode(this, enabled) }
+        )
+        advancedCard.addView(divider())
         val systemRow = settingRow(getString(R.string.setting_system_vpn), null)
         systemRow.setOnClickListener {
             runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }

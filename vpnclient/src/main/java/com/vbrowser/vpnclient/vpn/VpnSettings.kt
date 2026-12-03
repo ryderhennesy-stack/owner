@@ -62,6 +62,7 @@ object VpnSettings {
     private const val KEY_LIMIT_NOTIFIED = "limit_notified"
     private const val KEY_AD_BLOCK = "ad_block_enabled"
     private const val KEY_DNS_ONLY_MODE = "dns_only_mode"
+    private const val KEY_ROOT_MODE = "root_mode"
 
     const val DEFAULT_MTU = 1500
     const val DEFAULT_SOCKS_PORT = 10808
@@ -298,6 +299,10 @@ object VpnSettings {
     /** Режим «только DNS»: выбранный резолвер работает без VPN-подписки. */
     fun dnsOnlyMode(context: Context): Boolean = prefs(context).getBoolean(KEY_DNS_ONLY_MODE, false)
     fun setDnsOnlyMode(context: Context, v: Boolean) = put(context, KEY_DNS_ONLY_MODE, v)
+
+    /** Root-режим: прозрачное проксирование через su/iptables без VpnService. */
+    fun rootMode(context: Context): Boolean = prefs(context).getBoolean(KEY_ROOT_MODE, false)
+    fun setRootMode(context: Context, v: Boolean) = put(context, KEY_ROOT_MODE, v)
 
     data class DnsPreset(val label: String, val primary: String, val secondary: String, val note: String)
 

@@ -29,7 +29,10 @@ data class CoreOptions(
     val fragmentPackets: String = "10-20",
     val fragmentLength: String = "100-200",
     val fragmentInterval: String = "10-20",
-    val adBlock: Boolean = false
+    val adBlock: Boolean = false,
+    val redirectTcpPort: Int = 0,
+    val redirectDnsPort: Int = 0,
+    val redirectDnsAddress: String = ""
 )
 
 data class XrayProfile(
@@ -367,6 +370,34 @@ object ShareLinkParser {
                     .put("protocol", "http")
                     .put("settings", JSONObject().put("auth", "noauth").put("udp", false))
                     .put("sniffing", sniffing)
+            )
+        }
+        if (options.redirectTcpPort > 0) {
+            inbounds.put(
+                JSONObject()
+                    .put("tag", "redirect-in")
+                    .put("listen", "127.0.0.1")
+                    .put("port", options.redirectTcpPort)
+                    .put("protocol", "dokodemo-door")
+                    .put(
+                        "settings",
+                        JSONObject().put("network", "tcp").put("followRedirect", true)
+                    )
+                    .put("sniffing", sniffing)
+            )
+        }
+        if (options.redirectDnsPort > 0) {
+            val dnsTarget = options.redirectDnsAddress.ifEmpty { "1.1.1.1" }
+            inbounds.put(
+                JSONObject()
+                    .put("tag", "dns-in")
+                    .put("listen", "127.0.0.1")
+                    .put("port", options.redirectDnsPort)
+                    .put("protocol", "dokodemo-door")
+                    .put(
+                        "settings",
+                        JSONObject().put("network", "udp").put("address", dnsTarget).put("port", 53)
+                    )
             )
         }
         if (tunMtu > 0) {

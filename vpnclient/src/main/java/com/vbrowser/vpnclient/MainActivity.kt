@@ -537,6 +537,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestVpnPermission() {
+        if (VpnSettings.rootMode(this)) {
+            startVpnService()
+            return
+        }
         val prepareIntent = VpnService.prepare(this)
         if (prepareIntent == null) {
             startVpnService()

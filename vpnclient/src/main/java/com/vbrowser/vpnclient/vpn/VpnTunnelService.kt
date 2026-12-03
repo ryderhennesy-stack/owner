@@ -58,7 +58,7 @@ class VpnTunnelService : VpnService() {
         if (!running.compareAndSet(false, true)) return
         startAsForeground()
         updateState(STATE_CONNECTING)
-        ConnectionLog.log(this, "Запуск туннеля (режим ${config.mode})")
+        ConnectionLog.log(this, "Запуск туннеля (режим ${config.mode}${if (rootMode) ", root" else ""})")
         if (config.mode == VpnConfig.MODE_SOCKS5 && config.serverHost.isBlank()) {
             Log.e(TAG, "VPN server is not configured")
             ConnectionLog.log(this, "Ошибка: сервер не настроен")
@@ -66,15 +66,18 @@ class VpnTunnelService : VpnService() {
             return
         }
         val dnsOnly = startDnsOnly
-        val proxyMode = !dnsOnly &&
+        val rootMode = !dnsOnly &&
+            VpnSettings.rootMode(this) &&
+            config.mode == VpnConfig.MODE_XRAY
+        val proxyMode = !dnsOnly && !rootMode &&
             VpnSettings.runMode(this) == VpnSettings.RUN_MODE_PROXY &&
             config.mode == VpnConfig.MODE_XRAY
-        val vpnInterface = if (proxyMode) {
+        val vpnInterface = if (proxyMode || rootMode) {
             null
         } else {
             establishTunnel()
         }
-        if (!proxyMode && vpnInterface == null) {
+        if (!proxyMode && !rootMode && vpnInterface == null) {
             ConnectionLog.log(this, "Ошибка: не удалось создать VPN-интерфейс")
             stopTunnel()
             return
@@ -88,6 +91,7 @@ class VpnTunnelService : VpnService() {
         Thread {
             when {
                 dnsOnly -> runDnsOnlyTunnel(vpnInterface!!)
+                rootMode -> runRootTunnel(config)
                 proxyMode -> runProxyTunnel(config)
                 else -> runTunnel(vpnInterface!!, config)
             }
@@ -159,6 +163,56 @@ class VpnTunnelService : VpnService() {
             id = ""
         )
         runCore(dnsProfile, vpnInterface.fd, VpnSettings.mtu(this), configJson)
+    }
+
+    /**
+     * Root-режим: ядро слушает dokodemo-door (followRedirect) и DNS-порт,
+     * iptables REDIRECT заворачивает системный трафик на них. VpnService
+     * не используется, системный диалог VPN не нужен.
+     */
+    private fun runRootTunnel(config: VpnConfig) {
+        val profile = resolveProfile(config)
+        if (profile == null) {
+            stopTunnel()
+            return
+        }
+        if (!RootManager.hasSu()) {
+            ConnectionLog.log(this, "Ошибка: root (su) недоступен")
+            updateState(STATE_DISCONNECTED, getString(R.string.toast_root_unavailable))
+            stopTunnel()
+            return
+        }
+        val resolver = VpnSettings.vpnDns(this)
+            .split(',', ';', ' ')
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() } ?: "1.1.1.1"
+        val options = adjustedCoreOptions().copy(
+            redirectTcpPort = ROOT_TCP_PORT,
+            redirectDnsPort = ROOT_DNS_PORT,
+            redirectDnsAddress = resolver
+        )
+        val configJson = ShareLinkParser.buildConfig(
+            profile,
+            VpnSettings.effectiveSocksPort(this),
+            if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
+            0,
+            options
+        )
+        val appUid = android.os.Process.myUid()
+        val applied = RootManager.applyRedirects(ROOT_TCP_PORT, ROOT_DNS_PORT, appUid, VpnSettings.bypassLan(this))
+        if (!applied) {
+            ConnectionLog.log(this, "Ошибка: не удалось применить iptables-правила")
+            updateState(STATE_DISCONNECTED, getString(R.string.toast_root_unavailable))
+            stopTunnel()
+            return
+        }
+        ConnectionLog.log(this, "Root-режим: iptables REDIRECT tcp->$ROOT_TCP_PORT, dns->$ROOT_DNS_PORT")
+        try {
+            runCore(profile, -1, 0, configJson)
+        } finally {
+            RootManager.removeRedirects()
+            ConnectionLog.log(this, "Root-режим: правила iptables сняты")
+        }
     }
 
     private fun runProxyTunnel(config: VpnConfig) {
@@ -489,6 +543,8 @@ class VpnTunnelService : VpnService() {
 
         const val ACTION_START = "com.vbrowser.vpnclient.vpn.action.START"
         const val EXTRA_DNS_ONLY = "com.vbrowser.vpnclient.vpn.extra.DNS_ONLY"
+        const val ROOT_TCP_PORT = 10811
+        const val ROOT_DNS_PORT = 10812
         const val ACTION_STOP = "com.vbrowser.vpnclient.vpn.action.STOP"
         const val ACTION_STATE_CHANGED = "com.vbrowser.vpnclient.vpn.action.STATE_CHANGED"
         const val EXTRA_STATE = "state"
