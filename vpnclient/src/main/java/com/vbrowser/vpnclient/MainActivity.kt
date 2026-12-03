@@ -1403,7 +1403,8 @@ class MainActivity : AppCompatActivity() {
     private fun trafficStatsTotals(): Pair<Long, Long>? {
         val rx = android.net.TrafficStats.getTotalRxBytes()
         val tx = android.net.TrafficStats.getTotalTxBytes()
-        if (rx == android.net.TrafficStats.UNSUPPORTED || tx == android.net.TrafficStats.UNSUPPORTED) return null
+        val unsupported = android.net.TrafficStats.UNSUPPORTED.toLong()
+        if (rx == unsupported || tx == unsupported) return null
         return rx to tx
     }
 
