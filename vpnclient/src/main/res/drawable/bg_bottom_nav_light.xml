@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass: плавающая стеклянная капсула навигации -->
+<!-- Liquid Glass 2: плавающая стеклянная капсула навигации с ободом-линзой -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#C0FFFFFF" />
-            <stroke android:width="1dp" android:color="#99FFFFFF" />
+            <solid android:color="#E6FFFFFF" />
             <corners android:radius="30dp" />
+        </shape>
+    </item>
+    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#40FFFFFF" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <item android:top="2dp" android:bottom="16dp" android:left="2dp" android:right="2dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#40FFFFFF" android:endColor="#00FFFFFF" />
+            <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
         </shape>
     </item>
 </layer-list>

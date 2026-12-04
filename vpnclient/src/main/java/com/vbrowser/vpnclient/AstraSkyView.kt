@@ -52,17 +52,18 @@ class AstraSkyView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         blobs = if (dark) {
             listOf(
-                Blob(0.80f, 0.08f, 0.72f, 0x6E7C8CFF, 0.0f, 0.030f),
-                Blob(0.08f, 0.52f, 0.55f, 0x4C34D399, 1.3f, 0.035f),
-                Blob(0.45f, 0.95f, 0.60f, 0x4E9C6CF0, 2.4f, 0.028f),
-                Blob(0.95f, 0.70f, 0.45f, 0x3A5A7CEB, 3.6f, 0.032f)
+                Blob(0.78f, 0.06f, 0.75f, 0xB4346FEA, 0.0f, 0.030f),
+                Blob(0.06f, 0.50f, 0.60f, 0x9617CFA0, 1.3f, 0.035f),
+                Blob(0.48f, 0.96f, 0.62f, 0x927C3CFF, 2.4f, 0.028f),
+                Blob(0.96f, 0.72f, 0.48f, 0x78E24E9C, 3.6f, 0.032f)
             )
         } else {
             listOf(
-                Blob(0.22f, 0.16f, 0.55f, 0x6EA8C7FF, 0.0f, 0.030f),
-                Blob(0.82f, 0.30f, 0.50f, 0x5C85E8C9, 1.3f, 0.035f),
-                Blob(0.55f, 0.85f, 0.60f, 0x54B6A8F0, 2.4f, 0.028f),
-                Blob(0.08f, 0.68f, 0.42f, 0x4C9CD4F0, 3.6f, 0.032f)
+                Blob(0.20f, 0.14f, 0.58f, 0xD9377BF0, 0.0f, 0.030f),
+                Blob(0.84f, 0.28f, 0.52f, 0xBF17CFA0, 1.3f, 0.035f),
+                Blob(0.55f, 0.86f, 0.62f, 0xB37C5CFF, 2.4f, 0.028f),
+                Blob(0.06f, 0.66f, 0.45f, 0x87FFC94D, 3.6f, 0.032f),
+                Blob(0.50f, 0.42f, 0.40f, 0x66FF8FD4, 4.8f, 0.026f)
             )
         }
         val rnd = Random(7)
@@ -83,8 +84,8 @@ class AstraSkyView @JvmOverloads constructor(
         // базовый градиент
         paint.shader = LinearGradient(
             0f, 0f, 0f, h,
-            if (dark) 0xFF0B1020.toInt() else 0xFFEFF5FE.toInt(),
-            if (dark) 0xFF151F3E.toInt() else 0xFFD9E7FA.toInt(),
+            if (dark) 0xFF070C22.toInt() else 0xFFEAF3FF.toInt(),
+            if (dark) 0xFF101A3E.toInt() else 0xFFD5E6FB.toInt(),
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, paint)
@@ -98,6 +99,15 @@ class AstraSkyView @JvmOverloads constructor(
             )
             canvas.drawRect(0f, 0f, w, h, paint)
         }
+        paint.shader = null
+        // скользящий диагональный световой блик
+        val sweep = (phase * 2f - 0.5f) * (w + h)
+        paint.shader = LinearGradient(
+            sweep - w * 0.35f, -h * 0.2f, sweep + w * 0.35f, h * 1.2f,
+            intArrayOf(0x00FFFFFF, if (dark) 0x2EFFFFFF else 0x59FFFFFF, 0x00FFFFFF),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
         // звёзды ночью
         for (s in stars) {

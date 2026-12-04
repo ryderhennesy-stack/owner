@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass: стеклянный орб, подключено -->
+<!-- Liquid Glass 2: стеклянная линза-орб, подключено -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <stroke android:width="2dp" android:color="#B3FFFFFF" />
-            <solid android:color="#59FFFFFF" />
+            <stroke android:width="2dp" android:color="#E6FFFFFF" />
+            <solid android:color="#33FFFFFF" />
         </shape>
     </item>
-    <item android:top="6dp" android:bottom="6dp" android:left="6dp" android:right="6dp">
+    <item android:top="5dp" android:bottom="5dp" android:left="5dp" android:right="5dp">
         <shape android:shape="oval">
-            <gradient android:angle="270" android:startColor="#C03BCF74" android:endColor="#8C17A34D" />
+            <gradient android:angle="270" android:startColor="#A63BCF74" android:endColor="#6617A34D" />
         </shape>
     </item>
-    <item android:top="9dp" android:bottom="30dp" android:left="10dp" android:right="10dp">
+    <item android:top="10dp" android:bottom="32dp" android:left="12dp" android:right="12dp">
         <shape android:shape="oval">
-            <gradient android:angle="270" android:startColor="#73FFFFFF" android:endColor="#00FFFFFF" />
+            <gradient android:angle="270" android:startColor="#B3FFFFFF" android:endColor="#00FFFFFF" />
         </shape>
     </item>
 </layer-list>

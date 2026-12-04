@@ -1,17 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass: стеклянная панель с бликом сверху и светлой кромкой -->
+<!-- Liquid Glass 2: обод-линза — яркая световая кромка + почти прозрачное ядро + верхний блик -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#C0FFFFFF" />
-            <stroke android:width="1dp" android:color="#99FFFFFF" />
+            <solid android:color="#E6FFFFFF" />
             <corners android:radius="28dp" />
         </shape>
     </item>
-    <item android:top="1dp" android:bottom="60dp" android:left="1dp" android:right="1dp">
+    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#59FFFFFF" android:endColor="#00FFFFFF" />
-            <corners android:topLeftRadius="27dp" android:topRightRadius="27dp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+            <solid android:color="#38FFFFFF" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+    <item android:top="2dp" android:bottom="54dp" android:left="2dp" android:right="2dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#4DFFFFFF" android:centerColor="#1AFFFFFF" android:endColor="#00FFFFFF" />
+            <corners android:topLeftRadius="26dp" android:topRightRadius="26dp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
         </shape>
     </item>
 </layer-list>
