@@ -1,453 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- iOS (по умолчанию): светлый -->
-    <style name="Theme.VpnClient" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="themePreset">ios</item>
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorSecondary">@color/accent</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#E5E5EA</item>
-        <item name="colorOnSurface">#1C1C1E</item>
-        <item name="colorOnSurfaceVariant">#3C3C43</item>
-        <item name="android:textColorPrimary">#1C1C1E</item>
-        <item name="android:textColorSecondary">#3C3C43</item>
-        <item name="android:colorBackground">#F2F2F7</item>
-        <item name="android:windowBackground">@drawable/bg_screen</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="bgScreen">@drawable/bg_screen</item>
-        <item name="bgHeader">@drawable/bg_header</item>
-        <item name="bgCard">@drawable/bg_glass_card</item>
-        <item name="bgCardSelected">@drawable/bg_glass_card_selected</item>
-        <item name="bgPill">@drawable/bg_glass_pill</item>
-        <item name="bgHero">@drawable/bg_glass_hero</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav</item>
-        <item name="bgPower">@drawable/bg_glass_power</item>
-        <item name="bgPowerOn">@drawable/bg_glass_power_on</item>
-        <item name="themeAccent">@color/primary</item>
-        <item name="themeConnected">@color/status_connected</item>
-        <item name="themeError">@color/status_error</item>
-        <item name="themeFont">sans-serif</item>
-        <item name="themeTitleAllCaps">true</item>
-        <item name="themeNavLabels">true</item>
-        <item name="themePowerSize">132dp</item>
-        <item name="themeNavStyle">pill</item>
-        <item name="themeNavMargin">10dp</item>
-        <item name="themeTitleSize">22sp</item>
-    </style>
-
-    <!-- Symbian Belle (стиль 3.1) -->
-    <style name="Theme.VpnClient.Belle" parent="Theme.VpnClient">
-        <item name="themePreset">belle</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">21sp</item>
-        <item name="colorPrimary">#2AA7E8</item>
-        <item name="colorSecondary">#2AA7E8</item>
-        <item name="colorSurface">#2A2C30</item>
-        <item name="colorSurfaceVariant">#3A3D42</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#C9CDD4</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#C9CDD4</item>
-        <item name="android:colorBackground">#101214</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_belle</item>
-        <item name="bgScreen">@drawable/bg_screen_belle</item>
-        <item name="bgHeader">@drawable/bg_header_belle</item>
-        <item name="bgCard">@drawable/bg_card_belle</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_belle</item>
-        <item name="bgPill">@drawable/bg_pill_belle</item>
-        <item name="bgHero">@drawable/bg_hero_belle</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_belle</item>
-        <item name="bgPower">@drawable/bg_power_belle</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_belle</item>
-        <item name="themeAccent">#2AA7E8</item>
-        <item name="themeConnected">#52D017</item>
-        <item name="themeError">#E04B3A</item>
-            <item name="themeFont">sans-serif-light</item>
-        <item name="themePowerSize">136dp</item>
-</style>
-
-    <!-- Liquid Glass (стиль 2.x) -->
-    <style name="Theme.VpnClient.Glass" parent="Theme.VpnClient">
-        <item name="themePreset">glass</item>
-        <item name="colorPrimary">#5B8DEF</item>
-        <item name="colorSecondary">#5B8DEF</item>
-        <item name="colorSurface">#1A1B2E</item>
-        <item name="colorSurfaceVariant">#262840</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#C9D2F2</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#C9D2F2</item>
-        <item name="android:colorBackground">#0B0C14</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_glass</item>
-        <item name="bgScreen">@drawable/bg_screen_glass</item>
-        <item name="bgHeader">@drawable/bg_header_glass</item>
-        <item name="bgCard">@drawable/bg_card_glass</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_glass</item>
-        <item name="bgPill">@drawable/bg_pill_glass</item>
-        <item name="bgHero">@drawable/bg_hero_glass</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_glass</item>
-        <item name="bgPower">@drawable/bg_power_glass</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_glass</item>
-        <item name="themeAccent">#5B8DEF</item>
-        <item name="themeConnected">#34D399</item>
-        <item name="themeError">#F87171</item>
-            <item name="themeFont">sans-serif</item>
-        <item name="themePowerSize">130dp</item>
-</style>
-
-    <!-- Gravity Falls: тёмный лес + золото -->
-    <style name="Theme.VpnClient.Falls" parent="Theme.VpnClient">
-        <item name="themePreset">falls</item>
-        <item name="colorPrimary">#E8B23A</item>
-        <item name="colorSecondary">#E8B23A</item>
-        <item name="colorSurface">#233829</item>
-        <item name="colorSurfaceVariant">#2C4232</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#D8E2DA</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#D8E2DA</item>
-        <item name="android:colorBackground">#081209</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_falls</item>
-        <item name="bgScreen">@drawable/bg_screen_falls</item>
-        <item name="bgHeader">@drawable/bg_header_falls</item>
-        <item name="bgCard">@drawable/bg_card_falls</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_falls</item>
-        <item name="bgPill">@drawable/bg_pill_falls</item>
-        <item name="bgHero">@drawable/bg_hero_falls</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_falls</item>
-        <item name="bgPower">@drawable/bg_power_falls</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_falls</item>
-        <item name="themeAccent">#E8B23A</item>
-        <item name="themeConnected">#7BC96F</item>
-        <item name="themeError">#D9534F</item>
-    </style>
-
-    <!-- TikTok: чёрный + неон циан/розовый -->
-    <style name="Theme.VpnClient.TikTok" parent="Theme.VpnClient">
-        <item name="themePreset">tiktok</item>
-        <item name="colorPrimary">#25F4EE</item>
-        <item name="colorSecondary">#25F4EE</item>
-        <item name="colorSurface">#14141E</item>
-        <item name="colorSurfaceVariant">#1C1C28</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#C8E8F2</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#C8E8F2</item>
-        <item name="android:colorBackground">#060609</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_tiktok</item>
-        <item name="bgScreen">@drawable/bg_screen_tiktok</item>
-        <item name="bgHeader">@drawable/bg_header_tiktok</item>
-        <item name="bgCard">@drawable/bg_card_tiktok</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_tiktok</item>
-        <item name="bgPill">@drawable/bg_pill_tiktok</item>
-        <item name="bgHero">@drawable/bg_hero_tiktok</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_tiktok</item>
-        <item name="bgPower">@drawable/bg_power_tiktok</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_tiktok</item>
-        <item name="themeAccent">#25F4EE</item>
-        <item name="themeConnected">#34D399</item>
-        <item name="themeError">#F87171</item>
-    </style>
-    <!-- MedKid: фиолетовый неон, сцена -->
-    <style name="Theme.VpnClient.Medkid" parent="Theme.VpnClient">
-        <item name="themePreset">medkid</item>
-        <item name="colorPrimary">#B266FF</item>
-        <item name="colorSecondary">#B266FF</item>
-        <item name="colorSurface">#1E1330</item>
-        <item name="colorSurfaceVariant">#281840</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#E2D4F5</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#E2D4F5</item>
-        <item name="android:colorBackground">#0C0616</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_medkid</item>
-        <item name="bgScreen">@drawable/bg_screen_medkid</item>
-        <item name="bgHeader">@drawable/bg_header_medkid</item>
-        <item name="bgCard">@drawable/bg_card_medkid</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_medkid</item>
-        <item name="bgPill">@drawable/bg_pill_medkid</item>
-        <item name="bgHero">@drawable/bg_hero_medkid</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_medkid</item>
-        <item name="bgPower">@drawable/bg_power_medkid</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_medkid</item>
-        <item name="themeAccent">#B266FF</item>
-        <item name="themeConnected">#64E8C8</item>
-        <item name="themeError">#FF6B6B</item>
-    </style>
-    <!-- Friendly Thug: холодный Питер, стальной синий -->
-    <style name="Theme.VpnClient.Ftag" parent="Theme.VpnClient">
-        <item name="themePreset">ftag</item>
-        <item name="colorPrimary">#6FB6E8</item>
-        <item name="colorSecondary">#6FB6E8</item>
-        <item name="colorSurface">#131C26</item>
-        <item name="colorSurfaceVariant">#1A2532</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#CFE0EE</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#CFE0EE</item>
-        <item name="android:colorBackground">#080D13</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_ftag</item>
-        <item name="bgScreen">@drawable/bg_screen_ftag</item>
-        <item name="bgHeader">@drawable/bg_header_ftag</item>
-        <item name="bgCard">@drawable/bg_card_ftag</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_ftag</item>
-        <item name="bgPill">@drawable/bg_pill_ftag</item>
-        <item name="bgHero">@drawable/bg_hero_ftag</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_ftag</item>
-        <item name="bgPower">@drawable/bg_power_ftag</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_ftag</item>
-        <item name="themeAccent">#6FB6E8</item>
-        <item name="themeConnected">#7BC96F</item>
-        <item name="themeError">#E0705A</item>
-    </style>
-    <!-- Winx: феи, розово-фиолетовая магия -->
-    <style name="Theme.VpnClient.Winx" parent="Theme.VpnClient">
-        <item name="themePreset">winx</item>
-        <item name="colorPrimary">#FF5FB8</item>
-        <item name="colorSecondary">#FF5FB8</item>
-        <item name="colorSurface">#3A1157</item>
-        <item name="colorSurfaceVariant">#4A1668</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#EBD4F2</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#EBD4F2</item>
-        <item name="android:colorBackground">#12041F</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_winx</item>
-        <item name="bgScreen">@drawable/bg_screen_winx</item>
-        <item name="bgHeader">@drawable/bg_header_winx</item>
-        <item name="bgCard">@drawable/bg_card_winx</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_winx</item>
-        <item name="bgPill">@drawable/bg_pill_winx</item>
-        <item name="bgHero">@drawable/bg_hero_winx</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_winx</item>
-        <item name="bgPower">@drawable/bg_power_winx</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_winx</item>
-        <item name="themeAccent">#FF5FB8</item>
-        <item name="themeConnected">#64E8C8</item>
-        <item name="themeError">#FF6B6B</item>
-    </style>
-
-    <!-- ===== 3.14.0: новые темы ОС ===== -->
-
-    <!-- One UI (Samsung): светлый, крупные радиусы, синий Samsung -->
-    <style name="Theme.VpnClient.OneUi" parent="Theme.VpnClient">
-        <item name="themePreset">oneui</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">20sp</item>
-        <item name="colorPrimary">#1259C3</item>
-        <item name="colorSecondary">#1259C3</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#E9EEF6</item>
-        <item name="colorOnSurface">#191B20</item>
-        <item name="colorOnSurfaceVariant">#5E626B</item>
-        <item name="android:textColorPrimary">#191B20</item>
-        <item name="android:textColorSecondary">#5E626B</item>
-        <item name="android:colorBackground">#F6F6F8</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">@drawable/bg_screen_oneui</item>
-        <item name="bgScreen">@drawable/bg_screen_oneui</item>
-        <item name="bgHeader">@drawable/bg_header_oneui</item>
-        <item name="bgCard">@drawable/bg_card_oneui</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_oneui</item>
-        <item name="bgPill">@drawable/bg_pill_oneui</item>
-        <item name="bgHero">@drawable/bg_hero_oneui</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_oneui</item>
-        <item name="bgPower">@drawable/bg_power_oneui</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_oneui</item>
-        <item name="themeAccent">#1259C3</item>
-        <item name="themeConnected">#0FB551</item>
-        <item name="themeError">#D93025</item>
-            <item name="themeFont">sans-serif-medium</item>
-        <item name="themePowerSize">148dp</item>
-        <item name="themeTitleAllCaps">false</item>
-</style>
-
-    <!-- HyperOS (Xiaomi): светлый тёплый, оранжевый Xiaomi -->
-    <style name="Theme.VpnClient.HyperOs" parent="Theme.VpnClient">
-        <item name="themePreset">hyperos</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">20sp</item>
-        <item name="colorPrimary">#FF6900</item>
-        <item name="colorSecondary">#FF6900</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#F2E9E1</item>
-        <item name="colorOnSurface">#1C1A17</item>
-        <item name="colorOnSurfaceVariant">#6B655E</item>
-        <item name="android:textColorPrimary">#1C1A17</item>
-        <item name="android:textColorSecondary">#6B655E</item>
-        <item name="android:colorBackground">#F8F9FC</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">@drawable/bg_screen_hyperos</item>
-        <item name="bgScreen">@drawable/bg_screen_hyperos</item>
-        <item name="bgHeader">@drawable/bg_header_hyperos</item>
-        <item name="bgCard">@drawable/bg_card_hyperos</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_hyperos</item>
-        <item name="bgPill">@drawable/bg_pill_hyperos</item>
-        <item name="bgHero">@drawable/bg_hero_hyperos</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_hyperos</item>
-        <item name="bgPower">@drawable/bg_power_hyperos</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_hyperos</item>
-        <item name="themeAccent">#FF6900</item>
-        <item name="themeConnected">#22B573</item>
-        <item name="themeError">#E5484D</item>
-            <item name="themeFont">sans-serif-medium</item>
-        <item name="themePowerSize">140dp</item>
-        <item name="themeTitleAllCaps">false</item>
-</style>
-
-    <!-- Google (Material): белый, синий Google -->
-    <style name="Theme.VpnClient.Google" parent="Theme.VpnClient">
-        <item name="themePreset">google</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">20sp</item>
-        <item name="colorPrimary">#1A73E8</item>
-        <item name="colorSecondary">#1A73E8</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#F1F3F4</item>
-        <item name="colorOnSurface">#202124</item>
-        <item name="colorOnSurfaceVariant">#5F6368</item>
-        <item name="android:textColorPrimary">#202124</item>
-        <item name="android:textColorSecondary">#5F6368</item>
-        <item name="android:colorBackground">#FFFFFF</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">@drawable/bg_screen_google</item>
-        <item name="bgScreen">@drawable/bg_screen_google</item>
-        <item name="bgHeader">@drawable/bg_header_google</item>
-        <item name="bgCard">@drawable/bg_card_google</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_google</item>
-        <item name="bgPill">@drawable/bg_pill_google</item>
-        <item name="bgHero">@drawable/bg_hero_google</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_google</item>
-        <item name="bgPower">@drawable/bg_power_google</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_google</item>
-        <item name="themeAccent">#1A73E8</item>
-        <item name="themeConnected">#188038</item>
-        <item name="themeError">#D93025</item>
-            <item name="themeFont">sans-serif</item>
-        <item name="themeNavLabels">false</item>
-        <item name="themeTitleAllCaps">false</item>
-        <item name="themePowerSize">128dp</item>
-</style>
-
-    <!-- Windows Phone (Metro): плоский, акцентные плитки -->
-    <style name="Theme.VpnClient.Metro" parent="Theme.VpnClient">
-        <item name="themePreset">wp</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">28sp</item>
-        <item name="colorPrimary">#0078D7</item>
-        <item name="colorSecondary">#0078D7</item>
-        <item name="colorSurface">#1F1F1F</item>
-        <item name="colorSurfaceVariant">#2D2D2D</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorOnSurfaceVariant">#C8C8C8</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#C8C8C8</item>
-        <item name="android:colorBackground">#000000</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_wp</item>
-        <item name="bgScreen">@drawable/bg_screen_wp</item>
-        <item name="bgHeader">@drawable/bg_header_wp</item>
-        <item name="bgCard">@drawable/bg_card_wp</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_wp</item>
-        <item name="bgPill">@drawable/bg_pill_wp</item>
-        <item name="bgHero">@drawable/bg_hero_wp</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_wp</item>
-        <item name="bgPower">@drawable/bg_power_wp</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_wp</item>
-        <item name="themeAccent">#0078D7</item>
-        <item name="themeConnected">#6CCB3D</item>
-        <item name="themeError">#E81123</item>
-            <item name="themeFont">sans-serif-condensed</item>
-        <item name="themeNavLabels">false</item>
-        <item name="themeTitleAllCaps">true</item>
-        <item name="themePowerSize">108dp</item>
-</style>
-
-    <!-- Windows 11: mica, акриловые карточки -->
-    <style name="Theme.VpnClient.Win11" parent="Theme.VpnClient">
-        <item name="themePreset">win11</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">20sp</item>
-        <item name="colorPrimary">#0067C0</item>
-        <item name="colorSecondary">#0067C0</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#E8ECF4</item>
-        <item name="colorOnSurface">#1A1A1A</item>
-        <item name="colorOnSurfaceVariant">#5C5C5C</item>
-        <item name="android:textColorPrimary">#1A1A1A</item>
-        <item name="android:textColorSecondary">#5C5C5C</item>
-        <item name="android:colorBackground">#F3F3F3</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">@drawable/bg_screen_win11</item>
-        <item name="bgScreen">@drawable/bg_screen_win11</item>
-        <item name="bgHeader">@drawable/bg_header_win11</item>
-        <item name="bgCard">@drawable/bg_card_win11</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_win11</item>
-        <item name="bgPill">@drawable/bg_pill_win11</item>
-        <item name="bgHero">@drawable/bg_hero_win11</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_win11</item>
-        <item name="bgPower">@drawable/bg_power_win11</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_win11</item>
-        <item name="themeAccent">#0067C0</item>
-        <item name="themeConnected">#107C10</item>
-        <item name="themeError">#C42B1C</item>
-            <item name="themeFont">sans-serif</item>
-        <item name="themeTitleAllCaps">false</item>
-        <item name="themePowerSize">126dp</item>
-</style>
-
-    <!-- Linux (Dark): тёмный, терминальная палитра -->
-    <style name="Theme.VpnClient.Linux" parent="Theme.VpnClient">
-        <item name="themePreset">linux</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
-        <item name="themeTitleSize">19sp</item>
-        <item name="colorPrimary">#89B4FA</item>
-        <item name="colorSecondary">#89B4FA</item>
-        <item name="colorSurface">#313244</item>
-        <item name="colorSurfaceVariant">#45475A</item>
-        <item name="colorOnSurface">#CDD6F4</item>
-        <item name="colorOnSurfaceVariant">#A6ADC8</item>
-        <item name="android:textColorPrimary">#CDD6F4</item>
-        <item name="android:textColorSecondary">#A6ADC8</item>
-        <item name="android:colorBackground">#181825</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@drawable/bg_screen_linux</item>
-        <item name="bgScreen">@drawable/bg_screen_linux</item>
-        <item name="bgHeader">@drawable/bg_header_linux</item>
-        <item name="bgCard">@drawable/bg_card_linux</item>
-        <item name="bgCardSelected">@drawable/bg_card_selected_linux</item>
-        <item name="bgPill">@drawable/bg_pill_linux</item>
-        <item name="bgHero">@drawable/bg_hero_linux</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_linux</item>
-        <item name="bgPower">@drawable/bg_power_linux</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_linux</item>
-        <item name="themeAccent">#89B4FA</item>
-        <item name="themeConnected">#A6E3A1</item>
-        <item name="themeError">#F38BA8</item>
-            <item name="themeFont">monospace</item>
-        <item name="themeTitleAllCaps">false</item>
-        <item name="themePowerSize">132dp</item>
-</style>
-
-
-    <!-- Clear: светлые поверхности, чистая типографика, плавающая навигация -->
-    <style name="Theme.VpnClient.Clear" parent="Theme.VpnClient">
+    <!-- Светлая (Clear): светлые поверхности, белые карточки, графитовый акцент -->
+    <style name="Theme.VpnClient" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/clear_accent</item>
         <item name="colorSecondary">@color/clear_accent</item>
         <item name="colorSurface">#FFFFFF</item>
@@ -458,6 +12,8 @@
         <item name="android:textColorSecondary">#5C635F</item>
         <item name="android:colorBackground">@color/clear_bg</item>
         <item name="android:windowBackground">@drawable/bg_screen_clear</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="bgScreen">@drawable/bg_screen_clear</item>
         <item name="bgHeader">@drawable/bg_header_clear</item>
@@ -465,19 +21,47 @@
         <item name="bgCardSelected">@drawable/bg_card_selected_clear</item>
         <item name="bgPill">@drawable/bg_pill_clear</item>
         <item name="bgHero">@drawable/bg_hero_clear</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_clear</item>
-        <item name="bgPower">@drawable/bg_power_clear</item>
-        <item name="bgPowerOn">@drawable/bg_power_on_clear</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_light</item>
+        <item name="bgPower">@drawable/bg_power_light</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_light</item>
         <item name="themeAccent">@color/clear_accent</item>
         <item name="themeConnected">@color/clear_connected</item>
         <item name="themeError">@color/clear_error</item>
         <item name="themeFont">sans-serif</item>
         <item name="themeTitleAllCaps">false</item>
-        <item name="themeNavLabels">false</item>
-        <item name="themePowerSize">150dp</item>
-        <item name="themeNavStyle">pill</item>
-        <item name="themeNavMargin">18dp</item>
+        <item name="themeNavLabels">true</item>
+        <item name="themePowerSize">132dp</item>
+        <item name="themeNavStyle">bar</item>
+        <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
-        <item name="themePreset">clear</item>
+        <item name="themePreset">light</item>
+    </style>
+
+    <!-- Тёмная (Astra Space): глубокий тёмный фон, стеклянные карточки, индиго-акцент -->
+    <style name="Theme.VpnClient.Dark" parent="Theme.VpnClient">
+        <item name="colorPrimary">@color/astra_accent</item>
+        <item name="colorSecondary">@color/astra_accent</item>
+        <item name="colorSurface">@color/astra_card</item>
+        <item name="colorSurfaceVariant">#232B3D</item>
+        <item name="colorOnSurface">@color/astra_text</item>
+        <item name="colorOnSurfaceVariant">@color/astra_text2</item>
+        <item name="android:textColorPrimary">@color/astra_text</item>
+        <item name="android:textColorSecondary">@color/astra_text2</item>
+        <item name="android:colorBackground">@color/astra_bg</item>
+        <item name="android:windowBackground">@drawable/bg_screen_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="bgScreen">@drawable/bg_screen_dark</item>
+        <item name="bgHeader">@drawable/bg_header_dark</item>
+        <item name="bgCard">@drawable/bg_card_dark</item>
+        <item name="bgCardSelected">@drawable/bg_card_selected_dark</item>
+        <item name="bgPill">@drawable/bg_pill_dark</item>
+        <item name="bgHero">@drawable/bg_hero_dark</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_dark</item>
+        <item name="bgPower">@drawable/bg_power_dark</item>
+        <item name="bgPowerOn">@drawable/bg_power_on_dark</item>
+        <item name="themeAccent">@color/astra_accent</item>
+        <item name="themeConnected">@color/astra_connected</item>
+        <item name="themeError">@color/astra_error</item>
+        <item name="themePreset">dark</item>
     </style>
 </resources>

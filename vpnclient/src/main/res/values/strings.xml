@@ -200,14 +200,6 @@
     <string name="speed_mbps_fmt">%.1f Мбит/с</string>
     <string name="speed_label">Скорость</string>
     <string name="setting_design">Дизайн</string>
-    <string name="theme_ios">iOS</string>
-    <string name="theme_belle">Symbian Belle</string>
-    <string name="theme_glass">Liquid Glass</string>
-    <string name="theme_falls">Gravity Falls</string>
-    <string name="theme_winx">Winx</string>
-    <string name="theme_tiktok">TikTok</string>
-    <string name="theme_medkid">MedKid</string>
-    <string name="theme_ftag">Friendly Thug</string>
     <string name="setting_ad_block">Блокировка рекламы и трекеров</string>
     <string name="dns_preset_title">Выбор DNS-сервера</string>
     <string name="dns_preset_check">Проверить доступ к нейросетям (все сервера)</string>
@@ -278,9 +270,6 @@
     <string name="sort_ping">По пингу</string>
     <string name="sub_limit_warn">Израсходовано %1$d%% трафика подписки</string>
     <string name="widget_label">Astra VPN</string>
-    <string name="onboarding_title">Добро пожаловать в Astra VPN</string>
-    <string name="onboarding_msg">Выберите тему оформления. Потом её можно поменять в настройках</string>
-    <string name="onboarding_start">Начать</string>
     <!-- 3.13.0 -->
     <string name="graph_title">Скорость за последнюю минуту</string>
     <string name="graph_no_data">Нет данных — подключите VPN</string>
@@ -298,13 +287,6 @@
     <string name="backup_restored">Настройки восстановлены</string>
     <string name="backup_bad">Файл не является бэкапом Astra VPN</string>
     <!-- 3.14.0: новые темы и вкладка диагностики -->
-    <string name="theme_oneui">One UI (Samsung)</string>
-    <string name="theme_hyperos">HyperOS (Xiaomi)</string>
-    <string name="theme_google">Google (Material)</string>
-    <string name="theme_wp">Windows Phone (Metro)</string>
-    <string name="theme_win">Windows 11</string>
-    <string name="theme_linux">Linux (Dark)</string>
-    <string name="theme_clear">Clear</string>
     <string name="nav_diag">Диагностика</string>
     <string name="diag_title_hint">Проверка соединения, DNS, журнал и бэкап — всё в одном разделе</string>
     <!-- 3.15.0: WireGuard, QR, ярлыки, экспорт графика -->
@@ -326,4 +308,7 @@
     <string name="access_rf_blocked">Недоступны даже российские ресурсы — проверьте интернет-соединение</string>
     <string name="access_intl_ok_fmt">Зарубежные: %1$d из %2$d работают</string>
     <string name="access_rf_ok_fmt">РФ: %1$d из %2$d работают</string>
+    <string name="appearance_system">Как в системе</string>
+    <string name="appearance_light">Светлая</string>
+    <string name="appearance_dark">Тёмная</string>
 </resources>

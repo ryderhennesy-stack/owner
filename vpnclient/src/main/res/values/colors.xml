@@ -14,4 +14,15 @@
     <color name="clear_mint">#E2F2E9</color>
     <color name="clear_border">#E3E7E4</color>
     <color name="clear_error">#C4402F</color>
+    <color name="astra_bg">#0A0C11</color>
+    <color name="astra_card">#161B26</color>
+    <color name="astra_border">#262D3B</color>
+    <color name="astra_accent">#7C8CFF</color>
+    <color name="astra_text">#E7EAF2</color>
+    <color name="astra_text2">#9AA3B5</color>
+    <color name="astra_connected">#34D399</color>
+    <color name="astra_error">#F97066</color>
+    <color name="astra_power_on_bg">#0F2E22</color>
+    <color name="astra_nav_bg">#10141D</color>
+    <color name="astra_nav_line">#232B3A</color>
 </resources>

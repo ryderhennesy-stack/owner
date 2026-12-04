@@ -1,6 +1,7 @@
 package com.vbrowser.vpnclient
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
@@ -10,100 +11,75 @@ import android.widget.Switch
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * Переключатель дизайна приложения. Темы задаются стилями с theme-атрибутами
- * (attrs.xml), применяются через setTheme() ДО super.onCreate().
+ * Оформление приложения: единый дизайн-скелет с двумя палитрами —
+ * светлая (Clear) и тёмная (Astra Space).
  *
- * Единый список тем [choices]: идентификатор, название, стиль, длительность анимаций
- * и геометрия переключателя. Фактически применённая тема определяется окном по
- * атрибуту themePreset — это позволяет надёжно detectить расхождение при возврате
- * с другого экрана и пересоздавать Activity.
+ * Пользователь выбирает режим: как в системе / светлая / тёмная.
+ * Фактически применённая палитра определяется окном по атрибуту themePreset —
+ * это позволяет надёжно замечать расхождение при возврате с другого экрана
+ * (или смене системной темы) и пересоздавать Activity.
  */
 object ThemeKit {
-    const val THEME_IOS = "ios"
-    const val THEME_BELLE = "belle"
-    const val THEME_GLASS = "glass"
-    const val THEME_FALLS = "falls"
-    const val THEME_WINX = "winx"
-    const val THEME_TIKTOK = "tiktok"
-    const val THEME_MEDKID = "medkid"
-    const val THEME_FTAG = "ftag"
-    const val THEME_ONEUI = "oneui"
-    const val THEME_HYPEROS = "hyperos"
-    const val THEME_GOOGLE = "google"
-    const val THEME_WP = "wp"
-    const val THEME_WIN = "win11"
-    const val THEME_LINUX = "linux"
-    const val THEME_CLEAR = "clear"
+    const val MODE_SYSTEM = "system"
+    const val MODE_LIGHT = "light"
+    const val MODE_DARK = "dark"
+
+    /** Единая длительность анимаций интерфейса (мс). */
+    const val ANIM_MS = 240L
 
     private const val PREFS = "xvpn_theme"
     private const val KEY_THEME = "theme"
 
-    /** Описание темы: идентификатор, ресурс названия, стиль, анимация, геометрия Switch. */
-    data class ThemeDef(
-        val id: String,
-        val labelRes: Int,
-        val styleRes: Int,
-        val animMs: Long,
-        val wideSwitch: Boolean,
-        val squareSwitch: Boolean
-    )
-
-    /** Единый список тем — используется в настройках и в начальном выборе. */
-    val choices: List<ThemeDef> = listOf(
-        ThemeDef(THEME_IOS, R.string.theme_ios, R.style.Theme_VpnClient, 250, false, false),
-        ThemeDef(THEME_BELLE, R.string.theme_belle, R.style.Theme_VpnClient_Belle, 210, false, false),
-        ThemeDef(THEME_GLASS, R.string.theme_glass, R.style.Theme_VpnClient_Glass, 340, true, false),
-        ThemeDef(THEME_FALLS, R.string.theme_falls, R.style.Theme_VpnClient_Falls, 280, false, false),
-        ThemeDef(THEME_WINX, R.string.theme_winx, R.style.Theme_VpnClient_Winx, 300, false, false),
-        ThemeDef(THEME_TIKTOK, R.string.theme_tiktok, R.style.Theme_VpnClient_TikTok, 180, false, false),
-        ThemeDef(THEME_MEDKID, R.string.theme_medkid, R.style.Theme_VpnClient_Medkid, 270, false, false),
-        ThemeDef(THEME_FTAG, R.string.theme_ftag, R.style.Theme_VpnClient_Ftag, 155, false, true),
-        ThemeDef(THEME_ONEUI, R.string.theme_oneui, R.style.Theme_VpnClient_OneUi, 270, false, false),
-        ThemeDef(THEME_HYPEROS, R.string.theme_hyperos, R.style.Theme_VpnClient_HyperOs, 300, false, false),
-        ThemeDef(THEME_GOOGLE, R.string.theme_google, R.style.Theme_VpnClient_Google, 225, false, false),
-        ThemeDef(THEME_WP, R.string.theme_wp, R.style.Theme_VpnClient_Metro, 155, false, true),
-        ThemeDef(THEME_WIN, R.string.theme_win, R.style.Theme_VpnClient_Win11, 250, false, false),
-        ThemeDef(THEME_LINUX, R.string.theme_linux, R.style.Theme_VpnClient_Linux, 210, false, true),
-        ThemeDef(THEME_CLEAR, R.string.theme_clear, R.style.Theme_VpnClient_Clear, 205, false, false)
-    )
-
-    fun def(id: String): ThemeDef = choices.firstOrNull { it.id == id } ?: choices.first()
-
+    /** Выбранный режим оформления: system / light / dark. */
     fun current(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_THEME, THEME_IOS) ?: THEME_IOS
+            .getString(KEY_THEME, MODE_SYSTEM) ?: MODE_SYSTEM
 
-    fun setTheme(context: Context, value: String) {
+    fun setTheme(context: Context, mode: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_THEME, value).apply()
+            .edit().putString(KEY_THEME, mode).apply()
     }
+
+    /** Фактическая палитра с учётом системной темы. */
+    fun resolved(context: Context): String {
+        val mode = current(context)
+        if (mode == MODE_LIGHT || mode == MODE_DARK) return mode
+        val night = context.resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK
+        return if (night == Configuration.UI_MODE_NIGHT_YES) MODE_DARK else MODE_LIGHT
+    }
+
+    fun isDark(context: Context): Boolean = resolved(context) == MODE_DARK
 
     /** Вызвать ДО super.onCreate() в каждой Activity. */
     fun apply(activity: AppCompatActivity) {
-        activity.setTheme(def(current(activity)).styleRes)
+        activity.setTheme(
+            if (resolved(activity) == MODE_DARK) R.style.Theme_VpnClient_Dark
+            else R.style.Theme_VpnClient
+        )
     }
 
-    /** Идентификатор темы, реально применённой к окну (по атрибуту themePreset). */
+    /** Палитра, реально применённая к окну (по атрибуту themePreset). */
     fun appliedTheme(activity: AppCompatActivity): String =
         runCatching { resolveAttr(activity, R.attr.themePreset).string.toString() }
-            .getOrDefault(THEME_IOS)
+            .getOrDefault(MODE_LIGHT)
 
-    /** Вызывать в onResume: true — сохранённая тема не совпадает с применённой, нужен recreate(). */
+    /** Вызывать в onResume: true — палитра не совпадает с применённой, нужен recreate(). */
     fun needsRecreate(activity: AppCompatActivity): Boolean =
-        appliedTheme(activity) != current(activity)
+        appliedTheme(activity) != resolved(activity)
 
-    fun isClear(context: Context): Boolean = current(context) == THEME_CLEAR
-
-    /** Длительность анимаций темы (мс). При отключённых системных анимациях вернётся 0. */
+    /** Длительность анимаций: 0, если системные анимации отключены. */
     fun animMs(context: Context): Long {
         if (systemAnimationsOff(context)) return 0L
-        return def(current(context)).animMs
+        return ANIM_MS
     }
 
-    /** Геометрия нижней навигации: true — плавающая капсула (pill), false — плоская панель. */
-    fun floatingNavigation(context: Context): Boolean =
-        runCatching { resolveAttr(context, R.attr.themeNavStyle).string.toString() == "pill" }
-            .getOrDefault(true)
+    /** Название режима оформления для настроек. */
+    fun appearanceLabel(mode: String, context: Context): String = when (mode) {
+        MODE_LIGHT -> context.getString(R.string.appearance_light)
+        MODE_DARK -> context.getString(R.string.appearance_dark)
+        else -> context.getString(R.string.appearance_system)
+    }
 
     /** Цвет текста на акцентной подложке — выбирается по контрасту. */
     fun onAccent(context: Context): Int {
@@ -136,7 +112,7 @@ object ThemeKit {
 
     fun accent(context: Context): Int = color(context, R.attr.themeAccent)
 
-    /** Шрифт темы (для программных TextView): "sans-serif-condensed", "monospace" и т.п. */
+    /** Шрифт темы (для программных TextView). */
     fun font(context: Context): String =
         runCatching { resolveAttr(context, R.attr.themeFont).string.toString() }.getOrDefault("sans-serif")
 
@@ -163,9 +139,6 @@ object ThemeKit {
 
     fun powerOn(context: Context): Int = drawable(context, R.attr.bgPowerOn)
 
-    fun themeLabel(id: String, context: Context): String =
-        context.getString(def(id).labelRes)
-
     fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
@@ -181,47 +154,44 @@ object ThemeKit {
     }
 
     /**
-     * Применяет к Switch кожу темы: дорожка и бегунок рисуются программно.
+     * Применяет к Switch кожу оформления: дорожка и бегунок рисуются программно.
      * Перетаскивание, нажатия, фокус и TalkBack остаются системными.
      * Возвращает drawable дорожки — его цвет анимируется в ThemeMotion.
      */
     fun styleSwitch(activity: AppCompatActivity, switch: Switch): GradientDrawable {
-        val themeDef = def(current(activity))
         val accent = accent(activity)
         val surface = onSurface(activity)
-        val wide = themeDef.wideSwitch
-        val square = themeDef.squareSwitch
 
-        val trackW = dp(activity, if (wide) 60 else 48)
-        val trackH = dp(activity, if (wide) 33 else 28)
+        val trackW = dp(activity, 48)
+        val trackH = dp(activity, 28)
         val thumbSize = trackH - dp(activity, 6)
-        val radius: Float = if (square) dp(activity, 4).toFloat() else trackH / 2f
+        val radius = trackH / 2f
 
         val track = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            setCornerRadii(FloatArray(8) { radius })
+            cornerRadius = radius
             setColor(if (switch.isChecked) blend(accent, surface, 0.75f) else onSurfaceAlpha(activity, 0x33))
             setSize(trackW, trackH)
         }
         val trackInset = InsetDrawable(track, dp(activity, 6), 0, dp(activity, 6), 0)
 
         val thumbBody = GradientDrawable().apply {
-            shape = if (square) GradientDrawable.RECTANGLE else GradientDrawable.OVAL
-            cornerRadius = if (square) dp(activity, 3).toFloat() else thumbSize / 2f
+            shape = GradientDrawable.OVAL
+            cornerRadius = thumbSize / 2f
             setColor(Color.WHITE)
             setSize(thumbSize, thumbSize)
         }
-        val thumb: android.graphics.drawable.Drawable = if (themeDef.id == THEME_GLASS) {
-            // «Линза»: стекло с холодным бликом и тонкой светлой кромкой
+        val thumb: android.graphics.drawable.Drawable = if (isDark(activity)) {
+            // Тёмная палитра: стеклянный бегунок с холодным бликом
             val highlight = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.argb(70, 200, 220, 255))
+                setColor(Color.argb(60, 160, 180, 255))
                 setSize(thumbSize, thumbSize)
             }
             val rim = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.TRANSPARENT)
-                setStroke(dp(activity, 1), Color.argb(140, 255, 255, 255))
+                setStroke(dp(activity, 1), Color.argb(120, 140, 160, 220))
                 setSize(thumbSize, thumbSize)
             }
             LayerDrawable(arrayOf(thumbBody, highlight, rim))

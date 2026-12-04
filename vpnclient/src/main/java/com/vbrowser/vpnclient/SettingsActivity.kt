@@ -141,7 +141,7 @@ class SettingsActivity : AppCompatActivity() {
         uiCard.addView(divider())
         val designRow = valueRow(
             getString(R.string.setting_design),
-            ThemeKit.themeLabel(ThemeKit.current(this), this)
+            ThemeKit.appearanceLabel(ThemeKit.current(this), this)
         )
         designRow.setOnClickListener { showDesignDialog() }
         uiCard.addView(designRow)
@@ -926,36 +926,14 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showDesignDialog() {
         val names = arrayOf(
-            getString(R.string.theme_ios),
-            getString(R.string.theme_belle),
-            getString(R.string.theme_glass),
-            getString(R.string.theme_falls),
-            getString(R.string.theme_winx),
-            getString(R.string.theme_tiktok),
-            getString(R.string.theme_medkid),
-            getString(R.string.theme_ftag),
-            getString(R.string.theme_oneui),
-            getString(R.string.theme_hyperos),
-            getString(R.string.theme_google),
-            getString(R.string.theme_wp),
-            getString(R.string.theme_win),
-            getString(R.string.theme_linux)
+            getString(R.string.appearance_system),
+            getString(R.string.appearance_light),
+            getString(R.string.appearance_dark)
         )
         val values = arrayOf(
-            ThemeKit.THEME_IOS,
-            ThemeKit.THEME_BELLE,
-            ThemeKit.THEME_GLASS,
-            ThemeKit.THEME_FALLS,
-            ThemeKit.THEME_WINX,
-            ThemeKit.THEME_TIKTOK,
-            ThemeKit.THEME_MEDKID,
-            ThemeKit.THEME_FTAG,
-            ThemeKit.THEME_ONEUI,
-            ThemeKit.THEME_HYPEROS,
-            ThemeKit.THEME_GOOGLE,
-            ThemeKit.THEME_WP,
-            ThemeKit.THEME_WIN,
-            ThemeKit.THEME_LINUX
+            ThemeKit.MODE_SYSTEM,
+            ThemeKit.MODE_LIGHT,
+            ThemeKit.MODE_DARK
         )
         val checked = values.indexOf(ThemeKit.current(this)).coerceAtLeast(0)
         VpnDialog.Builder(this)

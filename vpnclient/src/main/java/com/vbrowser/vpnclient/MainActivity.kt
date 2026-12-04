@@ -111,7 +111,6 @@ class MainActivity : AppCompatActivity() {
     private val uiHandler = Handler(Looper.getMainLooper())
     private var connectedAt = 0L
     private var autoConnectAttempted = false
-    private val isClearTheme: Boolean get() = ThemeKit.isClear(this)
     private var selectedNavId = R.id.nav_home
     private var lastRenderedState: String? = null
 
@@ -208,22 +207,12 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             view.setPadding(bars.left, bars.top, bars.right, 0)
-            val navParams = bottomNav.layoutParams as? LinearLayout.LayoutParams
-            if (isClearTheme && navParams != null) {
-                // Clear: плавающая капсула живёт на отступе, а не на паддинге.
-                val bottomMargin = bars.bottom + dp(12)
-                if (navParams.bottomMargin != bottomMargin) {
-                    navParams.bottomMargin = bottomMargin
-                    bottomNav.layoutParams = navParams
-                }
-            } else {
-                bottomNav.setPadding(
-                    bottomNav.paddingLeft,
-                    bottomNav.paddingTop,
-                    bottomNav.paddingRight,
-                    bars.bottom + dp(10)
-                )
-            }
+            bottomNav.setPadding(
+                bottomNav.paddingLeft,
+                bottomNav.paddingTop,
+                bottomNav.paddingRight,
+                bars.bottom + dp(10)
+            )
             insets
         }
 
@@ -286,7 +275,6 @@ class MainActivity : AppCompatActivity() {
         }
         handleToggleIntent(intent)
         if (intent?.action == ACTION_SCAN_QR) launchQrScanner()
-        maybeShowThemeOnboarding()
         reconnectButton.setOnClickListener {
             stopVpn()
             uiHandler.postDelayed({ connect() }, RECONNECT_DELAY_MS)
@@ -435,13 +423,6 @@ class MainActivity : AppCompatActivity() {
             ThemeMotion.selectTab(container, isActive, moving)
             val icon = container.getChildAt(0) as? ImageView
             val label = container.getChildAt(1) as? TextView
-            if (isClearTheme) {
-                // Подписи живут в подсказках и TalkBack, визуально — только иконки.
-                container.minimumHeight = dp(48)
-                container.contentDescription = label?.text
-                container.tooltipText = label?.text
-                icon?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
             icon?.setColorFilter(if (isActive) activeColor else inactiveColor)
             label?.setTextColor(if (isActive) activeColor else inactiveColor)
             label?.visibility = if (showLabels) View.VISIBLE else View.GONE
@@ -535,119 +516,6 @@ class MainActivity : AppCompatActivity() {
         if (loadProfiles().isEmpty()) return
         autoConnectAttempted = true
         if (VpnSettings.autoBest(this)) connectToBestServer() else connect()
-    }
-
-    /** Один раз после установки: выбор темы оформления. */
-    /**
-     * Раскладочные отличия темы: у OS-тем (One UI, HyperOS, Google, Metro, Win11, Linux)
-     * навигация — плоская панель во всю ширину (margin 0), у iOS-подобных — плавающая пилюля.
-     * Размер заголовка тоже задаётся темой (Metro — крупный, с CAPS).
-     */
-    private fun applyThemeLayout() {
-        val nav = findViewById<LinearLayout>(R.id.bottom_nav)
-        val margin = ThemeKit.dimension(this, R.attr.themeNavMargin)
-        if (nav != null && margin >= 0) {
-            nav.elevation = when {
-                isClearTheme -> dp(6).toFloat()
-                ThemeKit.floatingNavigation(this) -> dp(12).toFloat()
-                else -> 0f
-            }
-            if (isClearTheme) nav.setPadding(dp(6), dp(5), dp(6), dp(5))
-            val lp = nav.layoutParams
-            if (lp is FrameLayout.LayoutParams) {
-                lp.setMargins(margin, dp(8), margin, margin)
-                nav.layoutParams = lp
-            } else if (lp is LinearLayout.LayoutParams) {
-                lp.setMargins(margin, dp(8), margin, margin)
-                nav.layoutParams = lp
-            }
-        }
-        val title = findViewById<TextView>(R.id.title_text)
-        val titleSize = ThemeKit.dimension(this, R.attr.themeTitleSize)
-        if (title != null && titleSize > 0) {
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, titleSize.toFloat())
-        }
-        if (isClearTheme) {
-            title?.letterSpacing = 0f
-            // Широкая капсула-кнопка вместо круга.
-            powerButton.layoutParams = powerButton.layoutParams.apply {
-                width = LinearLayout.LayoutParams.MATCH_PARENT
-                height = dp(56)
-            }
-            val icon = powerButton.getChildAt(0) as? ImageView
-            icon?.layoutParams = icon?.layoutParams?.apply {
-                width = dp(24)
-                height = dp(24)
-            }
-            icon?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-    }
-
-    private fun maybeShowThemeOnboarding() {
-        if (prefs().getBoolean(KEY_ONBOARDING, false)) return
-        prefs().edit().putBoolean(KEY_ONBOARDING, true).apply()
-        val themes = ThemeKit.choices.map { it.id }
-        var selected = ThemeKit.current(this)
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(4), dp(24), dp(8))
-        }
-        val hint = TextView(this).apply {
-            text = getString(R.string.onboarding_msg)
-            textSize = 14f
-            setTextColor(ThemeKit.onSurfaceAlpha(this@MainActivity, 0xCC))
-            setPadding(0, dp(4), 0, dp(12))
-        }
-        container.addView(hint)
-
-        val rows = mutableListOf<TextView>()
-        themes.forEach { theme ->
-            val row = TextView(this).apply {
-                tag = theme
-                textSize = 16f
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(18), dp(14), dp(18), dp(14))
-                background = ContextCompat.getDrawable(
-                    this@MainActivity, ThemeKit.pill(this@MainActivity)
-                )
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, dp(4), 0, dp(4)) }
-                setOnClickListener {
-                    selected = theme
-                    styleThemeRows(rows, selected)
-                }
-            }
-            rows.add(row)
-            container.addView(row)
-        }
-        styleThemeRows(rows, selected)
-
-        VpnDialog.Builder(this)
-            .setTitle(getString(R.string.onboarding_title))
-            .setView(container)
-            .setPositiveButton(getString(R.string.onboarding_start)) { _, _ ->
-                if (selected != ThemeKit.current(this)) {
-                    ThemeKit.setTheme(this, selected)
-                    recreate()
-                }
-            }
-            .setCancelable(true)
-            .show()
-    }
-
-    /** Подсвечивает выбранную тему в списке онбординга. */
-    private fun styleThemeRows(rows: List<TextView>, selected: String) {
-        rows.forEach { row ->
-            val key = row.tag as? String ?: return@forEach
-            val isSelected = key == selected
-            val label = ThemeKit.themeLabel(key, this)
-            row.text = if (isSelected) "\u2713  $label" else label
-            row.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
-            row.setTextColor(if (isSelected) ThemeKit.accent(this) else ThemeKit.onSurface(this))
-        }
     }
 
     /** Виджет: включить/выключить VPN одним нажатием. */
@@ -1141,7 +1009,7 @@ class MainActivity : AppCompatActivity() {
         val profiles = loadProfiles()
         if (profiles.isEmpty()) {
             serversCount.text = ""
-            updateClearStatistics()
+            updateStatisticsVisibility()
             return
         }
         val tested = latencyMap.size
@@ -1151,12 +1019,11 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.servers_count_fmt, profiles.size)
         }
-        updateClearStatistics()
+        updateStatisticsVisibility()
     }
 
-    /** Clear: пустые столбцы статистики скрываются, карточка видна только с данными. */
-    private fun updateClearStatistics() {
-        if (!isClearTheme) return
+    /** Пустые столбцы статистики скрываются: видно только то, что имеет данные. */
+    private fun updateStatisticsVisibility() {
         val uptimeVisible = uptimeText.visibility == View.VISIBLE
         val serversVisible = serversCount.text.isNotEmpty()
         val speedBlock = findViewById<View>(R.id.stat_speed_block)
@@ -1389,11 +1256,6 @@ class MainActivity : AppCompatActivity() {
         val block = findViewById<View>(R.id.stat_speed_block)
         val show = VpnSettings.showSpeed(this)
         if (block != null) block.visibility = if (show) View.VISIBLE else View.GONE
-        if (isClearTheme) {
-            speedText.visibility =
-                if (show && currentState == VpnTunnelService.STATE_CONNECTED) View.VISIBLE else View.GONE
-            updateClearStatistics()
-        }
         val totals = if (currentState == VpnTunnelService.STATE_CONNECTED)
             tunByteTotals() ?: trafficStatsTotals()
         else null
@@ -2510,7 +2372,6 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_LAST_SUB_UPDATE = "last_sub_update"
         private const val KEY_SUB_USERINFO = "sub_userinfo"
         private const val KEY_LIMIT_NOTIFIED = "sub_limit_notified"
-        private const val KEY_ONBOARDING = "theme_onboarding_done"
         private const val KEY_LAST_PING_RUN = "last_ping_run"
         private const val ACTION_SCAN_QR = "com.vbrowser.vpnclient.action.SCAN_QR"
         private const val SUB_UPDATE_INTERVAL_MS = 12 * 60 * 60 * 1000L
