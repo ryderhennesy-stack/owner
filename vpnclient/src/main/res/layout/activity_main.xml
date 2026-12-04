@@ -6,6 +6,11 @@
     android:layout_height="match_parent"
     android:background="?attr/bgScreen">
 
+    <com.vbrowser.vpnclient.AstraSkyView
+        android:id="@+id/sky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -118,11 +123,11 @@
                             android:textSize="12sp"
                             android:visibility="gone" />
 
-                        <FrameLayout
+                        <com.vbrowser.vpnclient.PowerOrbView
                             android:id="@+id/power_button"
                             android:layout_width="?attr/themePowerSize"
                             android:layout_height="?attr/themePowerSize"
-                            android:layout_marginTop="24dp"
+                            android:layout_marginTop="26dp"
                             android:background="?attr/bgPower"
                             android:clickable="true"
                             android:focusable="true">
@@ -134,7 +139,7 @@
                                 android:contentDescription="@string/action_connect"
                                 android:src="@drawable/ic_power"
                                 app:tint="?attr/colorOnSurface" />
-                        </FrameLayout>
+                        </com.vbrowser.vpnclient.PowerOrbView>
 
                         <TextView
                             android:id="@+id/reconnect_button"

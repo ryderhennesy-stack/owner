@@ -31,9 +31,9 @@
         <item name="themeFont">sans-serif</item>
         <item name="themeTitleAllCaps">false</item>
         <item name="themeNavLabels">true</item>
-        <item name="themePowerSize">116dp</item>
+        <item name="themePowerSize">132dp</item>
         <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
+        <item name="themeNavMargin">14dp</item>
         <item name="themeTitleSize">20sp</item>
         <item name="themePreset">light</item>
     </style>

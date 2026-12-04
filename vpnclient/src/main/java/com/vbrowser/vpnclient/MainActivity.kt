@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusMessage: TextView
     private lateinit var uptimeText: TextView
     private lateinit var currentServerText: TextView
-    private lateinit var powerButton: FrameLayout
+    private lateinit var powerButton: PowerOrbView
     private lateinit var reconnectButton: TextView
     private lateinit var serversContainer: LinearLayout
     private lateinit var serversEmpty: TextView
@@ -221,7 +221,7 @@ class MainActivity : AppCompatActivity() {
         statusMessage = findViewById(R.id.status_message)
         uptimeText = findViewById(R.id.uptime_text)
         currentServerText = findViewById(R.id.current_server_text)
-        powerButton = findViewById<FrameLayout>(R.id.power_button).also { btn ->
+        powerButton = findViewById<PowerOrbView>(R.id.power_button).also { btn ->
             val size = ThemeKit.dimension(this, R.attr.themePowerSize)
             if (size > 0) btn.layoutParams = btn.layoutParams.apply {
                 width = size
@@ -1827,6 +1827,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeKit.power(this)
             }
         )
+        powerButton.setConnected(currentState == VpnTunnelService.STATE_CONNECTED)
         if (currentState != VpnTunnelService.STATE_CONNECTED) {
             lastRxBytes = -1L
             lastTxBytes = -1L
