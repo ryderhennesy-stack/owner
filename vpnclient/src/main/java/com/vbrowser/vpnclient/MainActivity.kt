@@ -216,6 +216,17 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        // Liquid Glass: размытие фона-авроры (frosted glass) на Android 12+
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                findViewById<View>(R.id.sky)?.setRenderEffect(
+                    android.graphics.RenderEffect.createBlurEffect(
+                        40f, 40f, android.graphics.Shader.TileMode.CLAMP
+                    )
+                )
+            }
+        }
+
         statusText = findViewById(R.id.status_text)
         statusDot = findViewById(R.id.status_dot)
         statusMessage = findViewById(R.id.status_message)

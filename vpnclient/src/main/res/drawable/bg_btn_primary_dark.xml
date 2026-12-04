@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XP Noir: кнопка -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#3E4552" android:endColor="#262B36" />
-    <stroke android:width="1dp" android:color="#6A9AF0" />
-    <corners android:radius="3dp" />
-</shape>
+<!-- Liquid Glass (dark): акцентная стеклянная кнопка -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#D94C7BE8" android:endColor="#A63155B8" />
+            <stroke android:width="1dp" android:color="#667C8CFF" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <item android:top="1dp" android:bottom="45%" android:left="1dp" android:right="1dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#40FFFFFF" android:endColor="#00FFFFFF" />
+            <corners android:topLeftRadius="17dp" android:topRightRadius="17dp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+</layer-list>

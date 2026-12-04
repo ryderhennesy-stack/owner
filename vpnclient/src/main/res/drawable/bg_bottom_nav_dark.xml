@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XP Noir: панель задач -->
+<!-- Liquid Glass (dark): стеклянная капсула навигации -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#2B3040" android:centerColor="#20242F" android:endColor="#14161C" />
-        </shape>
-    </item>
-    <item android:gravity="top" android:height="1dp">
-        <shape android:shape="rectangle">
-            <solid android:color="#46536E" />
+            <solid android:color="#99182240" />
+            <stroke android:width="1dp" android:color="#4D7C8CFF" />
+            <corners android:radius="30dp" />
         </shape>
     </item>
 </layer-list>

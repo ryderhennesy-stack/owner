@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XP: зелёная глянцевая кнопка в духе «Пуска» -->
+<!-- Liquid Glass: стеклянный орб, выключен -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <stroke android:width="2dp" android:color="#DDE3EA" />
-            <solid android:color="#00000000" />
+            <stroke android:width="2dp" android:color="#B3FFFFFF" />
+            <solid android:color="#4DFFFFFF" />
         </shape>
     </item>
     <item android:top="6dp" android:bottom="6dp" android:left="6dp" android:right="6dp">
         <shape android:shape="oval">
-            <gradient android:angle="270" android:startColor="#62C24E" android:endColor="#2E7D24" />
+            <gradient android:angle="270" android:startColor="#B35B93F5" android:endColor="#732451C8" />
         </shape>
     </item>
-    <item android:top="9dp" android:bottom="26dp" android:left="10dp" android:right="10dp">
+    <item android:top="9dp" android:bottom="42%" android:left="10dp" android:right="10dp">
         <shape android:shape="oval">
-            <gradient android:angle="270" android:startColor="#59FFFFFF" android:endColor="#00FFFFFF" />
+            <gradient android:angle="270" android:startColor="#66FFFFFF" android:endColor="#00FFFFFF" />
         </shape>
     </item>
 </layer-list>

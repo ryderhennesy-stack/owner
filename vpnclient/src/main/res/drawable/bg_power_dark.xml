@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XP Noir: зелёная кнопка, выключено -->
+<!-- Liquid Glass (dark): орб, выключен -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <stroke android:width="2dp" android:color="#3E4E74" />
-            <solid android:color="#00000000" />
+            <stroke android:width="2dp" android:color="#597C8CFF" />
+            <solid android:color="#33597CEB" />
         </shape>
     </item>
     <item android:top="6dp" android:bottom="6dp" android:left="6dp" android:right="6dp">
         <shape android:shape="oval">
-            <gradient android:angle="270" android:startColor="#4EA83E" android:endColor="#1C5A16" />
+            <gradient android:angle="270" android:startColor="#A64C7BE8" android:endColor="#6B24409C" />
         </shape>
     </item>
-    <item android:top="9dp" android:bottom="26dp" android:left="10dp" android:right="10dp">
+    <item android:top="9dp" android:bottom="42%" android:left="10dp" android:right="10dp">
         <shape android:shape="oval">
-            <gradient android:angle="270" android:startColor="#45FFFFFF" android:endColor="#00FFFFFF" />
+            <gradient android:angle="270" android:startColor="#4DFFFFFF" android:endColor="#00FFFFFF" />
         </shape>
     </item>
 </layer-list>
