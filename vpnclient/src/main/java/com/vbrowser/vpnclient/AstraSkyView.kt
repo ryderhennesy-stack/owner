@@ -52,17 +52,17 @@ class AstraSkyView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         blobs = if (dark) {
             listOf(
-                Blob(0.78f, 0.06f, 0.75f, 0xB4346FEA, 0.0f, 0.030f),
-                Blob(0.06f, 0.50f, 0.60f, 0x9617CFA0, 1.3f, 0.035f),
-                Blob(0.48f, 0.96f, 0.62f, 0x927C3CFF, 2.4f, 0.028f),
+                Blob(0.78f, 0.06f, 0.75f, 0xB4346FEA.toInt(), 0.0f, 0.030f),
+                Blob(0.06f, 0.50f, 0.60f, 0x9617CFA0.toInt(), 1.3f, 0.035f),
+                Blob(0.48f, 0.96f, 0.62f, 0x927C3CFF.toInt(), 2.4f, 0.028f),
                 Blob(0.96f, 0.72f, 0.48f, 0x78E24E9C, 3.6f, 0.032f)
             )
         } else {
             listOf(
-                Blob(0.20f, 0.14f, 0.58f, 0xD9377BF0, 0.0f, 0.030f),
-                Blob(0.84f, 0.28f, 0.52f, 0xBF17CFA0, 1.3f, 0.035f),
-                Blob(0.55f, 0.86f, 0.62f, 0xB37C5CFF, 2.4f, 0.028f),
-                Blob(0.06f, 0.66f, 0.45f, 0x87FFC94D, 3.6f, 0.032f),
+                Blob(0.20f, 0.14f, 0.58f, 0xD9377BF0.toInt(), 0.0f, 0.030f),
+                Blob(0.84f, 0.28f, 0.52f, 0xBF17CFA0.toInt(), 1.3f, 0.035f),
+                Blob(0.55f, 0.86f, 0.62f, 0xB37C5CFF.toInt(), 2.4f, 0.028f),
+                Blob(0.06f, 0.66f, 0.45f, 0x87FFC94D.toInt(), 3.6f, 0.032f),
                 Blob(0.50f, 0.42f, 0.40f, 0x66FF8FD4, 4.8f, 0.026f)
             )
         }
