@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- мягкое свечение вокруг вкладки -->
+    <item
+        android:top="-14dp"
+        android:bottom="-14dp"
+        android:left="-10dp"
+        android:right="-10dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="48dp"
+                android:centerX="0.5"
+                android:centerY="0.5"
+                android:startColor="#38262B29"
+                android:endColor="#00262B29" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F2262B29" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</layer-list>

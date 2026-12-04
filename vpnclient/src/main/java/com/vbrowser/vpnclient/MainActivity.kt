@@ -326,6 +326,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.button_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        // 4.3: быстрый переключатель оформления прямо в шапке
+        findViewById<View>(R.id.button_theme)?.setOnClickListener {
+            val next = if (ThemeKit.resolved(this) == ThemeKit.MODE_DARK) ThemeKit.MODE_LIGHT else ThemeKit.MODE_DARK
+            ThemeKit.setTheme(this, next)
+            recreate()
+        }
 
         autoConnectAttempted = savedInstanceState?.getBoolean("autoConnectAttempted") ?: false
         setupBottomNav(savedInstanceState?.getInt("selectedNav", R.id.nav_home) ?: R.id.nav_home)
@@ -409,7 +415,6 @@ class MainActivity : AppCompatActivity() {
         }
         if (selectedNav == R.id.nav_servers) maybeAutoPingRefresh()
         val showLabels = ThemeKit.boolean(this, R.attr.themeNavLabels)
-        val activeColor = ThemeKit.accent(this)
         val inactiveColor = ThemeKit.onSurfaceAlpha(this, 0xB3)
         listOf(
             R.id.nav_home,
@@ -425,15 +430,20 @@ class MainActivity : AppCompatActivity() {
             container.background = if (isActive) {
                 androidx.core.content.ContextCompat.getDrawable(
                     this,
-                    if (ThemeKit.isDark(this)) R.drawable.bg_nav_item_dark else R.drawable.bg_nav_item_light
+                    if (ThemeKit.isDark(this)) R.drawable.bg_nav_active_dark else R.drawable.bg_nav_active_light
                 )
             } else {
                 null
             }
             val icon = container.getChildAt(0) as? ImageView
             val label = container.getChildAt(1) as? TextView
-            icon?.setColorFilter(if (isActive) activeColor else inactiveColor)
-            label?.setTextColor(if (isActive) activeColor else inactiveColor)
+            if (isActive) {
+                icon?.setColorFilter(ThemeKit.onAccent(this))
+                label?.setTextColor(ThemeKit.onAccent(this))
+            } else {
+                icon?.setColorFilter(inactiveColor)
+                label?.setTextColor(inactiveColor)
+            }
             label?.visibility = if (showLabels) View.VISIBLE else View.GONE
         }
     }
