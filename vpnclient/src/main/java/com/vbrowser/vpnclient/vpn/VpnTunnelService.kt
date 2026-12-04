@@ -163,6 +163,21 @@ class VpnTunnelService : VpnService() {
                         established = builder.setBlocking(true).establish()
                     }
                 }
+                VpnSettings.SPLIT_MODE_RU -> {
+                    // Авто-режим: российские приложения идут в обход VPN.
+                    builder.addDisallowedApplication(packageName)
+                    val ru = RuBypassList.installed(this)
+                    ru.forEach { pkg ->
+                        runCatching { builder.addDisallowedApplication(pkg) }
+                    }
+                    if (ru.isNotEmpty()) {
+                        ConnectionLog.log(
+                            this,
+                            "Сплит «Авто: российские»: в обход VPN ${ru.size} приложений"
+                        )
+                    }
+                    established = builder.setBlocking(true).establish()
+                }
                 else -> {
                     // Собственный пакет всегда вне туннеля (иначе петля).
                     builder.addDisallowedApplication(packageName)
@@ -255,6 +270,17 @@ class VpnTunnelService : VpnService() {
                 blockUids = emptyList()
                 allowUids = splitApps.mapNotNull { uidOf(it) }
                 ConnectionLog.log(this, "Split: пускаем через VPN " + allowUids.size + " приложений")
+            }
+            VpnSettings.SPLIT_MODE_RU -> {
+                // Авто-режим: российские приложения идут напрямую (RETURN до редиректа).
+                blockUids = RuBypassList.installedUids(this)
+                allowUids = emptyList()
+                if (blockUids.isNotEmpty()) {
+                    ConnectionLog.log(
+                        this,
+                        "Сплит «Авто: российские»: в обход VPN " + blockUids.size + " приложений"
+                    )
+                }
             }
             else -> {
                 blockUids = emptyList()

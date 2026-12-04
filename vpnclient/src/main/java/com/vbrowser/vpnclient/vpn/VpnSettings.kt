@@ -80,6 +80,8 @@ object VpnSettings {
     const val SPLIT_MODE_OFF = "off"
     const val SPLIT_MODE_BLOCK = "block"
     const val SPLIT_MODE_ALLOW = "allow"
+    /** Авто: российские приложения (RuBypassList) всегда в обход VPN. */
+    const val SPLIT_MODE_RU = "ru"
     const val RESOURCE_MODE_PERFORMANCE = "performance"
     const val RESOURCE_MODE_BATTERY = "battery"
     const val RESOURCE_MODE_TRAFFIC = "traffic"

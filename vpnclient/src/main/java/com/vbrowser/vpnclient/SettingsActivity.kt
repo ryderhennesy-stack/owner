@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.os.LocaleListCompat
 import com.vbrowser.vpnclient.vpn.ProfileStorage
 import com.vbrowser.vpnclient.vpn.VpnConfigStore
+import com.vbrowser.vpnclient.vpn.RuBypassList
 import com.vbrowser.vpnclient.vpn.VpnSettings
 import com.vbrowser.vpnclient.vpn.DnsTester
 
@@ -444,11 +445,13 @@ class SettingsActivity : AppCompatActivity() {
     private fun showSplitDialog() {
         val modes = arrayOf(
             getString(R.string.split_off),
+            getString(R.string.split_ru),
             getString(R.string.split_block),
             getString(R.string.split_allow)
         )
         val values = arrayOf(
             VpnSettings.SPLIT_MODE_OFF,
+            VpnSettings.SPLIT_MODE_RU,
             VpnSettings.SPLIT_MODE_BLOCK,
             VpnSettings.SPLIT_MODE_ALLOW
         )
@@ -457,16 +460,29 @@ class SettingsActivity : AppCompatActivity() {
         VpnDialog.Builder(this)
             .setTitle(getString(R.string.setting_split))
             .setSingleChoiceItems(modes, checked) { dialog, which ->
-                if (values[which] == VpnSettings.SPLIT_MODE_OFF) {
-                    // Режим и список сохраняются вместе: OFF сбрасывает список.
-                    VpnSettings.setSplitMode(this, VpnSettings.SPLIT_MODE_OFF)
-                    VpnSettings.setSplitApps(this, emptySet())
-                    rebuildAll()
-                    dialog.dismiss()
-                } else {
-                    // Режим сохранится только после подтверждения в пикере.
-                    dialog.dismiss()
-                    showAppPicker(values[which], current)
+                when (values[which]) {
+                    VpnSettings.SPLIT_MODE_OFF -> {
+                        // Режим и список сохраняются вместе: OFF сбрасывает список.
+                        VpnSettings.setSplitMode(this, VpnSettings.SPLIT_MODE_OFF)
+                        VpnSettings.setSplitApps(this, emptySet())
+                        rebuildAll()
+                        dialog.dismiss()
+                    }
+                    VpnSettings.SPLIT_MODE_RU -> {
+                        // Авто-режим: встроенный список российских приложений,
+                        // ручной выбор не нужен.
+                        VpnSettings.setSplitMode(this, VpnSettings.SPLIT_MODE_RU)
+                        VpnSettings.setSplitApps(this, emptySet())
+                        val found = RuBypassList.installed(this).size
+                        toast(getString(R.string.split_ru_found_fmt, found))
+                        rebuildAll()
+                        dialog.dismiss()
+                    }
+                    else -> {
+                        // Режим сохранится только после подтверждения в пикере.
+                        dialog.dismiss()
+                        showAppPicker(values[which], current)
+                    }
                 }
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
@@ -686,6 +702,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun splitModeLabel(value: String): String = when (value) {
         VpnSettings.SPLIT_MODE_BLOCK -> getString(R.string.split_block)
         VpnSettings.SPLIT_MODE_ALLOW -> getString(R.string.split_allow)
+        VpnSettings.SPLIT_MODE_RU -> getString(R.string.split_ru)
         else -> getString(R.string.split_off)
     }
 

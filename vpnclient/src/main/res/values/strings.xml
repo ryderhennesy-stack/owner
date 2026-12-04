@@ -101,7 +101,9 @@
     <string name="toast_best_unavailable">Ни один сервер не отвечает</string>
     <string name="tile_name">Astra VPN</string>
     <string name="setting_split">Раздельное туннелирование</string>
-    <string name="split_off">Выключено</string>
+        <string name="split_ru">Авто: российские в обход VPN</string>
+    <string name="split_ru_found_fmt">Российских приложений найдено: %1$d — они пойдут в обход VPN</string>
+<string name="split_off">Выключено</string>
     <string name="split_block">Не пускать выбранные приложения в VPN</string>
     <string name="split_allow">Пускать через VPN только выбранные</string>
     <string name="split_choose_apps">Выберите приложения</string>
