@@ -156,7 +156,7 @@ class AstraSkyView @JvmOverloads constructor(
             )
             canvas.drawRect(0f, h * 0.55f, w, h * 0.85f, paint)
             paint.shader = null
-            drawHill(canvas, w, h, 0.80f, 0xFF96CC5B.toInt(), 0xFF3E8E1F.toInt(), 0x402E5C12, 0x88244A0E)
+            drawHill(canvas, w, h, 0.80f, 0xFF96CC5B.toInt(), 0xFF3E8E1F.toInt(), 0x402E5C12, 0x88244A0E.toInt())
         }
     }
 
