@@ -518,6 +518,27 @@ class MainActivity : AppCompatActivity() {
         if (VpnSettings.autoBest(this)) connectToBestServer() else connect()
     }
 
+    /** Раскладочные отличия темы: отступ навигации и размер заголовка. */
+    private fun applyThemeLayout() {
+        val nav = findViewById<LinearLayout>(R.id.bottom_nav)
+        val margin = ThemeKit.dimension(this, R.attr.themeNavMargin)
+        if (nav != null && margin >= 0) {
+            val lp = nav.layoutParams
+            if (lp is FrameLayout.LayoutParams) {
+                lp.setMargins(margin, dp(8), margin, margin)
+                nav.layoutParams = lp
+            } else if (lp is LinearLayout.LayoutParams) {
+                lp.setMargins(margin, dp(8), margin, margin)
+                nav.layoutParams = lp
+            }
+        }
+        val title = findViewById<TextView>(R.id.title_text)
+        val titleSize = ThemeKit.dimension(this, R.attr.themeTitleSize)
+        if (title != null && titleSize > 0) {
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, titleSize.toFloat())
+        }
+    }
+
     /** Виджет: включить/выключить VPN одним нажатием. */
     private fun handleToggleIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_TOGGLE_VPN, false) != true) return
