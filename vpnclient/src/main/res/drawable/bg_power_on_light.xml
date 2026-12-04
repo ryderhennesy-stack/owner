@@ -12,7 +12,7 @@
             <gradient android:angle="270" android:startColor="#C03BCF74" android:endColor="#8C17A34D" />
         </shape>
     </item>
-    <item android:top="9dp" android:bottom="42%" android:left="10dp" android:right="10dp">
+    <item android:top="9dp" android:bottom="30dp" android:left="10dp" android:right="10dp">
         <shape android:shape="oval">
             <gradient android:angle="270" android:startColor="#73FFFFFF" android:endColor="#00FFFFFF" />
         </shape>
