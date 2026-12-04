@@ -60,6 +60,13 @@ android {
     }
 }
 
+tasks.withType<Test> {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 dependencies {
     implementation(files("libs/libv2ray.aar"))
     implementation("androidx.core:core-ktx:1.16.0")
