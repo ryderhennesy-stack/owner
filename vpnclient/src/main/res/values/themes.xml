@@ -4,8 +4,8 @@
     <style name="Theme.VpnClient" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/clear_accent</item>
         <item name="colorSecondary">@color/clear_accent</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#EEF1EE</item>
+        <item name="colorSurface">#F7F9FC</item>
+        <item name="colorSurfaceVariant">#E4EAF4</item>
         <item name="colorOnSurface">@color/clear_text</item>
         <item name="colorOnSurfaceVariant">#5C635F</item>
         <item name="android:textColorPrimary">@color/clear_text</item>
@@ -33,7 +33,7 @@
         <item name="themeNavLabels">true</item>
         <item name="themePowerSize">132dp</item>
         <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">14dp</item>
+        <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
         <item name="themePreset">light</item>
     </style>
@@ -43,7 +43,7 @@
         <item name="colorPrimary">@color/astra_accent</item>
         <item name="colorSecondary">@color/astra_accent</item>
         <item name="colorSurface">@color/astra_card</item>
-        <item name="colorSurfaceVariant">#232B3D</item>
+        <item name="colorSurfaceVariant">#2A3147</item>
         <item name="colorOnSurface">@color/astra_text</item>
         <item name="colorOnSurfaceVariant">@color/astra_text2</item>
         <item name="android:textColorPrimary">@color/astra_text</item>

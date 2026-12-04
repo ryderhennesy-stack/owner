@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#E6141A26" />
-    <corners android:radius="30dp" />
-    <stroke android:width="1dp" android:color="#2A3346" />
-</shape>
+<!-- XP Noir: панель задач -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#2B3040" android:centerColor="#20242F" android:endColor="#14161C" />
+        </shape>
+    </item>
+    <item android:gravity="top" android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#46536E" />
+        </shape>
+    </item>
+</layer-list>

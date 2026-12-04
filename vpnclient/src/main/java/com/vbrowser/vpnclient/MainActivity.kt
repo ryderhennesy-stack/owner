@@ -547,7 +547,7 @@ class MainActivity : AppCompatActivity() {
                 lp.setMargins(margin, dp(8), margin, margin)
                 nav.layoutParams = lp
             } else if (lp is LinearLayout.LayoutParams) {
-                lp.setMargins(margin, dp(8), margin, margin)
+                if (margin == 0) lp.setMargins(0, 0, 0, 0) else lp.setMargins(margin, dp(8), margin, margin)
                 nav.layoutParams = lp
             }
         }

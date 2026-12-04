@@ -1,24 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- XP Noir: активная кнопка на панели задач + свечение -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:top="-14dp"
-        android:bottom="-14dp"
-        android:left="-10dp"
-        android:right="-10dp">
+        android:top="-12dp"
+        android:bottom="-12dp"
+        android:left="-8dp"
+        android:right="-8dp">
         <shape android:shape="rectangle">
             <gradient
                 android:type="radial"
-                android:gradientRadius="52dp"
+                android:gradientRadius="46dp"
                 android:centerX="0.5"
                 android:centerY="0.5"
-                android:startColor="#597C8CFF"
-                android:endColor="#007C8CFF" />
+                android:startColor="#506A9AF0"
+                android:endColor="#006A9AF0" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#F27C8CFF" />
-            <corners android:radius="18dp" />
+            <gradient android:angle="270" android:startColor="#46639C" android:endColor="#2A3F6E" />
+            <stroke android:width="1dp" android:color="#101E44" />
+            <corners android:radius="4dp" />
         </shape>
     </item>
 </layer-list>

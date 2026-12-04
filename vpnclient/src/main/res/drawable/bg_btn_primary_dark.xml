@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- XP Noir: кнопка -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="270"
-        android:startColor="#8A99FF"
-        android:endColor="#5563DE" />
-    <corners android:radius="16dp" />
+    <gradient android:angle="270" android:startColor="#3E4552" android:endColor="#262B36" />
+    <stroke android:width="1dp" android:color="#6A9AF0" />
+    <corners android:radius="3dp" />
 </shape>
