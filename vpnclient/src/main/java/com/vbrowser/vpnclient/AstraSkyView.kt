@@ -152,7 +152,7 @@ class AstraSkyView @JvmOverloads constructor(
             // дымка у горизонта
             paint.shader = LinearGradient(
                 0f, h * 0.55f, 0f, h * 0.85f,
-                0x00D7E5F8, 0xFFD7E5F8, Shader.TileMode.CLAMP
+                0x00D7E5F8.toInt(), 0xFFD7E5F8.toInt(), Shader.TileMode.CLAMP
             )
             canvas.drawRect(0f, h * 0.55f, w, h * 0.85f, paint)
             paint.shader = null
