@@ -9,6 +9,8 @@
     <attr name="bgBottomNav" format="reference" />
     <attr name="bgPower" format="reference" />
     <attr name="bgPowerOn" format="reference" />
+    <!-- 4.1: заливная кнопка-действие с градиентом -->
+    <attr name="bgBtnPrimary" format="reference" />
     <attr name="themeAccent" format="color" />
     <attr name="themeConnected" format="color" />
     <attr name="themeError" format="color" />

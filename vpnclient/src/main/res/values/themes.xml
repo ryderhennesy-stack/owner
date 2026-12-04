@@ -24,13 +24,14 @@
         <item name="bgBottomNav">@drawable/bg_bottom_nav_light</item>
         <item name="bgPower">@drawable/bg_power_light</item>
         <item name="bgPowerOn">@drawable/bg_power_on_light</item>
+        <item name="bgBtnPrimary">@drawable/bg_btn_primary_light</item>
         <item name="themeAccent">@color/clear_accent</item>
         <item name="themeConnected">@color/clear_connected</item>
         <item name="themeError">@color/clear_error</item>
         <item name="themeFont">sans-serif</item>
         <item name="themeTitleAllCaps">false</item>
         <item name="themeNavLabels">true</item>
-        <item name="themePowerSize">132dp</item>
+        <item name="themePowerSize">116dp</item>
         <item name="themeNavStyle">bar</item>
         <item name="themeNavMargin">0dp</item>
         <item name="themeTitleSize">20sp</item>
@@ -59,6 +60,7 @@
         <item name="bgBottomNav">@drawable/bg_bottom_nav_dark</item>
         <item name="bgPower">@drawable/bg_power_dark</item>
         <item name="bgPowerOn">@drawable/bg_power_on_dark</item>
+        <item name="bgBtnPrimary">@drawable/bg_btn_primary_dark</item>
         <item name="themeAccent">@color/astra_accent</item>
         <item name="themeConnected">@color/astra_connected</item>
         <item name="themeError">@color/astra_error</item>

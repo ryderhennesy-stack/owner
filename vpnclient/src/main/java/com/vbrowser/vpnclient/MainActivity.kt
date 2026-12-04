@@ -421,6 +421,15 @@ class MainActivity : AppCompatActivity() {
             val isActive = navId == selectedNav
             val container = findViewById<LinearLayout>(navId) ?: return@forEach
             ThemeMotion.selectTab(container, isActive, moving)
+            // 4.1: пилюля-подложка за активной вкладкой
+            container.background = if (isActive) {
+                androidx.core.content.ContextCompat.getDrawable(
+                    this,
+                    if (ThemeKit.isDark(this)) R.drawable.bg_nav_item_dark else R.drawable.bg_nav_item_light
+                )
+            } else {
+                null
+            }
             val icon = container.getChildAt(0) as? ImageView
             val label = container.getChildAt(1) as? TextView
             icon?.setColorFilter(if (isActive) activeColor else inactiveColor)

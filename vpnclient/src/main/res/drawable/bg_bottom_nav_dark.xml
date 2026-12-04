@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape>
-            <solid android:color="@color/astra_nav_bg" />
+        <shape android:shape="rectangle">
+            <solid android:color="#F510141D" />
+            <corners android:topLeftRadius="26dp" android:topRightRadius="26dp" />
         </shape>
     </item>
     <item android:gravity="top">
-        <shape>
+        <shape android:shape="rectangle">
             <size android:height="1dp" />
-            <solid android:color="@color/astra_nav_line" />
+            <solid android:color="#232B3A" />
         </shape>
     </item>
 </layer-list>
