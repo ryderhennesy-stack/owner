@@ -90,8 +90,8 @@ class AstraSkyView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, w, h, paint)
         // дышащие цветные пятна
         for (b in blobs) {
-            val cx = (b.cx + b.amp * sin(6.2832 * phase + b.k)) * w
-            val cy = (b.cy + b.amp * sin(6.2832 * phase + b.k + 1.7f)) * h
+            val cx = (b.cx + b.amp * sin(6.2832 * phase + b.k).toFloat()) * w
+            val cy = (b.cy + b.amp * sin(6.2832 * phase + b.k + 1.7f).toFloat()) * h
             paint.shader = RadialGradient(
                 cx, cy, b.r * w,
                 intArrayOf(b.color, 0x00000000), null, Shader.TileMode.CLAMP
