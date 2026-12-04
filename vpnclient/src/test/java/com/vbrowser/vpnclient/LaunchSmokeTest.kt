@@ -56,7 +56,12 @@ class LaunchSmokeTest {
             )
             root.layout(0, 0, w, h)
             val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            root.draw(Canvas(bitmap))
+            try {
+                root.draw(Canvas(bitmap))
+            } catch (t: Throwable) {
+                t.printStackTrace()
+                throw t
+            }
         }
     }
 }
