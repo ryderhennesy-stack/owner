@@ -1,22 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass 2 (dark): капсула навигации -->
+<!-- Symbian Belle (dark): плоская нижняя полоса -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#66FFFFFF" />
-            <corners android:radius="30dp" />
+            <solid android:color="#0B1017" />
         </shape>
     </item>
-    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
+    <item android:top="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="#33152748" />
-            <corners android:radius="28dp" />
+            <solid android:color="#33FFFFFF" />
         </shape>
     </item>
-    <item android:top="2dp" android:bottom="16dp" android:left="2dp" android:right="2dp">
+    <item android:top="2dp">
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#26FFFFFF" android:endColor="#00FFFFFF" />
-            <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+            <solid android:color="#0B1017" />
         </shape>
     </item>
 </layer-list>

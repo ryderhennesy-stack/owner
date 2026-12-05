@@ -1,31 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass 2: активная вкладка — яркая стеклянная пилюля со свечением -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:top="-12dp"
-        android:bottom="-12dp"
-        android:left="-8dp"
-        android:right="-8dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:gradientRadius="46dp"
-                android:centerX="0.5"
-                android:centerY="0.5"
-                android:startColor="#5C2F6FEB"
-                android:endColor="#002F6FEB" />
-        </shape>
-    </item>
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#E6FFFFFF" />
-            <corners android:radius="20dp" />
-        </shape>
-    </item>
-    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#995B93F5" android:endColor="#662F6FEB" />
-            <corners android:radius="18dp" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Symbian Belle: подсветка активной вкладки -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1F0F6FC6" />
+    <stroke android:width="1dp" android:color="#4D0F6FC6" />
+    <corners android:radius="12dp" />
+</shape>

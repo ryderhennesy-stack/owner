@@ -1,22 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass 2: плавающая стеклянная капсула навигации с ободом-линзой -->
+<!-- Symbian Belle: плоская нижняя полоса -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#E6FFFFFF" />
-            <corners android:radius="30dp" />
+            <solid android:color="#F4F7FB" />
         </shape>
     </item>
-    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
+    <item android:top="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="#40FFFFFF" />
-            <corners android:radius="28dp" />
+            <solid android:color="#22000000" />
+            <corners android:radius="0dp" />
         </shape>
     </item>
-    <item android:top="2dp" android:bottom="16dp" android:left="2dp" android:right="2dp">
+    <item android:top="2dp">
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#40FFFFFF" android:endColor="#00FFFFFF" />
-            <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+            <solid android:color="#F4F7FB" />
         </shape>
     </item>
 </layer-list>

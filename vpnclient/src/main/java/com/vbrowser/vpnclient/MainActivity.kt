@@ -21,6 +21,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -346,6 +347,7 @@ class MainActivity : AppCompatActivity() {
 
         autoConnectAttempted = savedInstanceState?.getBoolean("autoConnectAttempted") ?: false
         setupBottomNav(savedInstanceState?.getInt("selectedNav", R.id.nav_home) ?: R.id.nav_home)
+        setupBellePanel()
 
         autoConnectSwitch.isChecked = prefs().getBoolean(KEY_AUTO_CONNECT, false)
         val autoTrack = ThemeKit.styleSwitch(this, autoConnectSwitch)
@@ -566,6 +568,79 @@ class MainActivity : AppCompatActivity() {
         val titleSize = ThemeKit.dimension(this, R.attr.themeTitleSize)
         if (title != null && titleSize > 0) {
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, titleSize.toFloat())
+        }
+    }
+
+    /** 4.7: выпадающая панель быстрых переключателей в стиле Belle (VPN / Wi-Fi / Тема). */
+    private fun setupBellePanel() {
+        val panel = findViewById<View>(R.id.belle_panel) ?: return
+        val header = findViewById<View>(R.id.title_text)?.parent as? View ?: return
+        // Жест: потянуть шапку вниз — панель выдвигается, вверх — убирается
+        var downY = 0f
+        header.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> downY = e.rawY
+                MotionEvent.ACTION_UP -> {
+                    val dy = e.rawY - downY
+                    if (dy > dp(28)) {
+                        showBellePanel(panel, true)
+                        v.performClick()
+                    } else if (-dy > dp(28)) {
+                        showBellePanel(panel, false)
+                    }
+                }
+            }
+            false
+        }
+        header.setOnClickListener { showBellePanel(panel, panel.visibility != View.VISIBLE) }
+        findViewById<View>(R.id.tile_vpn)?.setOnClickListener {
+            showBellePanel(panel, false)
+            powerButton.performClick()
+        }
+        findViewById<View>(R.id.tile_wifi)?.setOnClickListener {
+            showBellePanel(panel, false)
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    startActivity(Intent(android.provider.Settings.Panel.ACTION_WIFI))
+                } else {
+                    startActivity(Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS))
+                }
+            }.onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) } }
+        }
+        findViewById<View>(R.id.tile_theme)?.setOnClickListener {
+            showBellePanel(panel, false)
+            findViewById<View>(R.id.button_theme)?.performClick()
+        }
+    }
+
+    private fun showBellePanel(panel: View, show: Boolean) {
+        val animate = ThemeKit.animMs(this) > 0L
+        if (show) {
+            if (panel.visibility == View.VISIBLE) return
+            panel.alpha = 0f
+            panel.visibility = View.VISIBLE
+            panel.post {
+                if (!isFinishing && panel.visibility == View.VISIBLE) {
+                    panel.translationY = -panel.height.toFloat() - dp(8)
+                    panel.alpha = 1f
+                    if (animate) {
+                        panel.animate().translationY(0f).setDuration(220L).start()
+                    } else {
+                        panel.translationY = 0f
+                    }
+                }
+            }
+        } else {
+            if (panel.visibility != View.VISIBLE) return
+            if (animate) {
+                panel.animate().translationY(-panel.height.toFloat() - dp(8)).setDuration(180L)
+                    .withEndAction {
+                        panel.visibility = View.GONE
+                        panel.translationY = 0f
+                    }.start()
+            } else {
+                panel.visibility = View.GONE
+            }
         }
     }
 

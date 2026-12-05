@@ -4,8 +4,8 @@
     <style name="Theme.VpnClient" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/clear_accent</item>
         <item name="colorSecondary">@color/clear_accent</item>
-        <item name="colorSurface">#F7FAFF</item>
-        <item name="colorSurfaceVariant">#E6EEFB</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceVariant">#E2E8F0</item>
         <item name="colorOnSurface">@color/clear_text</item>
         <item name="colorOnSurfaceVariant">#5C635F</item>
         <item name="android:textColorPrimary">@color/clear_text</item>
@@ -25,16 +25,17 @@
         <item name="bgPower">@drawable/bg_power_light</item>
         <item name="bgPowerOn">@drawable/bg_power_on_light</item>
         <item name="bgBtnPrimary">@drawable/bg_btn_primary_light</item>
+        <item name="bgPanel">@drawable/bg_panel_belle</item>
         <item name="themeAccent">@color/clear_accent</item>
         <item name="themeConnected">@color/clear_connected</item>
         <item name="themeError">@color/clear_error</item>
         <item name="themeFont">sans-serif</item>
         <item name="themeTitleAllCaps">false</item>
-        <item name="themeNavLabels">true</item>
+        <item name="themeNavLabels">false</item>
         <item name="themePowerSize">132dp</item>
         <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">14dp</item>
-        <item name="themeTitleSize">20sp</item>
+        <item name="themeNavMargin">0dp</item>
+        <item name="themeTitleSize">22sp</item>
         <item name="themePreset">light</item>
     </style>
 
@@ -43,7 +44,7 @@
         <item name="colorPrimary">@color/astra_accent</item>
         <item name="colorSecondary">@color/astra_accent</item>
         <item name="colorSurface">@color/astra_card</item>
-        <item name="colorSurfaceVariant">#232E4E</item>
+        <item name="colorSurfaceVariant">#223047</item>
         <item name="colorOnSurface">@color/astra_text</item>
         <item name="colorOnSurfaceVariant">@color/astra_text2</item>
         <item name="android:textColorPrimary">@color/astra_text</item>
@@ -61,6 +62,7 @@
         <item name="bgPower">@drawable/bg_power_dark</item>
         <item name="bgPowerOn">@drawable/bg_power_on_dark</item>
         <item name="bgBtnPrimary">@drawable/bg_btn_primary_dark</item>
+        <item name="bgPanel">@drawable/bg_panel_belle_dark</item>
         <item name="themeAccent">@color/astra_accent</item>
         <item name="themeConnected">@color/astra_connected</item>
         <item name="themeError">@color/astra_error</item>

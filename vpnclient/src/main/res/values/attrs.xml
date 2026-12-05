@@ -11,6 +11,8 @@
     <attr name="bgPowerOn" format="reference" />
     <!-- 4.1: заливная кнопка-действие с градиентом -->
     <attr name="bgBtnPrimary" format="reference" />
+    <!-- 4.7.0: плоская выпадающая панель быстрых переключателей (Belle) -->
+    <attr name="bgPanel" format="reference" />
     <attr name="themeAccent" format="color" />
     <attr name="themeConnected" format="color" />
     <attr name="themeError" format="color" />
