@@ -57,6 +57,7 @@ object VpnSettings {
     private const val KEY_AUTO_BEST = "auto_best"
     private const val KEY_AUTO_RECONNECT = "auto_reconnect"
     private const val KEY_KILL_SWITCH = "kill_switch"
+    private const val KEY_TRANSPORT_SWITCH = "transport_auto_switch"
     private const val KEY_SORT_MODE = "sort_mode"
     private const val KEY_FAVORITES = "favorites"
     private const val KEY_LIMIT_NOTIFIED = "limit_notified"
@@ -262,6 +263,13 @@ object VpnSettings {
 
     fun killSwitch(context: Context): Boolean = prefs(context).getBoolean(KEY_KILL_SWITCH, false)
     fun setKillSwitch(context: Context, v: Boolean) = put(context, KEY_KILL_SWITCH, v)
+
+    /** 4.8: адаптивный транспорт — авто-переезд на живой профиль при блокировке. */
+    fun transportAutoSwitch(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_TRANSPORT_SWITCH, true)
+
+    fun setTransportAutoSwitch(context: Context, v: Boolean) =
+        put(context, KEY_TRANSPORT_SWITCH, v)
 
     const val SORT_DEFAULT = "default"
     const val SORT_NAME = "name"

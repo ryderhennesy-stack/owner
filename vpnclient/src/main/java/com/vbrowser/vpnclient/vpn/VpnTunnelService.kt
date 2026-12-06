@@ -299,7 +299,15 @@ class VpnTunnelService : VpnService() {
         }
         ConnectionLog.log(this, "Root-режим: iptables REDIRECT tcp->$ROOT_TCP_PORT, dns->$ROOT_DNS_PORT")
         try {
-            runCore(profile, -1, 0, configJson)
+            runCore(profile, -1, 0, configJson) { p ->
+                ShareLinkParser.buildConfig(
+                    p,
+                    VpnSettings.effectiveSocksPort(this),
+                    if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
+                    0,
+                    options
+                )
+            }
         } finally {
             RootManager.removeRedirects()
             ConnectionLog.log(this, "Root-режим: правила iptables сняты")
@@ -405,21 +413,30 @@ class VpnTunnelService : VpnService() {
         return opts.copy(accessLogPath = java.io.File(filesDir, "xray_access.log").absolutePath)
     }
 
-    private fun runCore(profile: XrayProfile, tunFd: Int, tunMtu: Int, configJson: String? = null) {
-        val json = configJson ?: ShareLinkParser.buildConfig(
-            profile,
-            VpnSettings.effectiveSocksPort(this),
-            if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
-            tunMtu,
-            adjustedCoreOptions()
-        )
+    private fun runCore(
+        profile: XrayProfile,
+        tunFd: Int,
+        tunMtu: Int,
+        configJson: String? = null,
+        jsonBuilder: ((XrayProfile) -> String)? = null
+    ) {
+        var activeProfile = profile
+        var coreJson = configJson
+            ?: jsonBuilder?.invoke(activeProfile)
+            ?: ShareLinkParser.buildConfig(
+                activeProfile,
+                VpnSettings.effectiveSocksPort(this),
+                if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
+                tunMtu,
+                adjustedCoreOptions()
+            )
         var attempts = 0
         try {
             while (running.get()) {
                 var coreMessage: String? = null
                 val started = XrayCoreManager.start(
                     applicationContext,
-                    json,
+                    coreJson,
                     tunFd
                 ) { _, message ->
                     coreMessage = message
@@ -435,7 +452,7 @@ class VpnTunnelService : VpnService() {
                 }
                 ConnectionLog.log(
                     this,
-                    if (attempts == 0) "Ядро запущено (${profile.address}:${profile.port})"
+                    if (attempts == 0) "Ядро запущено (${activeProfile.address}:${activeProfile.port})"
                     else "Ядро перезапущено (попытка $attempts)"
                 )
                 updateState(STATE_CONNECTED)
@@ -446,6 +463,37 @@ class VpnTunnelService : VpnService() {
                 if (!running.get()) return // обычная остановка, finally всё закроет
                 ConnectionLog.log(this, "Ядро остановилось неожиданно")
                 XrayCoreManager.stop()
+                // 4.8: адаптивный транспорт — прежде чем ретраить или умирать,
+                // пробуем другой живой профиль (Reality → TLS → Shadowsocks).
+                if (VpnSettings.transportAutoSwitch(this)) {
+                    val profiles = ProfileStorage.fromJson(VpnConfigStore.load(this).profilesJson)
+                    val alt = TransportEngine.bestAlternative(profiles, activeProfile)
+                    if (alt != null) {
+                        val idx = profiles.indexOf(alt)
+                        if (idx >= 0) {
+                            val cfg = VpnConfigStore.load(this)
+                            VpnConfigStore.save(this, cfg.copy(selectedProfile = idx))
+                        }
+                        activeProfile = alt
+                        coreJson = jsonBuilder?.invoke(alt)
+                            ?: ShareLinkParser.buildConfig(
+                                alt,
+                                VpnSettings.effectiveSocksPort(this),
+                                if (VpnSettings.localProxy(this)) VpnSettings.httpPort(this) else 0,
+                                tunMtu,
+                                adjustedCoreOptions()
+                            )
+                        attempts = 0
+                        ConnectionLog.log(
+                            this,
+                            "Адаптивный транспорт: переезд на ${alt.protocol} ${alt.address}:${alt.port}"
+                        )
+                        updateState(STATE_CONNECTING, getString(R.string.status_reconnecting))
+                        Thread.sleep(1500)
+                        continue
+                    }
+                    ConnectionLog.log(this, "Адаптивный транспорт: живых альтернатив нет")
+                }
                 if (VpnSettings.autoReconnect(this) && attempts < 2) {
                     attempts++
                     updateState(STATE_CONNECTING, getString(R.string.status_reconnecting))

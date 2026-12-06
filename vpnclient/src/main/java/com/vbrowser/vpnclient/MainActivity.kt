@@ -60,6 +60,7 @@ import com.vbrowser.vpnclient.vpn.UpdateChecker
 import com.vbrowser.vpnclient.vpn.TrafficStatsStore
 import com.vbrowser.vpnclient.vpn.XrayCoreManager
 import com.vbrowser.vpnclient.vpn.XrayProfile
+import com.vbrowser.vpnclient.vpn.TransportEngine
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Locale
@@ -334,6 +335,7 @@ class MainActivity : AppCompatActivity() {
         }
         renderResourceModes()
         findViewById<View>(R.id.button_diag).setOnClickListener { runDiagnostics() }
+        findViewById<View>(R.id.button_channel_check).setOnClickListener { runChannelCheck() }
         findViewById<View>(R.id.button_log).setOnClickListener { showConnectionLog() }
         findViewById<View>(R.id.button_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -485,6 +487,7 @@ class MainActivity : AppCompatActivity() {
             R.id.button_dns_check,
             R.id.button_dns_auto,
             R.id.button_access_check,
+            R.id.button_channel_check,
             R.id.reconnect_button
         ).forEach { id ->
             val view = findViewById<TextView>(id) ?: return@forEach
@@ -2349,6 +2352,44 @@ class MainActivity : AppCompatActivity() {
             true
         }.getOrDefault(false)
         toast(getString(if (saved) R.string.graph_saved else R.string.backup_failed))
+    }
+
+    /** 4.8: проверка канала под DPI — задержка/потери/обфускация + живая альтернатива. */
+    private fun runChannelCheck() {
+        val latencyView = findViewById<TextView>(R.id.channel_latency_value)
+        val lossView = findViewById<TextView>(R.id.channel_loss_value)
+        val obfsView = findViewById<TextView>(R.id.channel_obfs_value)
+        val altView = findViewById<TextView>(R.id.channel_alt_value)
+        latencyView.text = "…"
+        lossView.text = "…"
+        obfsView.text = "…"
+        altView.text = "…"
+        testExecutor.execute {
+            val profiles = loadProfiles()
+            val config = VpnConfigStore.load(this)
+            val profile = profiles.getOrNull(config.selectedProfile) ?: profiles.firstOrNull()
+            if (profile == null) {
+                uiHandler.post { toast(getString(R.string.channel_no_server)) }
+                return@execute
+            }
+            val probes = List(3) { TransportEngine.probe(profile) }
+            val ok = probes.filter { it.ok }
+            val latency = ok.minOfOrNull { it.latencyMs } ?: -1
+            val lossPct = (probes.size - ok.size) * 100 / probes.size
+            val obfs = ok.isNotEmpty() && ok.all { it.obfuscated }
+            val alt = TransportEngine.bestAlternative(profiles, profile)
+            uiHandler.post {
+                latencyView.text = if (latency >= 0) getString(R.string.ping_ms, latency)
+                else getString(R.string.channel_unreachable)
+                lossView.text = getString(R.string.channel_loss_pct, lossPct)
+                obfsView.text = getString(if (obfs) R.string.channel_obfs_ok else R.string.channel_obfs_fail)
+                altView.text = if (alt == null) getString(R.string.channel_alt_none)
+                else getString(
+                    R.string.diag_server_fmt,
+                    "${alt.protocol.uppercase()} ${alt.address}:${alt.port}"
+                )
+            }
+        }
     }
 
     private fun runDiagnostics() {

@@ -200,6 +200,32 @@ class SettingsActivity : AppCompatActivity() {
         val mtuRow = valueRow(getString(R.string.setting_mtu), VpnSettings.mtu(this).toString())
         mtuRow.setOnClickListener { showIntDialog(R.string.setting_mtu, VpnSettings.mtu(this), 1200, 9000, R.string.toast_mtu_invalid) { v -> VpnSettings.setMtu(this, v) } }
         netCard.addView(mtuRow)
+        // 4.8: Always-on VPN / Kill Switch на уровне ОС
+        netCard.addView(divider())
+        val alwaysonRow = valueRow(
+            getString(R.string.setting_alwayson),
+            getString(R.string.setting_system_opens)
+        )
+        alwaysonRow.setOnClickListener {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
+                .onFailure { toast(getString(R.string.toast_no_vpn_settings)) }
+        }
+        netCard.addView(alwaysonRow)
+        // 4.8: системные исключения приложений (Android 15+)
+        netCard.addView(divider())
+        val exclusionsRow = valueRow(
+            getString(R.string.setting_exclusions),
+            getString(R.string.setting_system_opens)
+        )
+        exclusionsRow.setOnClickListener {
+            runCatching {
+                startActivity(Intent("android.settings.VPN_APP_EXCLUSION_SETTINGS"))
+            }.onFailure {
+                runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }
+                    .onFailure { toast(getString(R.string.toast_no_vpn_settings)) }
+            }
+        }
+        netCard.addView(exclusionsRow)
         list.addView(netCard)
     }
 
@@ -213,6 +239,13 @@ class SettingsActivity : AppCompatActivity() {
         )
         engineRow.setOnClickListener { showEngineDialog() }
         engineCard.addView(engineRow)
+        // 4.8: адаптивный транспорт — авто-переезд на живой профиль
+        engineCard.addView(divider())
+        engineCard.addView(
+            toggleRow(getString(R.string.setting_transport_switch), VpnSettings.transportAutoSwitch(this)) { enabled ->
+                VpnSettings.setTransportAutoSwitch(this, enabled)
+            }
+        )
         list.addView(engineCard)
 
         val sniffCard = glassCard()

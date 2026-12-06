@@ -30,6 +30,8 @@ object XrayCoreManager {
     fun start(context: Context, configJson: String, tunFd: Int, onStatus: (Int, String) -> Unit): Boolean {
         lastStatusMessage = null
         return try {
+            // Android 17: все нативные библиотеки — read-only до загрузки
+            NativeLibs.ensureReadOnly(context)
             if (initialized.compareAndSet(false, true)) {
                 Seq.setContext(context.applicationContext)
                 Libv2ray.initCoreEnv(context.filesDir.absolutePath, "")
