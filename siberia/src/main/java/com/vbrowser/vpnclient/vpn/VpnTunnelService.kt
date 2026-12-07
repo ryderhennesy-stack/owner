@@ -13,7 +13,6 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import app.siberia.vpn.MainActivity
 import app.siberia.vpn.R
-import com.vbrowser.vpnclient.R
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config

@@ -3,6 +3,7 @@ package app.siberia.vpn.data
 import app.siberia.engine.model.Protocol
 import app.siberia.engine.model.ServerProfile
 import app.siberia.engine.model.TransportType
+import com.vbrowser.vpnclient.vpn.ShareLinkParser
 import com.vbrowser.vpnclient.vpn.XrayProfile
 
 /**
@@ -15,6 +16,9 @@ object AstraCoreAdapter {
     data class Conversion(val profile: XrayProfile?, val unsupportedReason: String? = null)
 
     fun convert(profile: ServerProfile): Conversion {
+        if (profile.transport?.type == TransportType.QUIC) {
+            return Conversion(null, "QUIC-транспорт не поддерживается ядром Xray")
+        }
         val reason = when (profile.protocol) {
             Protocol.VLESS, Protocol.VMESS, Protocol.TROJAN, Protocol.SHADOWSOCKS, Protocol.WIREGUARD -> null
             Protocol.HYSTERIA2 -> "Hysteria2 не поддерживается ядром Xray"
@@ -28,7 +32,7 @@ object AstraCoreAdapter {
             wireguardIni(profile)?.let { ini ->
                 XrayProfile(
                     name = profile.name,
-                    protocol = XrayProfile.PROTOCOL_WIREGUARD,
+                    protocol = ShareLinkParser.PROTOCOL_WIREGUARD,
                     address = profile.server,
                     port = profile.serverPort,
                     id = "",
@@ -39,10 +43,10 @@ object AstraCoreAdapter {
             XrayProfile(
                 name = profile.name,
                 protocol = when (profile.protocol) {
-                    Protocol.VLESS -> XrayProfile.PROTOCOL_VLESS
-                    Protocol.VMESS -> XrayProfile.PROTOCOL_VMESS
-                    Protocol.TROJAN -> XrayProfile.PROTOCOL_TROJAN
-                    else -> XrayProfile.PROTOCOL_SHADOWSOCKS
+                    Protocol.VLESS -> ShareLinkParser.PROTOCOL_VLESS
+                    Protocol.VMESS -> ShareLinkParser.PROTOCOL_VMESS
+                    Protocol.TROJAN -> ShareLinkParser.PROTOCOL_TROJAN
+                    else -> ShareLinkParser.PROTOCOL_SHADOWSOCKS
                 },
                 address = profile.server,
                 port = profile.serverPort,
@@ -72,9 +76,9 @@ object AstraCoreAdapter {
 
     private fun tlsMode(profile: ServerProfile): String {
         val reality = profile.tls?.reality
-        if (reality != null && reality.publicKey.isNotEmpty()) return XrayProfile.SECURITY_REALITY
-        if (profile.tls != null) return XrayProfile.SECURITY_TLS
-        return XrayProfile.SECURITY_NONE
+        if (reality != null && reality.publicKey.isNotEmpty()) return ShareLinkParser.SECURITY_REALITY
+        if (profile.tls != null) return ShareLinkParser.SECURITY_TLS
+        return ShareLinkParser.SECURITY_NONE
     }
 
     private fun network(profile: ServerProfile): String = when (profile.transport?.type) {
@@ -82,6 +86,7 @@ object AstraCoreAdapter {
         TransportType.GRPC -> "grpc"
         TransportType.HTTP -> "h2"
         TransportType.HTTPUPGRADE -> "httpupgrade"
+        TransportType.QUIC -> "tcp"
         null -> "tcp"
     }
 
