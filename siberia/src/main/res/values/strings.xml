@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Siberia VPN</string>
-    <string name="tile_name">Siberia VPN</string>
+    <string name="app_name">LPVPN</string>
+    <string name="tile_name">LPVPN</string>
     <string name="channel_name">Состояние VPN</string>
     <string name="status_connecting">Подключение…</string>
     <string name="status_connected">Подключено</string>
     <string name="error_no_profiles">Нет серверов. Добавьте сервер или подписку.</string>
+
+    <string name="vpn_session_name">LPVPN</string>
+    <string name="vpn_notification_channel">Состояние VPN</string>
+    <string name="vpn_notification_title">LPVPN подключён</string>
+    <string name="vpn_notification_text">Трафик защищён</string>
+    <string name="vpn_error_core_start">Не удалось запустить ядро Xray</string>
+    <string name="vpn_error_empty_link">Сервер не выбран. Добавьте ссылку или подписку</string>
+    <string name="vpn_error_invalid_link">Не удалось распознать ссылку</string>
+    <string name="toast_root_unavailable">Root недоступен: нужен Magisk/KernelSU и разрешение su</string>
+    <string name="status_reconnecting">Переподключение…</string>
+    <string name="kill_switch_active">Соединение потеряно. Трафик заблокирован (Kill Switch). Нажмите для переподключения</string>
+    <string name="widget_label">LPVPN</string>
 </resources>

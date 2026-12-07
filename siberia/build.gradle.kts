@@ -10,11 +10,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.siberia.vpn"
+        applicationId = "app.lpvpn.vpn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "2.0.0"
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
@@ -46,14 +46,16 @@ android {
 
     packaging {
         jniLibs {
-            pickFirsts += listOf("**/libgojni.so")
+            pickFirsts += listOf("**/libgojni.so", "**/libwg-go.so")
         }
     }
 }
 
 dependencies {
     implementation(project(":siberia-engine"))
-    implementation(files("libs/libbox.aar"))
+    implementation(files("libs/libv2ray.aar"))
+    implementation("com.wireguard.android:tunnel:1.0.20260102")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)

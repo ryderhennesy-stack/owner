@@ -1,14 +1,13 @@
 # VBrowser
 
-## Siberia VPN — новое приложение (мультипротокольный клиент на ядре sing-box)
+## LPVPN — объединённый VPN-клиент (ядро Astra/Xray + аврора-дизайн Siberia)
 
-В репозитории развивается **Siberia VPN** (`app.siberia.vpn`) — отдельный VPN-клиент, написанный с нуля и не имеющий общих компонентов с Astra VPN (`vpnclient/`). Ориентирован на работу в условиях жёстких блокировок.
+**LPVPN** (`app.lpvpn.vpn`) — слияние Siberia VPN и Astra VPN:
 
-- **Ядро**: sing-box (libbox, v1.10.7) — все протоколы в одном движке: **VLESS + Reality**, VMess, Trojan, Shadowsocks (включая SS-2022), Hysteria2, TUIC v5, WireGuard, ShadowTLS v3, SSH, SOCKS5/HTTP.
-- **Модули**:
-  - `siberia-engine/` — чистый Kotlin-JVM движок: парсеры share-ссылок всех протоколов (`vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://`/`hy2://`, `tuic://`, `wg://`/`wireguard://`, `ssh://`, `socks://`), декодер base64-подписок и генератор конфига sing-box (TUN + DNS + маршрутизация: РФ-ресурсы напрямую, блокировка рекламы, блок QUIC).
-  - `siberia/` — Android-приложение на Jetpack Compose, тёмная тема «Северное сияние» (аврора-орб подключения, ледяные градиенты), VPN-сервис на libbox, монитор скорости через Clash API (только loopback), Quick Settings tile, автозапуск.
-- **Сборка**: [.github/workflows/build-siberia.yml](.github/workflows/build-siberia.yml) собирает `libbox.aar` из sing-box v1.10.7 (gomobile, ABIs armeabi-v7a + arm64-v8a), прогоняет тесты движка и собирает APK. Локально `siberia/libs/libbox.aar` не нужен в git — он создаётся на CI.
+- **Ядро**: Astra — Xray (libv2ray, v26.11.26) + WireGuard GoBackend + собственный TCP/UDP-стек на Kotlin (`VpnTunnelService`).
+- **Протоколы**: VLESS (включая Reality), VMess, Trojan, Shadowsocks, WireGuard. Парсер движка (`siberia-engine/`) понимает все форматы ссылок (vless://, vmess://, trojan://, ss://, hysteria2://, tuic://, wg://, ssh://), но Hysteria2/TUIC/ShadowTLS/SSH ядром Xray не исполняются.
+- **Дизайн**: аврора-тема Siberia (Compose, аврора-орб) + живой фон-небо Astra (`AstraSkyView`).
+- **Фичи**: пинг-проверка серверов и бейджи задержки, автовыбор лучшего сервера, тест скорости, живой график скорости (`SpeedGraphView`), журнал подключений (`ConnectionLog`), статистика трафика по дням (`TrafficStatsStore`), виджет-переключатель (`VpnToggleWidget`), проверка обновлений (`UpdateChecker`), Quick Settings tile, автоподключение при загрузке, подписки с датой действия и трафиком.
 
 VBrowser — полноценный браузер для Android со встроенным VPN-клиентом на ядре **Xray** (той же основе, на которой построены Happ, v2rayNG и другие Xray-клиенты). Написан на Kotlin, целевая платформа — **Android 16 (API 36)**, минимальная — Android 8.0 (API 26).
 

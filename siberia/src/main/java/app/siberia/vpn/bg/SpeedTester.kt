@@ -1,5 +1,7 @@
 package app.siberia.vpn.bg
 
+import android.content.Context
+import com.vbrowser.vpnclient.vpn.VpnSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,11 +30,12 @@ object SpeedTester {
     private val _state = MutableStateFlow(SpeedTestState())
     val state: StateFlow<SpeedTestState> = _state
 
-    fun run(mixedPort: Int) {
+    fun run(context: Context) {
         if (_state.value.running) return
         _state.value = SpeedTestState(running = true)
+        val port = VpnSettings.effectiveSocksPort(context.applicationContext)
         scope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { download(mixedPort) } }
+            val result = withContext(Dispatchers.IO) { runCatching { download(port) } }
             result.onSuccess { mbps ->
                 _state.value = SpeedTestState(running = false, mbps = mbps)
             }.onFailure { error ->

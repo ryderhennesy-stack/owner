@@ -13,10 +13,10 @@ class SiberiaTileService : TileService() {
     override fun onClick() {
         super.onClick()
         when (VpnState.status.value) {
-            VpnStatus.CONNECTED, VpnStatus.CONNECTING -> SiberiaVpnService.stop(this)
+            VpnStatus.CONNECTED, VpnStatus.CONNECTING -> VpnController.stop(this)
             else -> {
-                if (SiberiaVpnService.isPrepared(this)) {
-                    SiberiaVpnService.start(this)
+                if (VpnController.isPrepared(this)) {
+                    VpnController.start(this)
                 }
             }
         }

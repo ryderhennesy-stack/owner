@@ -30,15 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.siberia.engine.model.ServerProfile
-import app.siberia.vpn.bg.SiberiaVpnService
 import app.siberia.vpn.bg.ServerPinger
 import app.siberia.vpn.bg.SpeedTester
-import app.siberia.vpn.bg.TrafficSpeed
+import app.siberia.vpn.bg.VpnController
 import app.siberia.vpn.bg.VpnState
 import app.siberia.vpn.bg.VpnStatus
 import app.siberia.vpn.data.AppSettings
 import app.siberia.vpn.data.ProfileRepository
 import app.siberia.vpn.data.SettingsStore
+import app.siberia.vpn.data.SubscriptionSource
 import app.siberia.vpn.ui.HomeScreen
 import app.siberia.vpn.ui.ServersScreen
 import app.siberia.vpn.ui.SettingsScreen
@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        VpnController.registerStateBridge(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -97,7 +98,7 @@ private fun SiberiaApp() {
     var tab by remember { mutableStateOf(Tab.HOME) }
     var profiles by remember { mutableStateOf<List<ServerProfile>>(emptyList()) }
     var settings by remember { mutableStateOf(AppSettings()) }
-    var subscriptions by remember { mutableStateOf<List<app.siberia.vpn.data.SubscriptionSource>>(emptyList()) }
+    var subscriptions by remember { mutableStateOf<List<SubscriptionSource>>(emptyList()) }
     var refreshingSub by remember { mutableStateOf<String?>(null) }
 
     val status by VpnState.status.collectAsState()
@@ -149,15 +150,15 @@ private fun SiberiaApp() {
                     speedTesting = speedTestState.running,
                     speedTestMbps = speedTestState.mbps,
                     speedTestError = speedTestState.error,
-                    onSpeedTest = { SpeedTester.run(settings.mixedPort) },
+                    onSpeedTest = { SpeedTester.run(activity) },
                     onToggle = {
                         when (status) {
-                            VpnStatus.CONNECTED, VpnStatus.CONNECTING -> SiberiaVpnService.stop(activity)
+                            VpnStatus.CONNECTED, VpnStatus.CONNECTING -> VpnController.stop(activity)
                             else -> {
-                                if (SiberiaVpnService.isPrepared(activity)) {
-                                    SiberiaVpnService.start(activity)
+                                if (VpnController.isPrepared(activity)) {
+                                    VpnController.start(activity)
                                 } else {
-                                    activity.requestVpnPermission { SiberiaVpnService.start(activity) }
+                                    activity.requestVpnPermission { VpnController.start(activity) }
                                 }
                             }
                         }
@@ -219,5 +220,4 @@ private fun SiberiaApp() {
             }
         }
     }
-    LaunchedEffect(Unit) { }
 }

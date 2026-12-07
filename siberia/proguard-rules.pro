@@ -1,3 +1,4 @@
--keep class io.nekohasekai.libbox.** { *; }
+-keep class com.vbrowser.vpnclient.** { *; }
 -keep class app.siberia.engine.** { *; }
--dontwarn io.nekohasekai.libbox.**
+-dontwarn com.vbrowser.vpnclient.**
+-dontwarn com.wireguard.**
