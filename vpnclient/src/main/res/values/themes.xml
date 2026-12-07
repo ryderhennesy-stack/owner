@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Светлая (Clear): светлые поверхности, белые карточки, графитовый акцент -->
+    <!-- Aurora Day: светлая палитра, белые карточки 20dp, индиго-акцент, плавающая навигация -->
     <style name="Theme.VpnClient" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/clear_accent</item>
         <item name="colorSecondary">@color/clear_accent</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#E2E8F0</item>
+        <item name="colorSurface">#FDFDFF</item>
+        <item name="colorSurfaceVariant">#E4E8F6</item>
         <item name="colorOnSurface">@color/clear_text</item>
-        <item name="colorOnSurfaceVariant">#5C635F</item>
+        <item name="colorOnSurfaceVariant">#5A6180</item>
         <item name="android:textColorPrimary">@color/clear_text</item>
-        <item name="android:textColorSecondary">#5C635F</item>
+        <item name="android:textColorSecondary">#5A6180</item>
         <item name="android:colorBackground">@color/clear_bg</item>
         <item name="android:windowBackground">@drawable/bg_screen_clear</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -21,7 +21,7 @@
         <item name="bgCardSelected">@drawable/bg_card_selected_clear</item>
         <item name="bgPill">@drawable/bg_pill_clear</item>
         <item name="bgHero">@drawable/bg_hero_clear</item>
-        <item name="bgBottomNav">@drawable/bg_bottom_nav_light</item>
+        <item name="bgBottomNav">@drawable/bg_bottom_nav_clear</item>
         <item name="bgPower">@drawable/bg_power_light</item>
         <item name="bgPowerOn">@drawable/bg_power_on_light</item>
         <item name="bgBtnPrimary">@drawable/bg_btn_primary_light</item>
@@ -33,18 +33,18 @@
         <item name="themeTitleAllCaps">false</item>
         <item name="themeNavLabels">false</item>
         <item name="themePowerSize">132dp</item>
-        <item name="themeNavStyle">bar</item>
-        <item name="themeNavMargin">0dp</item>
+        <item name="themeNavStyle">pill</item>
+        <item name="themeNavMargin">12dp</item>
         <item name="themeTitleSize">22sp</item>
         <item name="themePreset">light</item>
     </style>
 
-    <!-- Тёмная (Astra Space): глубокий тёмный фон, стеклянные карточки, индиго-акцент -->
+    <!-- Aurora Night: глубокий тёмный фон, стеклянные карточки, лавандово-индиговый акцент -->
     <style name="Theme.VpnClient.Dark" parent="Theme.VpnClient">
         <item name="colorPrimary">@color/astra_accent</item>
         <item name="colorSecondary">@color/astra_accent</item>
         <item name="colorSurface">@color/astra_card</item>
-        <item name="colorSurfaceVariant">#223047</item>
+        <item name="colorSurfaceVariant">#202A52</item>
         <item name="colorOnSurface">@color/astra_text</item>
         <item name="colorOnSurfaceVariant">@color/astra_text2</item>
         <item name="android:textColorPrimary">@color/astra_text</item>

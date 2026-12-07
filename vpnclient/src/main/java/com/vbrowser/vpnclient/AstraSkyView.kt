@@ -9,9 +9,8 @@ import android.util.AttributeSet
 import android.view.View
 
 /**
- * Фон Astra в стиле Symbian Belle: плоская вертикальная заливка — глубокий
- * графитово-синий (ночь) или светло-серый (день). Никаких пятен, аврор и бликов —
- * чистая плоская подложка под плоские скруглённые виджеты.
+ * Фон Astra Aurora: мягкий вертикальный градиент — глубокий сине-индиговый
+ * (ночь) или светлый рассветный (день). Чистая подложка под скруглённые виджеты.
  */
 class AstraSkyView @JvmOverloads constructor(
     context: Context,
@@ -27,8 +26,8 @@ class AstraSkyView @JvmOverloads constructor(
         if (w <= 0f || h <= 0f) return
         paint.shader = LinearGradient(
             0f, 0f, 0f, h,
-            if (dark) 0xFF101820.toInt() else 0xFFEDF1F6.toInt(),
-            if (dark) 0xFF1A2534.toInt() else 0xFFDCE2EB.toInt(),
+            if (dark) 0xFF0A0E20.toInt() else 0xFFF7F9FF.toInt(),
+            if (dark) 0xFF172045.toInt() else 0xFFDCE3F7.toInt(),
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, paint)

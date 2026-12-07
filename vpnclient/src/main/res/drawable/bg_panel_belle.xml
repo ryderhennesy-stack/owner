@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Symbian Belle: выпадающая панель быстрых переключателей (день) -->
+<!-- Aurora Day: выпадающая панель быстрых переключателей -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#F4F7FB" />
-    <stroke android:width="1dp" android:color="#1F000000" />
-    <corners android:radius="14dp" />
+    <solid android:color="#FAFBFF" />
+    <stroke android:width="1dp" android:color="#E0E4F4" />
+    <corners android:radius="18dp" />
 </shape>

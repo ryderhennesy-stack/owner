@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Symbian Belle: виджет подключения, активен -->
+<!-- Aurora Day: орб включён — изумрудный градиент -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#0E6B43" />
-            <stroke android:width="1dp" android:color="#59FFFFFF" />
-            <corners android:radius="22dp" />
+        <shape android:shape="oval">
+            <gradient android:angle="270" android:startColor="#22B268" android:endColor="#128A50" />
+            <stroke android:width="1dp" android:color="#4DFFFFFF" />
         </shape>
     </item>
-    <item android:top="6dp" android:bottom="6dp" android:left="6dp" android:right="6dp">
-        <shape android:shape="rectangle">
-            <solid android:color="#148F5B" />
-            <corners android:radius="17dp" />
+    <item android:top="7dp" android:bottom="7dp" android:left="7dp" android:right="7dp">
+        <shape android:shape="oval">
+            <gradient android:angle="270" android:startColor="#2FC97E" android:endColor="#1AA05E" />
         </shape>
     </item>
 </layer-list>

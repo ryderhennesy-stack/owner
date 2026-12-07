@@ -1,28 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#007AFF</color>
-    <color name="accent">#007AFF</color>
-    <color name="status_connected">#34C759</color>
-    <color name="status_error">#FF3B30</color>
+    <!-- Astra Aurora: индиго-фиолетовая палитра -->
+    <color name="primary">#5B5FE9</color>
+    <color name="accent">#5B5FE9</color>
+    <color name="status_connected">#16A75C</color>
+    <color name="status_error">#DE4A56</color>
     <color name="card_bg">#FFFFFF</color>
-    <color name="row_selected">#E1EFFF</color>
-    <color name="ic_launcher_background">#007AFF</color>
-    <color name="clear_bg">#EDF1F6</color>
-    <color name="clear_text">#141A22</color>
-    <color name="clear_accent">#0F6FC6</color>
-    <color name="clear_connected">#1FA45B</color>
-    <color name="clear_mint">#DFF0E6</color>
-    <color name="clear_border">#D4DBE4</color>
-    <color name="clear_error">#D64541</color>
-    <color name="astra_bg">#0E141E</color>
-    <color name="astra_card">#1B2637</color>
-    <color name="astra_border">#26303F</color>
-    <color name="astra_accent">#4FB4F0</color>
-    <color name="astra_text">#EAF0F7</color>
-    <color name="astra_text2">#93A2B5</color>
-    <color name="astra_connected">#2FCB74</color>
-    <color name="astra_error">#F26D6D</color>
-    <color name="astra_power_on_bg">#0F2E22</color>
-    <color name="astra_nav_bg">#10141D</color>
-    <color name="astra_nav_line">#232B3A</color>
+    <color name="row_selected">#E6E7FF</color>
+    <color name="ic_launcher_background">#5B5FE9</color>
+
+    <!-- Aurora Day (светлая) -->
+    <color name="clear_bg">#EEF1FA</color>
+    <color name="clear_text">#131735</color>
+    <color name="clear_accent">#5B5FE9</color>
+    <color name="clear_connected">#16A75C</color>
+    <color name="clear_mint">#E0F4EA</color>
+    <color name="clear_border">#E2E6F5</color>
+    <color name="clear_error">#DE4A56</color>
+
+    <!-- Aurora Night (тёмная) -->
+    <color name="astra_bg">#0B101F</color>
+    <color name="astra_card">#151C38</color>
+    <color name="astra_border">#232B52</color>
+    <color name="astra_accent">#8B96FF</color>
+    <color name="astra_text">#EAEEFF</color>
+    <color name="astra_text2">#99A3CC</color>
+    <color name="astra_connected">#33D68C</color>
+    <color name="astra_error">#FF7080</color>
+    <color name="astra_power_on_bg">#10322A</color>
+    <color name="astra_nav_bg">#121A3A</color>
+    <color name="astra_nav_line">#26305C</color>
 </resources>
