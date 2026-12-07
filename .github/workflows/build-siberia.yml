@@ -40,9 +40,9 @@ jobs:
         run: |
           git clone --depth 1 --branch v1.10.7 https://github.com/SagerNet/sing-box.git /tmp/sing-box
           cd /tmp/sing-box
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
-          gomobile init
+          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.4
+          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.4
+          $(go env GOPATH)/bin/gomobile init
           go run ./cmd/internal/build_libbox -target android
           mkdir -p "$GITHUB_WORKSPACE/siberia/libs"
           cp /tmp/sing-box/libbox.aar "$GITHUB_WORKSPACE/siberia/libs/libbox.aar"
