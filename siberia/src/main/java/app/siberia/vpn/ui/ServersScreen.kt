@@ -21,9 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,13 +38,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.siberia.engine.model.ServerProfile
+import app.siberia.vpn.data.SubscriptionSource
 import app.siberia.vpn.ui.theme.AuroraColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val DelayGood = AuroraColors.AuroraGreen
+private val DelayMid = Color(0xFFFACC15)
+private val DelayBad = Color(0xFFF87171)
 
 @Composable
 fun ServersScreen(
@@ -52,6 +63,12 @@ fun ServersScreen(
     onDelete: (ServerProfile) -> Unit,
     onImportText: (String) -> Int,
     onImportSubscription: (String) -> Int,
+    delays: Map<String, Int?>,
+    checking: Boolean,
+    onCheckAll: () -> Unit,
+    onPickBest: () -> Unit,
+    subscriptions: List<SubscriptionSource>,
+    onRefreshSub: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -63,6 +80,22 @@ fun ServersScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { Spacer(Modifier.height(4.dp)) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = onCheckAll,
+                        enabled = !checking && profiles.isNotEmpty(),
+                    ) {
+                        Text(if (checking) "Проверка…" else "Проверить все")
+                    }
+                    OutlinedButton(
+                        onClick = onPickBest,
+                        enabled = profiles.size > 1,
+                    ) {
+                        Text("Лучший")
+                    }
+                }
+            }
             if (profiles.isEmpty()) {
                 item {
                     Text(
@@ -76,9 +109,23 @@ fun ServersScreen(
                 ServerRow(
                     profile = profile,
                     selected = profile.id == selectedId,
+                    delayMs = delays[profile.id],
                     onClick = { onSelect(profile) },
                     onDelete = { onDelete(profile) },
                 )
+            }
+            if (subscriptions.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Подписки",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                items(subscriptions, key = { it.url }) { source ->
+                    SubscriptionCard(source = source, onRefresh = { onRefreshSub(source.url) })
+                }
             }
             item { Spacer(Modifier.height(88.dp)) }
         }
@@ -135,6 +182,7 @@ fun ServersScreen(
 private fun ServerRow(
     profile: ServerProfile,
     selected: Boolean,
+    delayMs: Int?,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -172,7 +220,85 @@ private fun ServerRow(
         TextButton(onClick = onDelete) {
             Text("Удалить", color = AuroraColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
         }
+        DelayBadge(delayMs)
     }
+}
+
+@Composable
+private fun DelayBadge(delayMs: Int?) {
+    val (label, color) = when {
+        delayMs == null -> "—" to AuroraColors.Outline
+        delayMs < 150 -> "${delayMs}мс" to DelayGood
+        delayMs < 400 -> "${delayMs}мс" to DelayMid
+        else -> "${delayMs}мс" to DelayBad
+    }
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.15f))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color)
+    }
+}
+
+@Composable
+private fun SubscriptionCard(source: SubscriptionSource, onRefresh: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(source.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        expireText(source),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (source.expired) DelayBad else AuroraColors.TextSecondary,
+                    )
+                }
+                TextButton(onClick = onRefresh) {
+                    Text("Обновить", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (source.totalKnown) {
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { source.usedRatio.toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    color = if (source.usedRatio > 0.9) DelayBad else AuroraColors.AuroraTeal,
+                    trackColor = AuroraColors.Outline,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "${formatBytes(source.usedBytes)} из ${formatBytes(source.totalBytes)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AuroraColors.TextSecondary,
+                )
+            }
+        }
+    }
+}
+
+private fun expireText(source: SubscriptionSource): String {
+    val seconds = source.expireTimestampSeconds ?: return "Срок не ограничен"
+    if (seconds <= 0) return "Срок не ограничен"
+    val format = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+    val days = (seconds * 1000 - System.currentTimeMillis()) / 86_400_000
+    val datePart = "до ${format.format(Date(seconds * 1000))}"
+    return when {
+        days < 0 -> "$datePart · истекла"
+        days == 0L -> "$datePart · истекает сегодня"
+        else -> "$datePart · осталось $days дн."
+    }
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_073_741_824 -> "%.1f ГБ".format(bytes / 1_073_741_824.0)
+    bytes >= 1_048_576 -> "%.0f МБ".format(bytes / 1_048_576.0)
+    else -> "$bytes Б"
 }
 
 @Composable

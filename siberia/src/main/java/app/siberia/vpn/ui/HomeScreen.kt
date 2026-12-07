@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +38,11 @@ fun HomeScreen(
     message: String?,
     speed: TrafficSpeed,
     selected: ServerProfile?,
+    speedTesting: Boolean,
+    speedTestMbps: Double?,
+    speedTestError: String?,
     onToggle: () -> Unit,
+    onSpeedTest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -72,7 +79,37 @@ fun HomeScreen(
         )
         Spacer(Modifier.height(34.dp))
         SpeedRow(speed)
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
+        OutlinedButton(
+            onClick = onSpeedTest,
+            enabled = status == VpnStatus.CONNECTED && !speedTesting,
+        ) {
+            if (speedTesting) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("Замер…")
+            } else {
+                Text("Тест скорости")
+            }
+        }
+        speedTestMbps?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "%.1f Мбит/с".format(it),
+                style = MaterialTheme.typography.titleMedium,
+                color = AuroraColors.AuroraTeal,
+            )
+        }
+        speedTestError?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                it,
+                style = MaterialTheme.typography.labelSmall,
+                color = AuroraColors.TextSecondary,
+                maxLines = 2,
+            )
+        }
+        Spacer(Modifier.height(20.dp))
         ServerCard(selected)
     }
 }

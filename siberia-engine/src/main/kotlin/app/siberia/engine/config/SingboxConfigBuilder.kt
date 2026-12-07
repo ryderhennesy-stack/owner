@@ -25,6 +25,7 @@ data class EngineOptions(
     val blockQuic: Boolean = false,
     val remoteDns: String = "https://1.1.1.1/dns-query",
     val clashApiPort: Int = 19090,
+    val mixedPort: Int = 9091,
 )
 
 object SingboxConfigBuilder {
@@ -51,6 +52,7 @@ object SingboxConfigBuilder {
             })
             putJsonArray("inbounds") {
                 add(buildTunInbound(options))
+                add(buildMixedInbound(options))
             }
             putJsonArray("outbounds") {
                 add(buildSelector(profiles, selected))
@@ -153,6 +155,14 @@ object SingboxConfigBuilder {
         put("stack", "mixed")
         put("sniff", true)
         put("sniff_override_destination", false)
+    }
+
+    private fun buildMixedInbound(options: EngineOptions): JsonObject = buildJsonObject {
+        put("type", "mixed")
+        put("tag", "mixed-in")
+        put("listen", "127.0.0.1")
+        put("listen_port", options.mixedPort)
+        put("sniff", true)
     }
 
     private fun buildSelector(profiles: List<ServerProfile>, selected: ServerProfile?): JsonObject {

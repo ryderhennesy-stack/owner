@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.siberia.engine.model.ServerProfile
 import app.siberia.vpn.bg.SiberiaVpnService
+import app.siberia.vpn.bg.ServerPinger
+import app.siberia.vpn.bg.SpeedTester
 import app.siberia.vpn.bg.TrafficSpeed
 import app.siberia.vpn.bg.VpnState
 import app.siberia.vpn.bg.VpnStatus
@@ -95,14 +97,19 @@ private fun SiberiaApp() {
     var tab by remember { mutableStateOf(Tab.HOME) }
     var profiles by remember { mutableStateOf<List<ServerProfile>>(emptyList()) }
     var settings by remember { mutableStateOf(AppSettings()) }
+    var subscriptions by remember { mutableStateOf<List<app.siberia.vpn.data.SubscriptionSource>>(emptyList()) }
+    var refreshingSub by remember { mutableStateOf<String?>(null) }
 
     val status by VpnState.status.collectAsState()
     val message by VpnState.message.collectAsState()
     val speed by VpnState.speed.collectAsState()
+    val checkState by ServerPinger.state.collectAsState()
+    val speedTestState by SpeedTester.state.collectAsState()
 
     fun reload() {
         profiles = ProfileRepository.load(activity)
         settings = SettingsStore.load(activity)
+        subscriptions = ProfileRepository.loadSubscriptions(activity)
     }
 
     LaunchedEffect(Unit) { reload() }
@@ -139,6 +146,10 @@ private fun SiberiaApp() {
                     speed = speed,
                     selected = profiles.firstOrNull { it.id == settings.selectedProfileId }
                         ?: profiles.firstOrNull(),
+                    speedTesting = speedTestState.running,
+                    speedTestMbps = speedTestState.mbps,
+                    speedTestError = speedTestState.error,
+                    onSpeedTest = { SpeedTester.run(settings.mixedPort) },
                     onToggle = {
                         when (status) {
                             VpnStatus.CONNECTED, VpnStatus.CONNECTING -> SiberiaVpnService.stop(activity)
@@ -155,6 +166,28 @@ private fun SiberiaApp() {
                 Tab.SERVERS -> ServersScreen(
                     profiles = profiles,
                     selectedId = settings.selectedProfileId,
+                    delays = checkState.delays,
+                    checking = checkState.checking,
+                    onCheckAll = { ServerPinger.checkAll(profiles) },
+                    onPickBest = {
+                        ServerPinger.bestId()?.let { best ->
+                            SettingsStore.save(activity, settings.copy(selectedProfileId = best))
+                            settings = settings.copy(selectedProfileId = best)
+                        }
+                    },
+                    subscriptions = subscriptions,
+                    onRefreshSub = { url ->
+                        if (refreshingSub == null) {
+                            refreshingSub = url
+                            Thread {
+                                runCatching { ProfileRepository.refreshSubscription(activity, url) }
+                                activity.runOnUiThread {
+                                    refreshingSub = null
+                                    reload()
+                                }
+                            }.start()
+                        }
+                    },
                     onSelect = { profile ->
                         SettingsStore.save(activity, settings.copy(selectedProfileId = profile.id))
                         settings = settings.copy(selectedProfileId = profile.id)
@@ -169,15 +202,9 @@ private fun SiberiaApp() {
                         imported.size
                     },
                     onImportSubscription = { url ->
-                        val body = ProfileRepository.fetchSubscription(url)
-                        val imported = ProfileRepository.addFromText(activity, body)
-                        val subs = ProfileRepository.loadSubscriptions(activity)
-                        if (subs.none { it.url == url }) {
-                            ProfileRepository.saveSubscriptions(
-                                activity,
-                                subs + app.siberia.vpn.data.SubscriptionSource(url = url, name = url.substringAfter("://").substringBefore("/")),
-                            )
-                        }
+                        val fetched = ProfileRepository.fetchSubscription(url)
+                        val imported = ProfileRepository.addFromText(activity, fetched.body, sourceUrl = url)
+                        ProfileRepository.addOrUpdateSubscription(activity, url, fetched.info)
                         reload()
                         imported.size
                     },

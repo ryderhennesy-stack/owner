@@ -62,6 +62,12 @@ fun SettingsScreen(
             onChecked = { onChange(settings.copy(blockQuic = it)) },
         )
         SettingSwitch(
+            title = "Автовыбор лучшего сервера",
+            subtitle = "При подключении проверяется пинг и выбирается самый быстрый сервер",
+            checked = settings.autoSelectBest,
+            onChecked = { onChange(settings.copy(autoSelectBest = it)) },
+        )
+        SettingSwitch(
             title = "Строгая маршрутизация (strict route)",
             checked = settings.strictRoute,
             onChecked = { onChange(settings.copy(strictRoute = it)) },
@@ -88,7 +94,7 @@ fun SettingsScreen(
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            "Ядро: sing-box · Siberia VPN 1.0.0",
+            "Ядро: sing-box · Siberia VPN 1.1.0",
             style = MaterialTheme.typography.labelSmall,
             color = AuroraColors.TextSecondary,
         )

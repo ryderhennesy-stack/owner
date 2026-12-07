@@ -79,6 +79,7 @@ data class ServerProfile(
     val reserved: List<Int>? = null,
     val mtu: Int = 0,
     val hostKey: String? = null,
+    val sourceUrl: String? = null,
 ) {
     companion object {
         fun newId(): String = java.util.UUID.randomUUID().toString()

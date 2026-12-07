@@ -3,6 +3,8 @@ package app.siberia.vpn.data
 import android.content.Context
 import app.siberia.engine.model.ServerProfile
 import app.siberia.engine.parser.ShareLinkParser
+import app.siberia.engine.parser.SubscriptionInfoParser
+import app.siberia.engine.parser.SubscriptionUserInfo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -14,6 +16,16 @@ import java.util.Base64
 data class SubscriptionSource(
     val url: String,
     val name: String,
+    val uploadBytes: Long = 0,
+    val downloadBytes: Long = 0,
+    val totalBytes: Long = 0,
+    val expireTimestampSeconds: Long? = null,
+    val lastUpdatedMillis: Long = 0,
+)
+
+data class FetchedSubscription(
+    val body: String,
+    val info: SubscriptionUserInfo?,
 )
 
 object ProfileRepository {
@@ -55,17 +67,30 @@ object ProfileRepository {
     }
 
     @Synchronized
-    fun addFromText(context: Context, text: String): List<ServerProfile> {
+    fun addFromText(context: Context, text: String, sourceUrl: String? = null): List<ServerProfile> {
         val parsed = ShareLinkParser.parse(text)
         if (parsed.isEmpty()) return emptyList()
-        val updated = load(context) + parsed
-        save(context, updated)
-        return parsed
+        val withSource = if (sourceUrl != null) parsed.map { it.copy(sourceUrl = sourceUrl) } else parsed
+        val existingKeys = load(context)
+            .map { "${it.server}:${it.serverPort}:${it.uuid ?: it.password ?: it.privateKey ?: ""}" }
+            .toMutableSet()
+        val deduplicated = withSource.filter { profile ->
+            val key = "${profile.server}:${profile.serverPort}:${profile.uuid ?: profile.password ?: profile.privateKey ?: ""}"
+            existingKeys.add(key)
+        }
+        if (deduplicated.isEmpty()) return emptyList()
+        save(context, load(context) + deduplicated)
+        return deduplicated
     }
 
     @Synchronized
     fun remove(context: Context, id: String) {
         save(context, load(context).filterNot { it.id == id })
+    }
+
+    @Synchronized
+    fun removeBySource(context: Context, url: String) {
+        save(context, load(context).filterNot { it.sourceUrl == url })
     }
 
     @Synchronized
@@ -99,7 +124,29 @@ object ProfileRepository {
         subsCache = sources
     }
 
-    fun fetchSubscription(url: String): String {
+    @Synchronized
+    fun addOrUpdateSubscription(context: Context, url: String, info: SubscriptionUserInfo?): Int {
+        val subs = loadSubscriptions(context).toMutableList()
+        val existingIndex = subs.indexOfFirst { it.url == url }
+        val source = SubscriptionSource(
+            url = url,
+            name = url.substringAfter("://").substringBefore("/"),
+            uploadBytes = info?.uploadBytes ?: 0,
+            downloadBytes = info?.downloadBytes ?: 0,
+            totalBytes = info?.totalBytes ?: 0,
+            expireTimestampSeconds = info?.expireTimestampSeconds,
+            lastUpdatedMillis = System.currentTimeMillis(),
+        )
+        if (existingIndex >= 0) {
+            subs[existingIndex] = source
+        } else {
+            subs.add(source)
+        }
+        saveSubscriptions(context, subs)
+        return existingIndex
+    }
+
+    fun fetchSubscription(url: String): FetchedSubscription {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
@@ -110,8 +157,9 @@ object ProfileRepository {
                 error("HTTP ${connection.responseCode}")
             }
             val body = connection.inputStream.bufferedReader().readText()
+            val info = SubscriptionInfoParser.parse(connection.getHeaderField("subscription-userinfo"))
             val trimmed = body.trim()
-            return if (trimmed.startsWith("{") || trimmed.contains("://")) {
+            val content = if (trimmed.startsWith("{") || trimmed.contains("://")) {
                 body
             } else {
                 String(
@@ -119,8 +167,18 @@ object ProfileRepository {
                     Charsets.UTF_8,
                 )
             }
+            return FetchedSubscription(content, info)
         } finally {
             connection.disconnect()
         }
+    }
+
+    @Synchronized
+    fun refreshSubscription(context: Context, url: String): Int {
+        val fetched = fetchSubscription(url)
+        removeBySource(context, url)
+        val imported = addFromText(context, fetched.body, sourceUrl = url)
+        addOrUpdateSubscription(context, url, fetched.info)
+        return imported.size
     }
 }

@@ -16,6 +16,8 @@ data class AppSettings(
     val blockAds: Boolean = false,
     val blockQuic: Boolean = false,
     val clashApiPort: Int = 19090,
+    val mixedPort: Int = 9091,
+    val autoSelectBest: Boolean = true,
 ) {
     fun toEngineOptions(): EngineOptions = EngineOptions(
         mtu = mtu,
@@ -25,6 +27,7 @@ data class AppSettings(
         blockAds = blockAds,
         blockQuic = blockQuic,
         clashApiPort = clashApiPort,
+        mixedPort = mixedPort,
     )
 }
 

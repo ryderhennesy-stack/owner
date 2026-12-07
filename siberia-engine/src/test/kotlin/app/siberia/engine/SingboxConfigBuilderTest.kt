@@ -117,6 +117,18 @@ class SingboxConfigBuilderTest {
     }
 
     @Test
+    fun mixedInboundIsAdded() {
+        val config = Json.parseToJsonElement(
+            SingboxConfigBuilder.build(listOf(reality), null, EngineOptions(mixedPort = 9123)),
+        ).jsonObject
+        val inbounds = config["inbounds"] as JsonArray
+        val mixed = inbounds.map { it.jsonObject }.first { (it["type"] as kotlinx.serialization.json.JsonPrimitive).content == "mixed" }
+        assertEquals("mixed-in", (mixed["tag"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("127.0.0.1", (mixed["listen"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals(9123, (mixed["listen_port"] as kotlinx.serialization.json.JsonPrimitive).content.toInt())
+    }
+
+    @Test
     fun emptyProfilesFails() {
         try {
             SingboxConfigBuilder.build(emptyList(), null)

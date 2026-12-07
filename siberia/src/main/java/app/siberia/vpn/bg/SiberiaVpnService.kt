@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import app.siberia.engine.check.TcpPinger
 import app.siberia.engine.config.SingboxConfigBuilder
 import app.siberia.vpn.MainActivity
 import app.siberia.vpn.R
@@ -33,6 +34,14 @@ class SiberiaVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         Seq.setContext(applicationContext)
+        runCatching {
+            val setup = io.nekohasekai.libbox.SetupOptions().apply {
+                basePath = filesDir.absolutePath
+                workingPath = filesDir.absolutePath
+                tempPath = cacheDir.absolutePath
+            }
+            io.nekohasekai.libbox.Libbox.setup(setup)
+        }.onFailure { Log.w(TAG, "libbox setup failed", it) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -71,9 +80,17 @@ class SiberiaVpnService : VpnService() {
             return false
         }
         val settings = SettingsStore.load(this)
+        var selectedId = settings.selectedProfileId
+        if (settings.autoSelectBest && profiles.size > 1) {
+            val results = TcpPinger.pingAll(profiles, timeoutMs = 1500)
+            TcpPinger.best(results)?.let { best ->
+                selectedId = best
+                ServerPinger.publish(results)
+            }
+        }
         val config = SingboxConfigBuilder.build(
             profiles,
-            settings.selectedProfileId,
+            selectedId,
             settings.toEngineOptions(),
         )
         boxService?.let { runCatching { it.close() } }
