@@ -13,8 +13,8 @@ android {
         applicationId = "app.lpvpn.vpn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0.0"
+        versionCode = 4
+        versionName = "2.0.1"
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")

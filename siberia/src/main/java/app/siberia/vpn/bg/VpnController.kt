@@ -93,26 +93,31 @@ object VpnController {
         if (bridgeRegistered) return
         bridgeRegistered = true
         val appContext = context.applicationContext
-        appContext.registerReceiver(
-            object : BroadcastReceiver() {
-                override fun onReceive(ctx: Context, intent: Intent) {
-                    when (intent.getStringExtra(VpnTunnelService.EXTRA_STATE)) {
-                        VpnTunnelService.STATE_CONNECTED -> {
-                            VpnState.setStatus(VpnStatus.CONNECTED)
-                            VpnState.setMessage(null)
-                            startSpeedSampler()
-                        }
-                        VpnTunnelService.STATE_CONNECTING -> VpnState.setStatus(VpnStatus.CONNECTING)
-                        VpnTunnelService.STATE_DISCONNECTED -> {
-                            VpnState.setStatus(VpnStatus.DISCONNECTED)
-                            VpnState.setMessage(intent.getStringExtra(VpnTunnelService.EXTRA_MESSAGE))
-                            stopSpeedSampler()
-                        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                when (intent.getStringExtra(VpnTunnelService.EXTRA_STATE)) {
+                    VpnTunnelService.STATE_CONNECTED -> {
+                        VpnState.setStatus(VpnStatus.CONNECTED)
+                        VpnState.setMessage(null)
+                        startSpeedSampler()
+                    }
+                    VpnTunnelService.STATE_CONNECTING -> VpnState.setStatus(VpnStatus.CONNECTING)
+                    VpnTunnelService.STATE_DISCONNECTED -> {
+                        VpnState.setStatus(VpnStatus.DISCONNECTED)
+                        VpnState.setMessage(intent.getStringExtra(VpnTunnelService.EXTRA_MESSAGE))
+                        stopSpeedSampler()
                     }
                 }
-            },
-            IntentFilter(VpnTunnelService.ACTION_STATE_CHANGED),
-        )
+            }
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                receiver,
+                IntentFilter(VpnTunnelService.ACTION_STATE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
     }
 
     private fun startSpeedSampler() {
