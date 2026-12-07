@@ -91,7 +91,6 @@ fun ServersScreen(
         ) {
             OutlinedButton(
                 onClick = { showSubDialog = true },
-                containerColor = AuroraColors.Surface,
             ) {
                 Text("Подписка")
             }
@@ -179,7 +178,7 @@ private fun ImportDialog(
     title: String,
     singleLine: Boolean = false,
     onDismiss: () -> Unit,
-    onImport: (String) -> Unit,
+    onImport: (String) -> Int,
 ) {
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -214,10 +213,14 @@ private fun ImportDialog(
                             runCatching { onImport(text.trim()) }
                         }
                         busy = false
-                        result.onSuccess { imported ->
-                            if (imported == 0) error = "Ничего не распознано"
-                            else onDismiss()
-                        }.onFailure { error = it.message ?: "Ошибка импорта" }
+                        val imported = result.getOrNull()
+                        if (imported == null) {
+                            error = result.exceptionOrNull()?.message ?: "Ошибка импорта"
+                        } else if (imported == 0) {
+                            error = "Ничего не распознано"
+                        } else {
+                            onDismiss()
+                        }
                     }
                 },
             ) {

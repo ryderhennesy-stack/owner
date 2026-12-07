@@ -43,7 +43,7 @@ fun AuroraOrb(
         label = "spin",
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(if (connecting) 1400 else 5200), LinearEasing),
+        animationSpec = infiniteRepeatable(tween(if (connecting) 1400 else 5200, easing = LinearEasing)),
     )
 
     val alpha = if (active) 1f else if (connecting) 0.8f else 0.45f

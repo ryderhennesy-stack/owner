@@ -2,6 +2,7 @@ package app.siberia.vpn.bg
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.IpPrefix
 import android.net.LinkProperties
 import android.net.Network
 import android.os.Build
@@ -15,6 +16,7 @@ import io.nekohasekai.libbox.RoutePrefixIterator
 import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TunOptions
 import io.nekohasekai.libbox.WIFIState
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.util.concurrent.atomic.AtomicReference
@@ -45,11 +47,11 @@ class BoxPlatformInterface(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false)
         }
-        for (prefix in iteratePrefixes(options.inet4Address)) {
-            builder.addAddress(prefix.address(), prefix.prefix())
+        for ((address, prefixLength) in iteratePrefixes(options.inet4Address)) {
+            builder.addAddress(address, prefixLength)
         }
-        for (prefix in iteratePrefixes(options.inet6Address)) {
-            builder.addAddress(prefix.address(), prefix.prefix())
+        for ((address, prefixLength) in iteratePrefixes(options.inet6Address)) {
+            builder.addAddress(address, prefixLength)
         }
         if (options.autoRoute) {
             val dns = runCatching { options.dnsServerAddress }.getOrNull()?.value
@@ -61,28 +63,28 @@ class BoxPlatformInterface(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val inet4Routes = iteratePrefixes(options.inet4RouteAddress)
                 if (inet4Routes.isNotEmpty()) {
-                    for (prefix in inet4Routes) builder.addRoute(prefix.address(), prefix.prefix())
+                    for ((address, prefixLength) in inet4Routes) builder.addRoute(address, prefixLength)
                 } else if (options.inet4Address.hasNext()) {
                     builder.addRoute("0.0.0.0", 0)
                 }
                 val inet6Routes = iteratePrefixes(options.inet6RouteAddress)
                 if (inet6Routes.isNotEmpty()) {
-                    for (prefix in inet6Routes) builder.addRoute(prefix.address(), prefix.prefix())
+                    for ((address, prefixLength) in inet6Routes) builder.addRoute(address, prefixLength)
                 } else if (options.inet6Address.hasNext()) {
                     builder.addRoute("::", 0)
                 }
-                for (prefix in iteratePrefixes(options.inet4RouteExcludeAddress)) {
-                    builder.excludeRoute(prefix.address(), prefix.prefix())
+                for ((address, prefixLength) in iteratePrefixes(options.inet4RouteExcludeAddress)) {
+                    builder.excludeRoute(IpPrefix(InetAddress.getByName(address), prefixLength))
                 }
-                for (prefix in iteratePrefixes(options.inet6RouteExcludeAddress)) {
-                    builder.excludeRoute(prefix.address(), prefix.prefix())
+                for ((address, prefixLength) in iteratePrefixes(options.inet6RouteExcludeAddress)) {
+                    builder.excludeRoute(IpPrefix(InetAddress.getByName(address), prefixLength))
                 }
             } else {
-                for (prefix in iteratePrefixes(options.inet4RouteRange)) {
-                    builder.addRoute(prefix.address(), prefix.prefix())
+                for ((address, prefixLength) in iteratePrefixes(options.inet4RouteRange)) {
+                    builder.addRoute(address, prefixLength)
                 }
-                for (prefix in iteratePrefixes(options.inet6RouteRange)) {
-                    builder.addRoute(prefix.address(), prefix.prefix())
+                for ((address, prefixLength) in iteratePrefixes(options.inet6RouteRange)) {
+                    builder.addRoute(address, prefixLength)
                 }
             }
         }
@@ -104,7 +106,7 @@ class BoxPlatformInterface(
         val result = mutableListOf<Pair<String, Int>>()
         while (iterator.hasNext()) {
             val prefix = iterator.next() ?: continue
-            result += prefix.address to prefix.prefix
+            result += prefix.address() to prefix.prefix()
         }
         return result
     }
