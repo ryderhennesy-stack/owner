@@ -110,8 +110,9 @@ fun ServersScreen(
             title = "Вставьте ссылку или список ссылок",
             onDismiss = { showAddDialog = false },
             onImport = {
-                onImportText(it)
+                val imported = onImportText(it)
                 showAddDialog = false
+                imported
             },
         )
     }
@@ -122,8 +123,9 @@ fun ServersScreen(
             singleLine = true,
             onDismiss = { showSubDialog = false },
             onImport = {
-                onImportSubscription(it)
+                val imported = onImportSubscription(it)
                 showSubDialog = false
+                imported
             },
         )
     }
