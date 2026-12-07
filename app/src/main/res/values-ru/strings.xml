@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_disconnected">Отключено</string>
+    <string name="status_connecting">Подключение…</string>
+    <string name="status_connected">Подключено</string>
+    <string name="status_stopping">Отключение…</string>
+
+    <string name="btn_connect">Подключить</string>
+    <string name="btn_disconnect">Отключить</string>
+
+    <string name="title_servers">Серверы</string>
+    <string name="title_settings">Настройки</string>
+    <string name="title_editor">Редактирование сервера</string>
+    <string name="title_add_server">Добавить сервер</string>
+
+    <string name="current_server">Текущий сервер</string>
+    <string name="no_server_selected">Сервер не выбран — добавьте его в разделе «Серверы»</string>
+    <string name="traffic_up">Отправлено</string>
+    <string name="traffic_down">Получено</string>
+    <string name="latency">Задержка</string>
+    <string name="latency_testing">Проверка…</string>
+    <string name="latency_ms">%1$d мс</string>
+    <string name="latency_fail">Нет ответа</string>
+
+    <string name="menu_add">Добавить</string>
+    <string name="add_qr">Сканировать QR-код</string>
+    <string name="add_clipboard">Импорт из буфера обмена</string>
+    <string name="add_subscription">Импорт подписки</string>
+    <string name="add_manual">Создать вручную</string>
+    <string name="menu_edit">Изменить</string>
+    <string name="menu_delete">Удалить</string>
+    <string name="menu_share">Поделиться ссылкой</string>
+    <string name="menu_copy">Копировать ссылку</string>
+    <string name="menu_test">Проверить задержку</string>
+    <string name="menu_select">Выбрать</string>
+
+    <string name="empty_servers">Серверов пока нет.\nНажмите «Добавить», чтобы импортировать ссылку-конфиг, отсканировать QR-код или создать сервер вручную.</string>
+    <string name="delete_confirm">Удалить сервер «%1$s»?</string>
+
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="delete">Удалить</string>
+    <string name="ok">ОК</string>
+    <string name="select">Выбрать</string>
+
+    <string name="field_name">Название</string>
+    <string name="field_type">Протокол</string>
+    <string name="field_address">Адрес (IP или домен)</string>
+    <string name="field_port">Порт</string>
+    <string name="field_uuid">UUID / Логин</string>
+    <string name="field_password">Пароль</string>
+    <string name="field_method">Метод шифрования</string>
+    <string name="field_flow">Flow</string>
+    <string name="field_encryption">Шифрование (vmess)</string>
+    <string name="field_network">Транспорт</string>
+    <string name="field_security">Безопасность</string>
+    <string name="field_sni">SNI / Имя сервера</string>
+    <string name="field_fp">Fingerprint</string>
+    <string name="field_alpn">ALPN</string>
+    <string name="field_pbk">Публичный ключ (Reality)</string>
+    <string name="field_sid">Short ID (Reality)</string>
+    <string name="field_ws_path">WS-путь</string>
+    <string name="field_ws_host">WS / HTTP Host</string>
+    <string name="field_grpc_service">gRPC serviceName</string>
+    <string name="field_grpc_mode">gRPC multi-mode</string>
+    <string name="field_header_type">Тип TCP-заголовка</string>
+    <string name="field_http_path">HTTP-путь</string>
+    <string name="field_mux">Включить mux</string>
+
+    <string name="err_invalid_link">Не удалось разобрать ссылку-конфиг</string>
+    <string name="err_empty_clipboard">Буфер обмена пуст или не содержит ссылку-конфиг</string>
+    <string name="err_duplicate">Такой сервер уже есть в списке</string>
+    <string name="err_no_servers">Сначала добавьте сервер</string>
+    <string name="err_vpn_denied">Разрешение на VPN не выдано</string>
+    <string name="err_connect_failed">Ошибка подключения: %1$s</string>
+    <string name="err_field_required">Заполните адрес, порт и данные для входа</string>
+    <string name="err_invalid_port">Некорректный порт</string>
+    <string name="err_network">Ошибка сети: %1$s</string>
+    <string name="err_no_active_network">Не найден активный сетевой интерфейс</string>
+
+    <string name="imported_count">Импортировано: %1$d</string>
+    <string name="nothing_to_import">Нечего импортировать</string>
+    <string name="subscription_url">Ссылка на подписку</string>
+    <string name="import_subscription_hint">Вставьте ссылку на подписку. Приложение скачает список и добавит все найденные конфиги.</string>
+    <string name="server_added">Сервер добавлен</string>
+    <string name="link_copied">Ссылка скопирована</string>
+    <string name="config_imported">Конфиг импортирован</string>
+
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_summary">Язык интерфейса приложения</string>
+    <string name="settings_mtu">TUN MTU</string>
+    <string name="settings_mtu_summary">MTU виртуального сетевого интерфейса (рекомендуется 1500)</string>
+    <string name="settings_language_system">Как в системе</string>
+
+    <string name="notif_channel">Состояние VPN</string>
+    <string name="notif_connecting_title">SecureTunnel: подключение</string>
+    <string name="notif_connected_title">SecureTunnel: подключено</string>
+    <string name="notif_disconnected_title">SecureTunnel: отключено</string>
+    <string name="notif_action_disconnect">Отключить</string>
+
+    <string name="version">Версия %1$s</string>
+    <string name="core_version">Ядро: %1$s</string>
+</resources>
