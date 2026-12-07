@@ -9,7 +9,8 @@ data class VpnUiState(
     val status: VpnStatus = VpnStatus.DISCONNECTED,
     val uplink: Long = 0,
     val downlink: Long = 0,
-    val lastError: String? = null
+    val lastError: String? = null,
+    val connectedSince: Long = 0
 )
 
 object VpnStateBus {

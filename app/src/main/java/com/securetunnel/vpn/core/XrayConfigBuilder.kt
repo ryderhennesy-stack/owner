@@ -8,7 +8,13 @@ import java.net.InetAddress
 
 object XrayConfigBuilder {
 
-    fun build(profile: ServerProfile, mtu: Int, outboundInterface: String?, mtuOnly: Boolean = false): String {
+    fun build(
+        profile: ServerProfile,
+        mtu: Int,
+        outboundInterface: String?,
+        ruDirect: Boolean = false,
+        mtuOnly: Boolean = false
+    ): String {
         val resolvedAddress = resolveAddress(profile.address)
         val json = JSONObject()
         json.put("log", JSONObject().put("loglevel", "warning"))
@@ -42,7 +48,7 @@ object XrayConfigBuilder {
                     JSONObject()
                         .put("enabled", true)
                         .put("destOverride", JSONArray(listOf("http", "tls", "quic")))
-                        .put("routeOnly", true)
+                        .put("routeOnly", !ruDirect)
                 )
         )
         json.put("inbounds", inbounds)
@@ -57,6 +63,20 @@ object XrayConfigBuilder {
 
         val rules = JSONArray()
         if (!mtuOnly) {
+            if (ruDirect) {
+                rules.put(
+                    JSONObject()
+                        .put("type", "field")
+                        .put("domain", JSONArray(listOf("geosite:category-ru")))
+                        .put("outboundTag", "direct")
+                )
+                rules.put(
+                    JSONObject()
+                        .put("type", "field")
+                        .put("ip", JSONArray(listOf("geoip:ru", "geoip:private")))
+                        .put("outboundTag", "direct")
+                )
+            }
             rules.put(
                 JSONObject()
                     .put("type", "field")
@@ -64,7 +84,12 @@ object XrayConfigBuilder {
                     .put("outboundTag", "proxy")
             )
         }
-        json.put("routing", JSONObject().put("domainStrategy", "AsIs").put("rules", rules))
+        json.put(
+            "routing",
+            JSONObject()
+                .put("domainStrategy", if (ruDirect) "IPIfNonMatch" else "AsIs")
+                .put("rules", rules)
+        )
 
         return json.toString()
     }

@@ -7,6 +7,8 @@ import android.widget.AutoCompleteTextView
 import android.widget.CheckBox
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
@@ -50,6 +52,16 @@ class EditorActivity : AppCompatActivity() {
         setContentView(R.layout.activity_editor)
         setSupportActionBar(findViewById<MaterialToolbar>(R.id.toolbar))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        val root = findViewById<View>(R.id.root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.navigationBars()
+            )
+            root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         tilMethod = findViewById(R.id.tilMethod)
         tilEncryption = findViewById(R.id.tilEncryption)

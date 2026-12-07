@@ -17,6 +17,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
@@ -31,6 +33,7 @@ import com.securetunnel.vpn.data.ProfileStore
 import com.securetunnel.vpn.data.ServerProfile
 import com.securetunnel.vpn.data.ShareLinkParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -60,6 +63,16 @@ class ServersActivity : AppCompatActivity() {
         adapter = ServerAdapter { position -> onItemClicked(position) }
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
+
+        val root = findViewById<View>(R.id.root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.navigationBars()
+            )
+            root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         findViewById<FloatingActionButton>(R.id.fabAdd).setOnClickListener { showAddDialog() }
     }
@@ -265,7 +278,44 @@ class ServersActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         android.R.id.home -> { finish(); true }
         R.id.action_add -> { showAddDialog(); true }
+        R.id.action_test_all -> { testAll(); true }
+        R.id.action_sort -> { adapter.sortByLatency(); true }
         else -> super.onOptionsItemSelected(item)
+    }
+
+    private fun testAll() {
+        val servers = adapter.items.toList()
+        if (servers.isEmpty()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val jobs = servers.map { server ->
+                async {
+                    val idx = adapter.items.indexOfFirst { it.id == server.id }
+                    if (idx < 0) return@async
+                    val config = runCatching {
+                        com.securetunnel.vpn.core.XrayConfigBuilder.build(
+                            server, ProfileStore.getMtu(), null, mtuOnly = true
+                        )
+                    }.getOrDefault("")
+                    val delay = runCatching {
+                        com.securetunnel.vpn.core.XrayManager.measureConfigDelay(
+                            config, "https://www.gstatic.com/generate_204"
+                        )
+                    }.getOrNull()
+                    withContext(Dispatchers.Main) {
+                        val pos = adapter.items.indexOfFirst { it.id == server.id }
+                        if (pos >= 0) {
+                            adapter.setLatency(
+                                pos,
+                                if (delay != null) getString(R.string.latency_ms, delay.toInt())
+                                else getString(R.string.latency_fail),
+                                delay
+                            )
+                        }
+                    }
+                }
+            }
+            jobs.forEach { job -> runCatching { job.await() } }
+        }
     }
 
     private inner class ServerAdapter(val onClick: (Int) -> Unit) :
@@ -274,6 +324,7 @@ class ServersActivity : AppCompatActivity() {
         var items: List<ServerProfile> = emptyList()
         private var selectedId: String = ""
         private val latencies = mutableMapOf<String, String>()
+        private val latencyMs = mutableMapOf<String, Long>()
 
         fun submit(list: List<ServerProfile>, selected: String) {
             items = list
@@ -282,10 +333,16 @@ class ServersActivity : AppCompatActivity() {
             notifyDataSetChanged()
         }
 
-        fun setLatency(position: Int, text: String) {
+        fun setLatency(position: Int, text: String, ms: Long? = null) {
             val id = items.getOrNull(position)?.id ?: return
             latencies[id] = text
+            if (ms != null) latencyMs[id] = ms else latencyMs.remove(id)
             notifyItemChanged(position)
+        }
+
+        fun sortByLatency() {
+            items = items.sortedBy { latencyMs[it.id] ?: Long.MAX_VALUE }
+            notifyDataSetChanged()
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -301,6 +358,7 @@ class ServersActivity : AppCompatActivity() {
             holder.tvInfo.text = "${server.type.uppercase()} · ${server.address}:${server.port} · ${server.network}/${server.security}"
             holder.tvLatency.text = latencies[server.id].orEmpty()
             val isSelected = server.id == selectedId
+            holder.selectedBar.visibility = if (isSelected) View.VISIBLE else View.GONE
             holder.ivDot.setImageDrawable(
                 ContextCompat.getDrawable(
                     holder.itemView.context,
@@ -319,6 +377,7 @@ class ServersActivity : AppCompatActivity() {
             val tvLatency: TextView = view.findViewById(R.id.tvLatency)
             val ivDot: ImageView = view.findViewById(R.id.ivDot)
             val btnMenu: ImageButton = view.findViewById(R.id.btnMenu)
+            val selectedBar: View = view.findViewById(R.id.selectedBar)
         }
     }
 }

@@ -7,4 +7,12 @@
         android:title="@string/menu_add"
         app:iconTint="@color/on_background"
         app:showAsAction="always" />
+    <item
+        android:id="@+id/action_test_all"
+        android:title="@string/test_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_sort"
+        android:title="@string/sort_by_latency"
+        app:showAsAction="never" />
 </menu>

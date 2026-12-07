@@ -94,6 +94,23 @@
     <string name="settings_mtu_summary">MTU of the virtual network interface (1500 recommended)</string>
     <string name="settings_language_system">System default</string>
 
+    <string name="settings_routing">Routing</string>
+    <string name="settings_ru_direct">Russian sites directly</string>
+    <string name="settings_ru_direct_summary">Do not route Russian sites and IP addresses through the tunnel (geosite/geoip)</string>
+    <string name="settings_autoconnect">Connect at startup</string>
+    <string name="settings_autoconnect_summary">Automatically connect after device boot</string>
+
+    <string name="settings_split_tunnel">Split tunneling</string>
+    <string name="settings_split_tunnel_summary">Choose apps that will not use the VPN</string>
+    <string name="split_tunnel_count">Excluded apps: %1$d</string>
+    <string name="pick_apps_excluded">Select apps to exclude from VPN</string>
+    <string name="search_apps">Search apps</string>
+    <string name="apply">Apply</string>
+
+    <string name="test_all">Test all</string>
+    <string name="sort_by_latency">Sort by latency</string>
+    <string name="timer">Session</string>
+
     <string name="notif_channel">VPN status</string>
     <string name="notif_connecting_title">SecureTunnel: connecting</string>
     <string name="notif_connected_title">SecureTunnel: connected</string>

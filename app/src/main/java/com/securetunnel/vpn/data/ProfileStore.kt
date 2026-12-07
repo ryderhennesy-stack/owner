@@ -10,6 +10,9 @@ object ProfileStore {
     private const val KEY_SERVERS = "servers"
     private const val KEY_SELECTED = "selected_id"
     private const val KEY_MTU = "mtu"
+    private const val KEY_EXCLUDED_APPS = "excluded_apps"
+    private const val KEY_RU_DIRECT = "ru_direct"
+    private const val KEY_AUTOCONNECT = "autoconnect"
     private const val DEFAULT_MTU = 1500
 
     private val gson = Gson()
@@ -72,6 +75,24 @@ object ProfileStore {
 
     fun setMtu(value: Int) {
         prefs.edit().putInt(KEY_MTU, value.coerceIn(1200, 8500)).apply()
+    }
+
+    fun getExcludedApps(): Set<String> = prefs.getStringSet(KEY_EXCLUDED_APPS, emptySet()).orEmpty().toSet()
+
+    fun setExcludedApps(apps: Set<String>) {
+        prefs.edit().putStringSet(KEY_EXCLUDED_APPS, apps).apply()
+    }
+
+    fun isRuDirect(): Boolean = prefs.getBoolean(KEY_RU_DIRECT, false)
+
+    fun setRuDirect(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_RU_DIRECT, enabled).apply()
+    }
+
+    fun isAutoConnect(): Boolean = prefs.getBoolean(KEY_AUTOCONNECT, false)
+
+    fun setAutoConnect(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTOCONNECT, enabled).apply()
     }
 
     fun newId(): String = java.util.UUID.randomUUID().toString().replace("-", "").take(16)

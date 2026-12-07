@@ -60,14 +60,14 @@ class VpnTunnelService : VpnService(), LifecycleOwner {
 
     private val coreCallback = object : CoreCallbackHandler {
         override fun startup(): Long {
-            VpnStateBus.update { it.copy(status = VpnStatus.CONNECTED, lastError = null) }
+            VpnStateBus.update { it.copy(status = VpnStatus.CONNECTED, lastError = null, connectedSince = SystemClock.elapsedRealtime()) }
             updateNotification()
             startStatsLoop()
             return 0
         }
 
         override fun shutdown(): Long {
-            VpnStateBus.update { it.copy(status = VpnStatus.DISCONNECTED) }
+            VpnStateBus.update { it.copy(status = VpnStatus.DISCONNECTED, connectedSince = 0) }
             updateNotification()
             return 0
         }
@@ -123,7 +123,7 @@ class VpnTunnelService : VpnService(), LifecycleOwner {
                     ?: error(getString(R.string.err_no_active_network))
                 val mtu = ProfileStore.getMtu()
                 val config = withContext(Dispatchers.IO) {
-                    XrayConfigBuilder.build(profile, mtu, ifaceName)
+                    XrayConfigBuilder.build(profile, mtu, ifaceName, ProfileStore.isRuDirect())
                 }
                 val tun = withContext(Dispatchers.Main) { establishTun(profile, mtu, config.contains("::")) }
                     ?: error("establish() returned null")
@@ -164,6 +164,9 @@ class VpnTunnelService : VpnService(), LifecycleOwner {
                     builder.excludeRoute(android.net.IpPrefix(addr, if (addr.address.size == 4) 32 else 128))
                 }
             }
+        }
+        ProfileStore.getExcludedApps().forEach { pkg ->
+            runCatching { builder.addDisallowedApplication(pkg) }
         }
         return builder.establish()
     }
