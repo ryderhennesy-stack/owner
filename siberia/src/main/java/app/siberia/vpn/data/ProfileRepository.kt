@@ -21,7 +21,16 @@ data class SubscriptionSource(
     val totalBytes: Long = 0,
     val expireTimestampSeconds: Long? = null,
     val lastUpdatedMillis: Long = 0,
-)
+) {
+    val usedBytes: Long get() = uploadBytes + downloadBytes
+
+    val totalKnown: Boolean get() = totalBytes > 0
+
+    val usedRatio: Double get() = if (totalKnown) usedBytes.toDouble() / totalBytes else 0.0
+
+    val expired: Boolean
+        get() = expireTimestampSeconds?.let { it * 1000 <= System.currentTimeMillis() } == true
+}
 
 data class FetchedSubscription(
     val body: String,
