@@ -18,3 +18,5 @@ rootProject.name = "VBrowser"
 include(":app")
 include(":deviceinfo")
 include(":vpnclient")
+include(":siberia-engine")
+include(":siberia")

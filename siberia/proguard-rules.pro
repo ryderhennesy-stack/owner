@@ -1,0 +1,3 @@
+-keep class io.nekohasekai.libbox.** { *; }
+-keep class app.siberia.engine.** { *; }
+-dontwarn io.nekohasekai.libbox.**

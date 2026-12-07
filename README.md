@@ -1,5 +1,15 @@
 # VBrowser
 
+## Siberia VPN — новое приложение (мультипротокольный клиент на ядре sing-box)
+
+В репозитории развивается **Siberia VPN** (`app.siberia.vpn`) — отдельный VPN-клиент, написанный с нуля и не имеющий общих компонентов с Astra VPN (`vpnclient/`). Ориентирован на работу в условиях жёстких блокировок.
+
+- **Ядро**: sing-box (libbox, v1.10.7) — все протоколы в одном движке: **VLESS + Reality**, VMess, Trojan, Shadowsocks (включая SS-2022), Hysteria2, TUIC v5, WireGuard, ShadowTLS v3, SSH, SOCKS5/HTTP.
+- **Модули**:
+  - `siberia-engine/` — чистый Kotlin-JVM движок: парсеры share-ссылок всех протоколов (`vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://`/`hy2://`, `tuic://`, `wg://`/`wireguard://`, `ssh://`, `socks://`), декодер base64-подписок и генератор конфига sing-box (TUN + DNS + маршрутизация: РФ-ресурсы напрямую, блокировка рекламы, блок QUIC).
+  - `siberia/` — Android-приложение на Jetpack Compose, тёмная тема «Северное сияние» (аврора-орб подключения, ледяные градиенты), VPN-сервис на libbox, монитор скорости через Clash API (только loopback), Quick Settings tile, автозапуск.
+- **Сборка**: [.github/workflows/build-siberia.yml](.github/workflows/build-siberia.yml) собирает `libbox.aar` из sing-box v1.10.7 (gomobile, ABIs armeabi-v7a + arm64-v8a), прогоняет тесты движка и собирает APK. Локально `siberia/libs/libbox.aar` не нужен в git — он создаётся на CI.
+
 VBrowser — полноценный браузер для Android со встроенным VPN-клиентом на ядре **Xray** (той же основе, на которой построены Happ, v2rayNG и другие Xray-клиенты). Написан на Kotlin, целевая платформа — **Android 16 (API 36)**, минимальная — Android 8.0 (API 26).
 
 ## Возможности браузера

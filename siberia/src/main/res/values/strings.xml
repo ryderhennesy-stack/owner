@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Siberia VPN</string>
+    <string name="tile_name">Siberia VPN</string>
+    <string name="channel_name">Состояние VPN</string>
+    <string name="status_connecting">Подключение…</string>
+    <string name="status_connected">Подключено</string>
+    <string name="error_no_profiles">Нет серверов. Добавьте сервер или подписку.</string>
+</resources>

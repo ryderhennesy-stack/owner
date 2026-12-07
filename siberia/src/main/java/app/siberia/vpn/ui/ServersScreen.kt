@@ -1,0 +1,231 @@
+package app.siberia.vpn.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.siberia.engine.model.ServerProfile
+import app.siberia.vpn.ui.theme.AuroraColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun ServersScreen(
+    profiles: List<ServerProfile>,
+    selectedId: String?,
+    onSelect: (ServerProfile) -> Unit,
+    onDelete: (ServerProfile) -> Unit,
+    onImportText: (String) -> Int,
+    onImportSubscription: (String) -> Int,
+    modifier: Modifier = Modifier,
+) {
+    var showAddDialog by remember { mutableStateOf(false) }
+    var showSubDialog by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item { Spacer(Modifier.height(4.dp)) }
+            if (profiles.isEmpty()) {
+                item {
+                    Text(
+                        "Нет серверов. Добавьте ссылку (vless://, hysteria2://, tuic://, ss://, trojan://, vmess://, wg://, ssh://) или подписку.",
+                        color = AuroraColors.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            items(profiles, key = { it.id }) { profile ->
+                ServerRow(
+                    profile = profile,
+                    selected = profile.id == selectedId,
+                    onClick = { onSelect(profile) },
+                    onDelete = { onDelete(profile) },
+                )
+            }
+            item { Spacer(Modifier.height(88.dp)) }
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            OutlinedButton(
+                onClick = { showSubDialog = true },
+                containerColor = AuroraColors.Surface,
+            ) {
+                Text("Подписка")
+            }
+            Spacer(Modifier.height(8.dp))
+            ExtendedFloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = AuroraColors.AuroraTeal,
+                contentColor = AuroraColors.Night,
+            ) {
+                Text("Добавить")
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        ImportDialog(
+            title = "Вставьте ссылку или список ссылок",
+            onDismiss = { showAddDialog = false },
+            onImport = {
+                onImportText(it)
+                showAddDialog = false
+            },
+        )
+    }
+
+    if (showSubDialog) {
+        ImportDialog(
+            title = "URL подписки",
+            singleLine = true,
+            onDismiss = { showSubDialog = false },
+            onImport = {
+                onImportSubscription(it)
+                showSubDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun ServerRow(
+    profile: ServerProfile,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .then(
+                if (selected) {
+                    Modifier.border(1.5.dp, Brush.horizontalGradient(listOf(AuroraColors.AuroraTeal, AuroraColors.AuroraViolet)), RoundedCornerShape(18.dp))
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(if (selected) AuroraColors.AuroraGreen else AuroraColors.Outline),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(profile.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "${profile.protocol.name} · ${profile.server}:${profile.serverPort}",
+                style = MaterialTheme.typography.labelSmall,
+                color = AuroraColors.TextSecondary,
+            )
+        }
+        TextButton(onClick = onDelete) {
+            Text("Удалить", color = AuroraColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun ImportDialog(
+    title: String,
+    singleLine: Boolean = false,
+    onDismiss: () -> Unit,
+    onImport: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    minLines = if (singleLine) 1 else 4,
+                    singleLine = singleLine,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy && text.isNotBlank(),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { onImport(text.trim()) }
+                        }
+                        busy = false
+                        result.onSuccess { imported ->
+                            if (imported == 0) error = "Ничего не распознано"
+                            else onDismiss()
+                        }.onFailure { error = it.message ?: "Ошибка импорта" }
+                    }
+                },
+            ) {
+                Text(if (busy) "…" else "Импортировать")
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text("Отмена") }
+        },
+    )
+}
