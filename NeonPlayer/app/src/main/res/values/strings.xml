@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neon Player</string>
+    <string name="search_hint">Поиск треков, исполнителей…</string>
+    <string name="no_tracks">Музыка не найдена.\nРазреши доступ к аудио и обнови список.</string>
+    <string name="grant_access">Разрешить доступ</string>
+    <string name="all_songs">Все треки</string>
+    <string name="favorites">Избранное</string>
+    <string name="menu_sort">Сортировка</string>
+    <string name="menu_favorites">Избранное</string>
+    <string name="menu_shuffle_all">Перемешать всё</string>
+    <string name="menu_refresh">Обновить</string>
+    <string name="sort_title">По названию</string>
+    <string name="sort_artist">По исполнителю</string>
+    <string name="sort_duration">По длительности</string>
+    <string name="sort_date">По дате добавления</string>
+    <string name="speed">Скорость воспроизведения</string>
+    <string name="sleep_timer">Таймер сна</string>
+    <string name="equalizer">Эквалайзер</string>
+    <string name="off">Выкл</string>
+    <string name="sleep_off">Выключен</string>
+    <string name="sleep_set">Таймер сна: %1$s</string>
+    <string name="unknown_artist">Неизвестный исполнитель</string>
+    <string name="remove_favorite">Убрать из избранного?</string>
+    <string name="notification_channel">Воспроизведение</string>
+    <string name="pause">Пауза</string>
+    <string name="play">Играть</string>
+    <string name="next">Следующий</string>
+    <string name="prev">Предыдущий</string>
+    <string name="close">Закрыть</string>
+</resources>

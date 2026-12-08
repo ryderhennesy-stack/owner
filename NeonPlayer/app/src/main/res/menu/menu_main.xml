@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/sort_title" android:title="@string/sort_title" />
+    <item android:id="@+id/sort_artist" android:title="@string/sort_artist" />
+    <item android:id="@+id/sort_duration" android:title="@string/sort_duration" />
+    <item android:id="@+id/sort_date" android:title="@string/sort_date" />
+    <item android:id="@+id/action_refresh" android:title="@string/menu_refresh" />
+</menu>
