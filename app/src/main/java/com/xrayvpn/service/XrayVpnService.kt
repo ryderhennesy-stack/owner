@@ -117,7 +117,7 @@ class XrayVpnService : VpnService() {
             .addDnsServer("1.1.1.1")
             .addDnsServer("8.8.8.8")
         try {
-            addDisallowedApplication(packageName)
+            builder.addDisallowedApplication(packageName)
         } catch (_: Exception) {
         }
         return builder.establish()
