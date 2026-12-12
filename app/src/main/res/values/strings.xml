@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Xray VPN</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="connecting">Connecting…</string>
+    <string name="disconnecting">Disconnecting…</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="connected_to">Connected: %1$s</string>
+    <string name="error">Error: %1$s</string>
+    <string name="error_no_server">No server selected. Add a server first.</string>
+    <string name="error_vpn_permission">VPN permission was not granted</string>
+    <string name="error_core_start">Failed to start Xray core</string>
+    <string name="add_server">Add server</string>
+    <string name="paste_link_hint">Server link (vless://, vmess://, trojan://, ss://)</string>
+    <string name="invalid_link">Invalid or unsupported link</string>
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="no_servers">No servers yet.\nTap + to add one from a share link.</string>
+    <string name="notification_channel">VPN status</string>
+    <string name="notification_connected">Connected: %1$s</string>
+</resources>

@@ -1,0 +1,147 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v4
+      with:
+        log-accepted-android-sdk-licenses: false
+        cmdline-tools-version: '14742923'
+        packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+    - name: Setup Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+
+    - name: Download libv2ray core
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p app/libs
+        gh release download --repo 2dust/AndroidLibXrayLite --pattern 'libv2ray.aar' --dir app/libs/
+        ls -la app/libs/
+
+    - name: Prepare keystore
+      id: android_keystore
+      env:
+        APP_KEYSTORE_BASE64: ${{ secrets.APP_KEYSTORE_BASE64 }}
+        APP_KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+        APP_KEYSTORE_ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
+        APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+      run: |
+        mkdir -p keystore
+        if [ -n "$APP_KEYSTORE_BASE64" ]; then
+          echo "$APP_KEYSTORE_BASE64" | base64 -d > keystore/xrayvpn.jks
+          echo "generated=false" >> "$GITHUB_OUTPUT"
+        else
+          keytool -genkeypair -v -keystore keystore/xrayvpn.jks -storetype JKS \
+            -alias xrayvpn -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass xrayvpn-keystore -keypass xrayvpn-keystore \
+            -dname "CN=XrayVPN, OU=XrayVPN, O=XrayVPN, L=XrayVPN, C=RU"
+          echo "generated=true" >> "$GITHUB_OUTPUT"
+        fi
+        echo "filePath=${{ github.workspace }}/keystore/xrayvpn.jks" >> "$GITHUB_OUTPUT"
+        echo "storePassword=${APP_KEYSTORE_PASSWORD:-xrayvpn-keystore}" >> "$GITHUB_OUTPUT"
+        echo "keyAlias=${APP_KEYSTORE_ALIAS:-xrayvpn}" >> "$GITHUB_OUTPUT"
+        echo "keyPassword=${APP_KEY_PASSWORD:-xrayvpn-keystore}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload generated keystore
+      uses: actions/upload-artifact@v7
+      if: ${{ success() && steps.android_keystore.outputs.generated == 'true' }}
+      with:
+        name: xrayvpn-keystore
+        path: keystore/xrayvpn.jks
+
+    - name: Run unit tests
+      run: ./gradlew :app:testReleaseUnitTest
+
+    - name: Build APK
+      run: |
+        ./gradlew assembleRelease \
+          -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} \
+          -Pandroid.injected.signing.store.password=${{ steps.android_keystore.outputs.storePassword }} \
+          -Pandroid.injected.signing.key.alias=${{ steps.android_keystore.outputs.keyAlias }} \
+          -Pandroid.injected.signing.key.password=${{ steps.android_keystore.outputs.keyPassword }}
+
+    - name: Upload arm64-v8a APK
+      uses: actions/upload-artifact@v7
+      if: ${{ success() }}
+      with:
+        name: arm64-v8a
+        path: app/build/outputs/apk/release/*arm64-v8a*.apk
+
+    - name: Upload armeabi-v7a APK
+      uses: actions/upload-artifact@v7
+      if: ${{ success() }}
+      with:
+        name: armeabi-v7a
+        path: app/build/outputs/apk/release/*armeabi-v7a*.apk
+
+    - name: Upload x86 APK
+      uses: actions/upload-artifact@v7
+      if: ${{ success() }}
+      with:
+        name: x86-apk
+        path: app/build/outputs/apk/release/*x86*.apk
+
+    - name: Upload universal APK
+      uses: actions/upload-artifact@v7
+      if: ${{ success() }}
+      with:
+        name: universal-apk
+        path: app/build/outputs/apk/release/*universal*.apk
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release
+
+      - name: Collect release files
+        run: |
+          mkdir -p release-files
+          find release -type f -name '*.apk' -exec cp {} release-files/ \;
+          ls -la release-files
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "${{ inputs.release_tag || github.ref_name }}" \
+            --target "${{ github.sha }}" \
+            --title "Xray VPN ${{ inputs.release_tag || github.ref_name }}" \
+            --notes "VPN-клиент для Android 10+ на ядре Xray. XrayVPN_*_universal.apk — для всех архитектур (рекомендуется)." \
+            release-files/*

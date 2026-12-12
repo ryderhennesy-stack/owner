@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Xray VPN</string>
+    <string name="connect">Подключить</string>
+    <string name="disconnect">Отключить</string>
+    <string name="connecting">Подключение…</string>
+    <string name="disconnecting">Отключение…</string>
+    <string name="disconnected">Отключено</string>
+    <string name="connected_to">Подключено: %1$s</string>
+    <string name="error">Ошибка: %1$s</string>
+    <string name="error_no_server">Сервер не выбран. Сначала добавьте сервер.</string>
+    <string name="error_vpn_permission">Разрешение VPN не выдано</string>
+    <string name="error_core_start">Не удалось запустить ядро Xray</string>
+    <string name="add_server">Добавить сервер</string>
+    <string name="paste_link_hint">Ссылка на сервер (vless://, vmess://, trojan://, ss://)</string>
+    <string name="invalid_link">Неверная или неподдерживаемая ссылка</string>
+    <string name="add">Добавить</string>
+    <string name="cancel">Отмена</string>
+    <string name="delete">Удалить</string>
+    <string name="no_servers">Серверов пока нет.\nНажмите +, чтобы добавить по ссылке.</string>
+    <string name="notification_channel">Статус VPN</string>
+    <string name="notification_connected">Подключено: %1$s</string>
+</resources>
