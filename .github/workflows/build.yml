@@ -78,7 +78,7 @@ jobs:
         path: keystore/xrayvpn.jks
 
     - name: Run unit tests
-      run: ./gradlew :app:testReleaseUnitTest
+      run: ./gradlew :app:test
 
     - name: Build APK
       run: |
