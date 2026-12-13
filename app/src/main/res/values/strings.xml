@@ -49,6 +49,14 @@
     <string name="log_empty">Log is empty. Connect to VPN, then refresh.</string>
     <string name="clear">Clear</string>
     <string name="selected_server">Selected server</string>
+    <string name="page_connect">Connection</string>
+    <string name="system_vpn">System VPN</string>
+    <string name="retry">Retry</string>
+    <string name="connection_plan">Connection plan</string>
+    <string name="current_session">Current session</string>
+    <string name="connection_hint">Allow access to devices and local network services</string>
+    <string name="routing">Routing</string>
+    <string name="routing_hint">Ad blocking, LAN, IPv6</string>
     <string name="speed">Speed</string>
     <string name="speed_na">n/a</string>
     <string name="mbps_format">%1$s Mbps</string>

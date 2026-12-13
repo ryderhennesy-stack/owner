@@ -49,6 +49,14 @@
     <string name="log_empty">Журнал пуст. Подключитесь к VPN и обновите.</string>
     <string name="clear">Очистить</string>
     <string name="selected_server">Выбранный сервер</string>
+    <string name="page_connect">Подключение</string>
+    <string name="system_vpn">Системный VPN</string>
+    <string name="retry">Повторить</string>
+    <string name="connection_plan">План подключения</string>
+    <string name="current_session">Текущий сеанс</string>
+    <string name="connection_hint">Разрешите доступ к устройствам и локальной сети</string>
+    <string name="routing">Маршрутизация</string>
+    <string name="routing_hint">Блокировка рекламы, LAN, IPv6</string>
     <string name="speed">Скорость</string>
     <string name="speed_na">н/д</string>
     <string name="mbps_format">%1$s Мбит/с</string>

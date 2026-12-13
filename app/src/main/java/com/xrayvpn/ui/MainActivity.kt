@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,19 +26,22 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,8 +69,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +83,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xrayvpn.R
 import com.xrayvpn.core.CoreManager
 import com.xrayvpn.data.AppSettings
+import com.xrayvpn.data.StoreFile
 import com.xrayvpn.data.Subscription
 import com.xrayvpn.model.Profile
 import com.xrayvpn.service.VpnState
@@ -187,24 +192,13 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(BelleColors.BackgroundTop, BelleColors.BackgroundBottom),
-                ),
-            ),
+            .background(BelleColors.Background),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
         ) {
-            BelleHeader(
-                pingEnabled = !busy && store.profiles.isNotEmpty(),
-                onPingAll = { viewModel.pingAll() },
-            )
-
-            BelleTabs(selectedTab) { selectedTab = it }
-
             when (selectedTab) {
                 0 -> HomeTab(
                     vpnState = vpnState,
@@ -215,6 +209,9 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
                     onConnect = onConnect,
                     onDisconnect = onDisconnect,
                     onGoServers = { selectedTab = 1 },
+                    onGoSubs = { selectedTab = 2 },
+                    onGoLog = { selectedTab = 3 },
+                    onGoSettings = { selectedTab = 4 },
                 )
                 1 -> ServersTab(
                     store = store,
@@ -230,8 +227,8 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
                     viewModel = viewModel,
                     onAddSubscription = { showAddSubscription = true },
                 )
-                3 -> SettingsTab(viewModel = viewModel)
-                4 -> LogTab(viewModel = viewModel)
+                3 -> LogTab(viewModel = viewModel)
+                4 -> SettingsTab(viewModel = viewModel, onOpenLog = { selectedTab = 3 })
             }
         }
 
@@ -240,7 +237,13 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp),
+                .padding(bottom = 84.dp),
+        )
+
+        BottomNavBar(
+            selected = selectedTab,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            onSelect = { selectedTab = it },
         )
     }
 
@@ -268,103 +271,85 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
 }
 
 @Composable
-private fun BelleHeader(
-    pingEnabled: Boolean,
-    onPingAll: () -> Unit,
+private fun PageTitle(text: String) {
+    Text(
+        text,
+        color = BelleColors.TextPrimary,
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 10.dp),
+    )
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text,
+        color = BelleColors.TextMuted,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun Card(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
 ) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(BelleColors.Header)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(start = 10.dp)
-                    .size(12.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
-                        ),
-                        CircleShape,
-                    ),
-            )
-            Text(
-                stringResource(R.string.app_name),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp),
-                color = BelleColors.TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            IconButton(onClick = onPingAll, enabled = pingEnabled) {
-                Icon(
-                    Icons.Filled.Refresh,
-                    contentDescription = stringResource(R.string.ping_all),
-                    tint = if (pingEnabled) BelleColors.Accent else BelleColors.DisabledText,
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
-                    ),
-                ),
-        )
+    val shape = RoundedCornerShape(16.dp)
+    val base = modifier
+        .clip(shape)
+        .background(BelleColors.Card)
+        .border(1.dp, BelleColors.CardBorder, shape)
+    if (onClick != null) {
+        Box(base.clickable(onClick = onClick)) { content() }
+    } else {
+        Box(base) { content() }
     }
 }
 
 @Composable
-private fun BelleTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val titles = listOf(
-        stringResource(R.string.tab_home),
-        stringResource(R.string.tab_servers),
-        stringResource(R.string.subscriptions),
-        stringResource(R.string.settings),
-        stringResource(R.string.tab_log),
+private fun BottomNavBar(
+    selected: Int,
+    modifier: Modifier = Modifier,
+    onSelect: (Int) -> Unit,
+) {
+    val items = listOf(
+        stringResource(R.string.tab_home) to Icons.Filled.Home,
+        stringResource(R.string.tab_servers) to Icons.Filled.Place,
+        stringResource(R.string.subscriptions) to Icons.Filled.Refresh,
+        stringResource(R.string.tab_log) to Icons.Filled.List,
+        stringResource(R.string.settings) to Icons.Filled.Settings,
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(BelleColors.TabBar)
-            .border(1.dp, BelleColors.PanelBorder, RoundedCornerShape(14.dp))
-            .padding(4.dp),
+            .background(Color(0xF5121317))
+            .border(1.dp, BelleColors.CardBorder)
+            .navigationBarsPadding()
+            .padding(horizontal = 4.dp),
     ) {
-        titles.forEachIndexed { index, title ->
+        items.forEachIndexed { index, (label, icon) ->
             val isSelected = index == selected
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .then(
-                        if (isSelected) {
-                            Modifier.background(
-                                Brush.verticalGradient(
-                                    listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
-                                ),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
                     .clickable { onSelect(index) }
-                    .padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    tint = if (isSelected) BelleColors.Accent else BelleColors.TabInactive,
+                    modifier = Modifier.size(23.dp),
+                )
                 Text(
-                    title,
-                    color = if (isSelected) Color.White else BelleColors.TabInactive,
-                    fontSize = 12.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    label,
+                    fontSize = 10.sp,
+                    color = if (isSelected) BelleColors.TextPrimary else BelleColors.TabInactive,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -377,151 +362,266 @@ private fun BelleTabs(selected: Int, onSelect: (Int) -> Unit) {
 private fun HomeTab(
     vpnState: VpnState,
     busy: Boolean,
-    store: com.xrayvpn.data.StoreFile,
+    store: StoreFile,
     delays: Map<String, Long>,
     speeds: Map<String, Long>,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onGoServers: () -> Unit,
+    onGoSubs: () -> Unit,
+    onGoLog: () -> Unit,
+    onGoSettings: () -> Unit,
 ) {
-    val label: String
+    val statusLine: String
+    val statusColor: Color
     var connected = false
-    var transitioning = false
     when (vpnState) {
         is VpnState.Connected -> {
-            label = stringResource(R.string.connected_to, vpnState.remark)
+            statusLine = stringResource(R.string.connected_to, vpnState.remark)
+            statusColor = BelleColors.Green
             connected = true
         }
         VpnState.Connecting -> {
-            label = stringResource(R.string.connecting)
-            transitioning = true
+            statusLine = stringResource(R.string.connecting)
+            statusColor = BelleColors.Warn
         }
         VpnState.Disconnecting -> {
-            label = stringResource(R.string.disconnecting)
-            transitioning = true
+            statusLine = stringResource(R.string.disconnecting)
+            statusColor = BelleColors.Warn
         }
-        is VpnState.Error -> label = stringResource(R.string.error, vpnState.message)
-        VpnState.Idle -> label = stringResource(R.string.disconnected)
+        is VpnState.Error -> {
+            statusLine = stringResource(R.string.error, vpnState.message)
+            statusColor = BelleColors.Red
+        }
+        VpnState.Idle -> {
+            statusLine = stringResource(R.string.disconnected)
+            statusColor = BelleColors.TextSecondary
+        }
     }
-    val dotColor = when {
-        connected -> BelleColors.ChipOk
-        transitioning -> Color(0xFFF9A825)
-        else -> BelleColors.DisabledText
+    val bigText: String
+    val subText: String
+    var bigColor = BelleColors.TextPrimary
+    when (vpnState) {
+        is VpnState.Connected -> {
+            bigText = stringResource(R.string.connected_to, vpnState.remark)
+            subText = stringResource(R.string.connection_hint)
+        }
+        is VpnState.Error -> {
+            bigText = stringResource(R.string.retry)
+            subText = vpnState.message
+            bigColor = BelleColors.Red
+        }
+        VpnState.Connecting -> {
+            bigText = stringResource(R.string.connecting)
+            subText = stringResource(R.string.connection_hint)
+        }
+        VpnState.Disconnecting -> {
+            bigText = stringResource(R.string.disconnecting)
+            subText = stringResource(R.string.connection_hint)
+        }
+        VpnState.Idle -> {
+            bigText = stringResource(R.string.disconnected)
+            subText = stringResource(R.string.connection_hint)
+        }
     }
     val selected = store.profiles.firstOrNull { it.id == (store.selectedId ?: store.profiles.firstOrNull()?.id) }
+    val selectedDelay = selected?.let { delays[it.id] }
+    val selectedSpeed = selected?.let { speeds[it.id] }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .navigationBarsPadding()
+            .padding(bottom = 90.dp),
     ) {
-        Column(
+        PageTitle(stringResource(R.string.page_connect))
+
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(BelleColors.Panel)
-                .border(1.dp, BelleColors.PanelBorder, RoundedCornerShape(14.dp))
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .background(dotColor, CircleShape),
-                )
-                Text(
-                    label,
-                    modifier = Modifier.padding(start = 8.dp),
-                    color = BelleColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            ConnectButton(connected, transitioning, onConnect, onDisconnect)
-            if (busy) {
-                Text(
-                    stringResource(R.string.working),
-                    color = BelleColors.TextSecondary,
-                    fontSize = 12.sp,
-                )
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.system_vpn),
+                        color = BelleColors.TextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        statusLine,
+                        color = statusColor,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = BelleColors.Accent,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                if (connected) {
+                    ActionPill(
+                        text = stringResource(R.string.disconnect),
+                        icon = Icons.Filled.Close,
+                        primary = false,
+                        enabled = true,
+                        onClick = onDisconnect,
+                    )
+                } else {
+                    ActionPill(
+                        text = if (vpnState is VpnState.Error) {
+                            stringResource(R.string.retry)
+                        } else {
+                            stringResource(R.string.connect)
+                        },
+                        icon = Icons.Filled.Refresh,
+                        primary = true,
+                        enabled = true,
+                        onClick = onConnect,
+                    )
+                }
             }
         }
 
-        if (selected == null) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
             Text(
-                stringResource(R.string.no_servers),
-                color = BelleColors.TextSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                bigText,
+                color = bigColor,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
             )
-            BelleAccentButton(
-                text = stringResource(R.string.tab_servers),
-                modifier = Modifier.fillMaxWidth(0.6f),
+            Text(
+                subText,
+                color = BelleColors.TextSecondary,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+
+        SectionHeader(stringResource(R.string.connection_plan))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            NavRow(
+                icon = Icons.Filled.Place,
+                title = stringResource(R.string.tab_servers),
+                subtitle = selected?.displayName ?: stringResource(R.string.no_servers),
                 onClick = onGoServers,
             )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(BelleColors.Row)
-                    .border(1.dp, BelleColors.RowBorder, RoundedCornerShape(8.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            DividerLine()
+            NavRow(
+                icon = Icons.Filled.Settings,
+                title = stringResource(R.string.routing),
+                subtitle = stringResource(R.string.routing_hint),
+                onClick = onGoSettings,
+            )
+            DividerLine()
+            NavRow(
+                icon = Icons.Filled.Refresh,
+                title = stringResource(R.string.subscriptions),
+                subtitle = store.subscriptions.size.toString(),
+                onClick = onGoSubs,
+            )
+            DividerLine()
+            NavRow(
+                icon = Icons.Filled.List,
+                title = stringResource(R.string.tab_log),
+                subtitle = "",
+                onClick = onGoLog,
+            )
+        }
+
+        SectionHeader(stringResource(R.string.current_session))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    stringResource(R.string.selected_server),
-                    color = BelleColors.TextSecondary,
-                    fontSize = 11.sp,
-                )
-                Text(
-                    selected.displayName,
-                    color = BelleColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    selected.subtitle,
-                    color = BelleColors.TextSecondary,
-                    fontSize = 12.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    delays[selected.id]?.let { delay ->
-                        MetricChip(
-                            text = when {
-                                delay == ProfilesViewModel.PENDING -> "…"
-                                delay < 0 -> stringResource(R.string.timeout)
-                                else -> stringResource(R.string.ms_format, delay)
-                            },
-                            color = if (delay == ProfilesViewModel.PENDING) {
-                                BelleColors.TextSecondary
-                            } else if (delay < 0) {
-                                BelleColors.ChipFail
-                            } else {
-                                BelleColors.ChipOk
-                            },
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(BelleColors.AccentSoft, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = BelleColors.Accent,
+                        )
+                    } else {
+                        Icon(
+                            Icons.Filled.Close.takeIf { connected } ?: Icons.Filled.Refresh,
+                            contentDescription = null,
+                            tint = BelleColors.Accent,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    speeds[selected.id]?.let { speed ->
-                        MetricChip(
-                            text = when {
-                                speed == ProfilesViewModel.PENDING -> "…"
-                                speed < 0 -> stringResource(R.string.speed_na)
-                                else -> stringResource(R.string.mbps_format, formatMbps(speed))
-                            },
-                            color = if (speed == ProfilesViewModel.PENDING) {
-                                BelleColors.TextSecondary
-                            } else {
-                                BelleColors.ChipOk
-                            },
-                        )
-                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Text(
+                        selected?.displayName ?: stringResource(R.string.no_servers),
+                        color = BelleColors.TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        selected?.subtitle ?: stringResource(R.string.connection_hint),
+                        color = BelleColors.TextSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (selectedDelay != null) {
+                    MetricChip(
+                        text = when {
+                            selectedDelay == ProfilesViewModel.PENDING -> "…"
+                            selectedDelay < 0 -> stringResource(R.string.timeout)
+                            else -> stringResource(R.string.ms_format, selectedDelay)
+                        },
+                        color = when {
+                            selectedDelay == ProfilesViewModel.PENDING -> BelleColors.TextSecondary
+                            selectedDelay < 0 -> BelleColors.ChipFail
+                            else -> BelleColors.ChipOk
+                        },
+                    )
+                }
+                if (selectedSpeed != null) {
+                    Spacer(Modifier.width(6.dp))
+                    MetricChip(
+                        text = when {
+                            selectedSpeed == ProfilesViewModel.PENDING -> "…"
+                            selectedSpeed < 0 -> stringResource(R.string.speed_na)
+                            else -> stringResource(R.string.mbps_format, formatMbps(selectedSpeed))
+                        },
+                        color = if (selectedSpeed > 0) BelleColors.ChipOk else BelleColors.ChipFail,
+                    )
                 }
             }
         }
@@ -529,8 +629,115 @@ private fun HomeTab(
 }
 
 @Composable
+private fun NavRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .background(BelleColors.AccentSoft, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = BelleColors.Accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                title,
+                color = BelleColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    color = BelleColors.TextSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(
+            Icons.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = BelleColors.TextMuted,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun ActionPill(
+    text: String,
+    icon: ImageVector,
+    primary: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (primary) BelleColors.Accent else BelleColors.ButtonBg,
+            )
+            .border(
+                1.dp,
+                if (primary) BelleColors.Accent else BelleColors.ButtonBorder,
+                RoundedCornerShape(50),
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (primary) Color.White else BelleColors.TextPrimary,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text,
+            color = if (primary) Color.White else BelleColors.TextPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+    }
+}
+
+@Composable
+private fun DividerLine() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .height(1.dp)
+            .background(BelleColors.CardBorder),
+    )
+}
+
+@Composable
 private fun ServersTab(
-    store: com.xrayvpn.data.StoreFile,
+    store: StoreFile,
     delays: Map<String, Long>,
     speeds: Map<String, Long>,
     busy: Boolean,
@@ -543,11 +750,10 @@ private fun ServersTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp)
             .navigationBarsPadding()
-            .padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = 90.dp),
     ) {
+        PageTitle(stringResource(R.string.tab_servers))
         if (store.profiles.isEmpty()) {
             Text(
                 stringResource(R.string.no_servers),
@@ -559,8 +765,10 @@ private fun ServersTab(
             )
         }
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 16.dp),
         ) {
             items(store.profiles, key = { it.id }) { profile ->
                 ProfileRow(
@@ -585,22 +793,29 @@ private fun ServersTab(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BelleAccentButton(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            ActionPill(
                 text = stringResource(R.string.add_server),
-                modifier = Modifier.weight(1.2f),
+                icon = Icons.Filled.Refresh,
+                primary = true,
+                enabled = true,
                 onClick = onAddServer,
             )
-            BelleButton(
+            ActionPill(
                 text = stringResource(R.string.ping_all),
+                icon = Icons.Filled.Refresh,
+                primary = false,
                 enabled = !busy,
-                modifier = Modifier.weight(1f),
                 onClick = { viewModel.pingAll() },
             )
-            BelleButton(
+            ActionPill(
                 text = stringResource(R.string.speed),
+                icon = Icons.Filled.Refresh,
+                primary = false,
                 enabled = !busy,
-                modifier = Modifier.weight(1f),
                 onClick = { viewModel.speedAll() },
             )
         }
@@ -609,7 +824,7 @@ private fun ServersTab(
 
 @Composable
 private fun SubscriptionsTab(
-    store: com.xrayvpn.data.StoreFile,
+    store: StoreFile,
     busy: Boolean,
     viewModel: ProfilesViewModel,
     onAddSubscription: () -> Unit,
@@ -617,11 +832,10 @@ private fun SubscriptionsTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp)
             .navigationBarsPadding()
-            .padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = 90.dp),
     ) {
+        PageTitle(stringResource(R.string.subscriptions))
         if (store.subscriptions.isEmpty()) {
             Text(
                 stringResource(R.string.sub_empty),
@@ -633,8 +847,10 @@ private fun SubscriptionsTab(
             )
         }
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 16.dp),
         ) {
             items(store.subscriptions, key = { it.id }) { subscription ->
                 SubscriptionRow(
@@ -644,16 +860,20 @@ private fun SubscriptionsTab(
                 )
             }
         }
-        BelleAccentButton(
-            text = stringResource(R.string.add_subscription),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onAddSubscription,
-        )
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            ActionPill(
+                text = stringResource(R.string.add_subscription),
+                icon = Icons.Filled.Refresh,
+                primary = true,
+                enabled = true,
+                onClick = onAddSubscription,
+            )
+        }
     }
 }
 
 @Composable
-private fun SettingsTab(viewModel: ProfilesViewModel) {
+private fun SettingsTab(viewModel: ProfilesViewModel, onOpenLog: () -> Unit) {
     val store by viewModel.store.collectAsState()
     val settings = store.settings
 
@@ -661,34 +881,61 @@ private fun SettingsTab(viewModel: ProfilesViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp)
             .navigationBarsPadding()
-            .padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = 90.dp),
     ) {
-        SettingRow(
-            title = stringResource(R.string.block_ads),
-            subtitle = stringResource(R.string.block_ads_hint),
-            checked = settings.blockAds,
-            onChange = { value -> viewModel.updateSettings { it.copy(blockAds = value) } },
-        )
-        SettingRow(
-            title = stringResource(R.string.bypass_lan),
-            subtitle = stringResource(R.string.bypass_lan_hint),
-            checked = settings.bypassLan,
-            onChange = { value -> viewModel.updateSettings { it.copy(bypassLan = value) } },
-        )
-        SettingRow(
-            title = stringResource(R.string.ipv6),
-            subtitle = stringResource(R.string.ipv6_hint),
-            checked = settings.ipv6,
-            onChange = { value -> viewModel.updateSettings { it.copy(ipv6 = value) } },
-        )
+        PageTitle(stringResource(R.string.settings))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Column {
+                SettingRow(
+                    title = stringResource(R.string.block_ads),
+                    subtitle = stringResource(R.string.block_ads_hint),
+                    checked = settings.blockAds,
+                    onChange = { value -> viewModel.updateSettings { it.copy(blockAds = value) } },
+                )
+                DividerLine()
+                SettingRow(
+                    title = stringResource(R.string.bypass_lan),
+                    subtitle = stringResource(R.string.bypass_lan_hint),
+                    checked = settings.bypassLan,
+                    onChange = { value -> viewModel.updateSettings { it.copy(bypassLan = value) } },
+                )
+                DividerLine()
+                SettingRow(
+                    title = stringResource(R.string.ipv6),
+                    subtitle = stringResource(R.string.ipv6_hint),
+                    checked = settings.ipv6,
+                    onChange = { value -> viewModel.updateSettings { it.copy(ipv6 = value) } },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            onClick = onOpenLog,
+        ) {
+            NavRow(
+                icon = Icons.Filled.List,
+                title = stringResource(R.string.tab_log),
+                subtitle = "",
+                onClick = onOpenLog,
+            )
+        }
+
         Text(
             stringResource(R.string.core_version, CoreManager.coreVersion()),
-            color = BelleColors.TextSecondary,
+            color = BelleColors.TextMuted,
             fontSize = 12.sp,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 12.dp),
         )
     }
 }
@@ -704,20 +951,26 @@ private fun LogTab(viewModel: ProfilesViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp)
             .navigationBarsPadding()
-            .padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = 90.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BelleButton(
+        PageTitle(stringResource(R.string.tab_log))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
+            ActionPill(
                 text = stringResource(R.string.refresh),
-                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Refresh,
+                primary = true,
+                enabled = true,
                 onClick = { viewModel.loadLogs() },
             )
-            BelleButton(
+            ActionPill(
                 text = stringResource(R.string.clear),
-                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Close,
+                primary = false,
+                enabled = true,
                 onClick = { viewModel.clearLogs() },
             )
         }
@@ -726,65 +979,16 @@ private fun LogTab(viewModel: ProfilesViewModel) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(BelleColors.Row)
-                .border(1.dp, BelleColors.RowBorder, RoundedCornerShape(8.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(BelleColors.Card)
+                .border(1.dp, BelleColors.CardBorder, RoundedCornerShape(16.dp))
                 .verticalScroll(rememberScrollState())
-                .padding(10.dp),
+                .padding(12.dp),
             color = BelleColors.TextSecondary,
             fontSize = 11.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
         )
-    }
-}
-
-@Composable
-private fun ConnectButton(
-    connected: Boolean,
-    transitioning: Boolean,
-    onConnect: () -> Unit,
-    onDisconnect: () -> Unit,
-) {
-    val top = if (connected) BelleColors.RedTop else BelleColors.GreenTop
-    val bottom = if (connected) BelleColors.RedBottom else BelleColors.GreenBottom
-    val rim = if (connected) BelleColors.RedBottom else BelleColors.GreenBottom
-    Box(
-        modifier = Modifier
-            .size(120.dp)
-            .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(top, bottom)))
-            .border(4.dp, rim, CircleShape)
-            .clickable(onClick = if (connected) onDisconnect else onConnect),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(120.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.30f),
-                        0.45f to Color.Transparent,
-                    ),
-                ),
-        )
-        if (transitioning) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(44.dp),
-                color = Color.White,
-                strokeWidth = 4.dp,
-            )
-        } else {
-            Icon(
-                imageVector = if (connected) Icons.Filled.Close else Icons.Filled.PlayArrow,
-                contentDescription = if (connected) {
-                    stringResource(R.string.disconnect)
-                } else {
-                    stringResource(R.string.connect)
-                },
-                tint = Color.White,
-                modifier = Modifier.size(56.dp),
-            )
-        }
     }
 }
 
@@ -797,27 +1001,34 @@ private fun SubscriptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(BelleColors.Row)
-            .border(1.dp, BelleColors.RowBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .background(BelleColors.Card)
+            .border(1.dp, BelleColors.CardBorder, RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            Icons.Filled.List,
-            contentDescription = null,
-            tint = BelleColors.Accent,
-            modifier = Modifier.size(22.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .background(BelleColors.AccentSoft, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Refresh,
+                contentDescription = null,
+                tint = BelleColors.Accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 12.dp),
         ) {
             Text(
                 subscription.name,
                 color = BelleColors.TextPrimary,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
             )
             Text(
@@ -839,7 +1050,7 @@ private fun SubscriptionRow(
             Icon(
                 Icons.Filled.Delete,
                 contentDescription = stringResource(R.string.delete),
-                tint = BelleColors.RedTop,
+                tint = BelleColors.Red,
             )
         }
     }
@@ -858,38 +1069,28 @@ private fun ProfileRow(
     onDelete: () -> Unit,
 ) {
     val textColor = if (selected) Color.White else BelleColors.TextPrimary
-    val subTextColor = if (selected) Color.White.copy(alpha = 0.85f) else BelleColors.TextSecondary
+    val subTextColor = if (selected) Color.White.copy(alpha = 0.8f) else BelleColors.TextSecondary
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .then(
-                if (selected) {
-                    Modifier.background(
-                        Brush.verticalGradient(
-                            listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
-                        ),
-                    )
-                } else {
-                    Modifier.background(BelleColors.Row)
-                },
-            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) BelleColors.AccentDark else BelleColors.Card)
             .border(
                 1.dp,
-                if (selected) BelleColors.AccentBottom else BelleColors.RowBorder,
-                RoundedCornerShape(8.dp),
+                if (selected) BelleColors.Accent else BelleColors.CardBorder,
+                RoundedCornerShape(16.dp),
             )
             .clickable(onClick = onSelect)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(38.dp)
                 .border(
                     2.dp,
-                    if (selected) Color.White else BelleColors.Accent,
-                    CircleShape,
+                    if (selected) Color.White else BelleColors.Accent.copy(alpha = 0.6f),
+                    RoundedCornerShape(10.dp),
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -903,12 +1104,12 @@ private fun ProfileRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 12.dp),
         ) {
             Text(
                 profile.displayName,
                 color = textColor,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1002,98 +1203,6 @@ private fun ProfileMenu(
                 onClick = { expanded = false; onDelete() },
             )
         }
-    }
-}
-
-@Composable
-private fun BelleButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (enabled) {
-                    Brush.verticalGradient(listOf(Color(0xFF22304C), Color(0xFF182238)))
-                } else {
-                    Brush.verticalGradient(listOf(BelleColors.Row, BelleColors.Row))
-                },
-            )
-            .border(
-                1.dp,
-                if (enabled) BelleColors.ButtonBorder else BelleColors.RowBorder,
-                RoundedCornerShape(10.dp),
-            )
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (enabled) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(18.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.08f),
-                            1f to Color.Transparent,
-                        ),
-                    ),
-            )
-        }
-        Text(
-            text,
-            color = if (enabled) BelleColors.TextPrimary else BelleColors.DisabledText,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun BelleAccentButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
-                ),
-            )
-            .border(1.dp, BelleColors.AccentBottom, RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(20.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.25f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Text(
-            text,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -1213,14 +1322,11 @@ private fun SettingRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(BelleColors.Row)
-            .border(1.dp, BelleColors.RowBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = BelleColors.TextPrimary, fontSize = 14.sp)
+            Text(title, color = BelleColors.TextPrimary, fontSize = 15.sp)
             Text(
                 subtitle,
                 color = BelleColors.TextSecondary,
