@@ -20,6 +20,7 @@ object XrayConfigBuilder {
         bypassLan: Boolean = false,
         ipv6: Boolean = false,
         socksPort: Int = SOCKS_PORT,
+        logDir: String? = null,
     ): String {
         val inbounds = buildJsonArray {
             if (tunEnabled) {
@@ -80,7 +81,18 @@ object XrayConfigBuilder {
         }
 
         val config = buildJsonObject {
-            put("log", buildJsonObject { put("loglevel", "warning") })
+            put(
+                "log",
+                buildJsonObject {
+                    if (logDir != null) {
+                        put("access", "$logDir/access.log")
+                        put("error", "$logDir/error.log")
+                        put("loglevel", "info")
+                    } else {
+                        put("loglevel", "warning")
+                    }
+                },
+            )
             put(
                 "dns",
                 buildJsonObject {

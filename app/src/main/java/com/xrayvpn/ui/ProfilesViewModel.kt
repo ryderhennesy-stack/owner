@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,6 +42,9 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    private val _logs = MutableStateFlow("")
+    val logs: StateFlow<String> = _logs.asStateFlow()
 
     init {
         reload()
@@ -224,6 +228,49 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
     fun updateSettings(update: (AppSettings) -> AppSettings) {
         ProfileStore.updateSettings(getApplication(), update)
         reload()
+    }
+
+    fun loadLogs() {
+        viewModelScope.launch {
+            _logs.value = withContext(Dispatchers.IO) { readLogs() }
+        }
+    }
+
+    fun clearLogs() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                logDir().listFiles()?.forEach { it.delete() }
+            }
+            loadLogs()
+        }
+    }
+
+    private fun logDir(): File = File(getApplication<Application>().filesDir, "logs")
+
+    private fun readLogs(): String {
+        val coreError = CoreManager.lastError
+        val errorLog = tailFile(File(logDir(), "error.log"), 150)
+        val accessLog = tailFile(File(logDir(), "access.log"), 40)
+        val text = buildString {
+            if (coreError.isNotBlank()) appendLine("core: $coreError")
+            if (errorLog.isNotBlank()) {
+                appendLine("--- error.log ---")
+                appendLine(errorLog)
+            }
+            if (accessLog.isNotBlank()) {
+                appendLine("--- access.log ---")
+                append(accessLog)
+            }
+        }.trim()
+        return text.ifEmpty {
+            getApplication<Application>().getString(R.string.log_empty)
+        }
+    }
+
+    private fun tailFile(file: File, maxLines: Int): String = try {
+        if (!file.exists()) "" else file.readLines().takeLast(maxLines).joinToString("\n")
+    } catch (_: Exception) {
+        ""
     }
 
     fun selectedProfile(): Profile? = ProfileStore.selectedProfile(getApplication())

@@ -24,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import libv2ray.CoreCallbackHandler
+import java.io.File
 
 class XrayVpnService : VpnService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -96,12 +97,16 @@ class XrayVpnService : VpnService() {
             tunInterface = fd
 
             CoreManager.initEnv(this)
+            val logDir = File(filesDir, "logs").apply { mkdirs() }
+            File(logDir, "access.log").delete()
+            File(logDir, "error.log").delete()
             val config = XrayConfigBuilder.build(
                 profile,
                 tunEnabled = true,
                 blockAds = settings.blockAds,
                 bypassLan = settings.bypassLan,
                 ipv6 = settings.ipv6,
+                logDir = logDir.absolutePath,
             )
             if (!CoreManager.start(config, fd.fd, callback)) {
                 val detail = CoreManager.lastError
@@ -142,7 +147,8 @@ class XrayVpnService : VpnService() {
     }
 
     private fun disconnect() {
-        VpnStateBus.set(VpnState.Disconnecting)
+        val isError = VpnStateBus.state.value is VpnState.Error
+        if (!isError) VpnStateBus.set(VpnState.Disconnecting)
         CoreManager.stop()
         try {
             tunInterface?.close()
@@ -152,7 +158,9 @@ class XrayVpnService : VpnService() {
         currentProfile = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
-        VpnStateBus.set(VpnState.Idle)
+        if (!isError && VpnStateBus.state.value !is VpnState.Error) {
+            VpnStateBus.set(VpnState.Idle)
+        }
     }
 
     private fun startVpnForeground(text: String) {

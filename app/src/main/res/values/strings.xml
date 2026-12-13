@@ -43,6 +43,11 @@
     <string name="timeout">timeout</string>
     <string name="ms_format">%1$d ms</string>
     <string name="servers">Servers</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_log">Log</string>
+    <string name="log_empty">Log is empty. Connect to VPN, then refresh.</string>
+    <string name="clear">Clear</string>
+    <string name="selected_server">Selected server</string>
     <string name="speed">Speed</string>
     <string name="speed_na">n/a</string>
     <string name="mbps_format">%1$s Mbps</string>
