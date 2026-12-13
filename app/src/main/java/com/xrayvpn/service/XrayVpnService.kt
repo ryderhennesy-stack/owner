@@ -86,6 +86,7 @@ class XrayVpnService : VpnService() {
             VpnStateBus.set(VpnState.Connecting)
             currentProfile = profile
 
+            val settings = ProfileStore.load(this).settings
             val fd = establishTun(settings) ?: run {
                 VpnStateBus.set(VpnState.Error(getString(R.string.error_vpn_permission)))
                 stopSelf()
@@ -94,7 +95,6 @@ class XrayVpnService : VpnService() {
             tunInterface = fd
 
             CoreManager.initEnv(this)
-            val settings = ProfileStore.load(this).settings
             val config = XrayConfigBuilder.build(
                 profile,
                 tunEnabled = true,

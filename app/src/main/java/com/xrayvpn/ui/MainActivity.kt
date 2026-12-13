@@ -25,15 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -176,7 +175,7 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = { viewModel.pingAll() }, enabled = !busy) {
-                        Icon(Icons.Filled.Speed, contentDescription = stringResource(R.string.ping_all))
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.ping_all))
                     }
                     IconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
@@ -351,7 +350,7 @@ private fun StatusCard(
                     )
                 } else {
                     Icon(
-                        imageVector = if (connected) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        imageVector = if (connected) Icons.Filled.Close else Icons.Filled.PlayArrow,
                         contentDescription = if (connected) {
                             stringResource(R.string.disconnect)
                         } else {
@@ -388,7 +387,7 @@ private fun SubscriptionRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.Filled.Link,
+                Icons.Filled.List,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
