@@ -33,6 +33,9 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
     private val _delays = MutableStateFlow<Map<String, Long>>(emptyMap())
     val delays: StateFlow<Map<String, Long>> = _delays.asStateFlow()
 
+    private val _speeds = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val speeds: StateFlow<Map<String, Long>> = _speeds.asStateFlow()
+
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
@@ -169,6 +172,43 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun speedTest(profile: Profile) {
+        viewModelScope.launch {
+            _speeds.value = _speeds.value + (profile.id to PENDING)
+            val speed = withContext(Dispatchers.IO) {
+                val port = SPEED_BASE_PORT
+                val config = XrayConfigBuilder.build(profile, tunEnabled = false, socksPort = port)
+                CoreManager.measureSpeed(config, port, SPEED_URL)
+            }
+            _speeds.value = _speeds.value + (profile.id to speed)
+        }
+    }
+
+    fun speedAll() {
+        val profiles = _store.value.profiles
+        if (profiles.isEmpty()) return
+        viewModelScope.launch {
+            _busy.value = true
+            try {
+                profiles.forEach { _speeds.value = _speeds.value + (it.id to PENDING) }
+                val results = profiles.mapIndexed { index, profile ->
+                    async(Dispatchers.IO) {
+                        val port = SPEED_BASE_PORT + 1 + index
+                        val config = XrayConfigBuilder.build(
+                            profile,
+                            tunEnabled = false,
+                            socksPort = port,
+                        )
+                        profile.id to CoreManager.measureSpeed(config, port, SPEED_URL)
+                    }
+                }.awaitAll()
+                _speeds.value = _speeds.value + results
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
     fun shareLink(profile: Profile): String? = ShareLink.toLink(profile)
 
     fun remove(id: String) {
@@ -211,6 +251,8 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val TEST_URL = "https://www.gstatic.com/generate_204"
+        private const val SPEED_URL = "https://speed.cloudflare.com/__down?bytes=20000000"
+        private const val SPEED_BASE_PORT = 10900
         const val PENDING = -2L
     }
 }

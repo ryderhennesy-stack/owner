@@ -126,4 +126,59 @@ class XrayConfigBuilderTest {
             },
         )
     }
+
+    @Test
+    fun `dns outbound and dns routing rule present when tun enabled`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = true),
+        ).jsonObject
+        val outbounds = config["outbounds"]!!.jsonArray
+        assertTrue(
+            outbounds.any {
+                it.jsonObject["tag"]!!.jsonPrimitive.content == "dns-out" &&
+                    it.jsonObject["protocol"]!!.jsonPrimitive.content == "dns"
+            },
+        )
+        val rules = config["routing"]!!.jsonObject["rules"]!!.jsonArray
+        assertTrue(
+            rules.any {
+                it.jsonObject["outboundTag"]!!.jsonPrimitive.content == "dns-out" &&
+                    it.jsonObject["port"]!!.jsonPrimitive.content == "53" &&
+                    it.jsonObject["inboundTag"]!!.jsonArray.any { t -> t.jsonPrimitive.content == "tun" }
+            },
+        )
+    }
+
+    @Test
+    fun `dns section with ipv4 query strategy by default`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false),
+        ).jsonObject
+        val dns = config["dns"]!!.jsonObject
+        assertEquals("UseIPv4", dns["queryStrategy"]!!.jsonPrimitive.content)
+        val servers = dns["servers"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertTrue("1.1.1.1" in servers)
+        assertTrue("localhost" !in servers)
+    }
+
+    @Test
+    fun `bypass lan adds localhost dns server and ipv6 enables UseIP`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false, bypassLan = true, ipv6 = true),
+        ).jsonObject
+        val dns = config["dns"]!!.jsonObject
+        assertEquals("UseIP", dns["queryStrategy"]!!.jsonPrimitive.content)
+        val servers = dns["servers"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals("localhost", servers.first())
+    }
+
+    @Test
+    fun `socks port override for speed test instance`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false, socksPort = 10901),
+        ).jsonObject
+        val socks = config["inbounds"]!!.jsonArray
+            .first { it.jsonObject["protocol"]!!.jsonPrimitive.content == "socks" }.jsonObject
+        assertEquals(10901, socks["port"]!!.jsonPrimitive.content.toInt())
+    }
 }

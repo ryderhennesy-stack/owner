@@ -60,6 +60,7 @@ class XrayVpnService : VpnService() {
                 return START_NOT_STICKY
             }
             else -> {
+                startVpnForeground(getString(R.string.connecting))
                 scope.launch { connect() }
                 return START_STICKY
             }
@@ -100,13 +101,20 @@ class XrayVpnService : VpnService() {
                 tunEnabled = true,
                 blockAds = settings.blockAds,
                 bypassLan = settings.bypassLan,
+                ipv6 = settings.ipv6,
             )
             if (!CoreManager.start(config, fd.fd, callback)) {
-                VpnStateBus.set(VpnState.Error(getString(R.string.error_core_start)))
+                val detail = CoreManager.lastError
+                VpnStateBus.set(
+                    VpnState.Error(
+                        if (detail.isBlank()) getString(R.string.error_core_start)
+                        else getString(R.string.error_core_start) + ": " + detail
+                    ),
+                )
                 disconnect()
                 return
             }
-            startVpnForeground(profile)
+            startVpnForeground(getString(R.string.notification_connected, profile.displayName))
             VpnStateBus.set(VpnState.Connected(profile.displayName))
         } catch (e: Exception) {
             VpnStateBus.set(VpnState.Error(e.message ?: e.javaClass.simpleName))
@@ -147,7 +155,7 @@ class XrayVpnService : VpnService() {
         VpnStateBus.set(VpnState.Idle)
     }
 
-    private fun startVpnForeground(profile: Profile) {
+    private fun startVpnForeground(text: String) {
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
@@ -157,7 +165,7 @@ class XrayVpnService : VpnService() {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.notification_connected, profile.displayName))
+            .setContentText(text)
             .setOngoing(true)
             .setContentIntent(contentIntent)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)

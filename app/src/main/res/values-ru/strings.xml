@@ -42,6 +42,10 @@
     <string name="ipv6_hint">Маршрутизировать IPv6 через VPN</string>
     <string name="timeout">таймаут</string>
     <string name="ms_format">%1$d мс</string>
+    <string name="servers">Серверы</string>
+    <string name="speed">Скорость</string>
+    <string name="speed_na">н/д</string>
+    <string name="mbps_format">%1$s Мбит/с</string>
     <string name="done">Готово</string>
     <string name="core_version">Ядро Xray: %1$s</string>
 </resources>

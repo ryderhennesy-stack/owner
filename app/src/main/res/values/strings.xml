@@ -42,6 +42,10 @@
     <string name="ipv6_hint">Route IPv6 traffic through VPN</string>
     <string name="timeout">timeout</string>
     <string name="ms_format">%1$d ms</string>
+    <string name="servers">Servers</string>
+    <string name="speed">Speed</string>
+    <string name="speed_na">n/a</string>
+    <string name="mbps_format">%1$s Mbps</string>
     <string name="done">Done</string>
     <string name="core_version">Xray core: %1$s</string>
 </resources>

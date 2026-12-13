@@ -18,6 +18,8 @@ object XrayConfigBuilder {
         tunEnabled: Boolean,
         blockAds: Boolean = false,
         bypassLan: Boolean = false,
+        ipv6: Boolean = false,
+        socksPort: Int = SOCKS_PORT,
     ): String {
         val inbounds = buildJsonArray {
             if (tunEnabled) {
@@ -41,7 +43,7 @@ object XrayConfigBuilder {
                 buildJsonObject {
                     put("tag", "socks-in")
                     put("listen", "127.0.0.1")
-                    put("port", SOCKS_PORT)
+                    put("port", socksPort)
                     put("protocol", "socks")
                     put("settings", buildJsonObject { put("udp", true); put("auth", "noauth") })
                     put(
@@ -69,25 +71,64 @@ object XrayConfigBuilder {
                     put("protocol", "blackhole")
                 },
             )
+            add(
+                buildJsonObject {
+                    put("tag", "dns-out")
+                    put("protocol", "dns")
+                },
+            )
         }
 
         val config = buildJsonObject {
             put("log", buildJsonObject { put("loglevel", "warning") })
+            put(
+                "dns",
+                buildJsonObject {
+                    put("queryStrategy", if (ipv6) "UseIP" else "UseIPv4")
+                    put(
+                        "servers",
+                        JsonArray(
+                            buildList {
+                                if (bypassLan) add(JsonPrimitive("localhost"))
+                                add(JsonPrimitive("1.1.1.1"))
+                                add(JsonPrimitive("8.8.8.8"))
+                            },
+                        ),
+                    )
+                },
+            )
             put("inbounds", inbounds)
             put("outbounds", outbounds)
             put(
                 "routing",
                 buildJsonObject {
                     put("domainStrategy", "AsIs")
-                    put("rules", buildRoutingRules(blockAds, bypassLan))
+                    put("rules", buildRoutingRules(tunEnabled, blockAds, bypassLan))
                 },
             )
         }
         return json.encodeToString(JsonObject.serializer(), config)
     }
 
-    private fun buildRoutingRules(blockAds: Boolean, bypassLan: Boolean): JsonArray =
+    private fun buildRoutingRules(
+        tunEnabled: Boolean,
+        blockAds: Boolean,
+        bypassLan: Boolean,
+    ): JsonArray =
         buildJsonArray {
+            if (tunEnabled) {
+                add(
+                    buildJsonObject {
+                        put("type", "field")
+                        put(
+                            "inboundTag",
+                            JsonArray(listOf(JsonPrimitive("tun"))),
+                        )
+                        put("port", "53")
+                        put("outboundTag", "dns-out")
+                    },
+                )
+            }
             if (blockAds) {
                 add(
                     buildJsonObject {
