@@ -39,4 +39,27 @@ class SubscriptionParserTest {
         assertEquals(emptyList<String>(), SubscriptionParser.parse("<html>error</html>"))
         assertEquals(emptyList<String>(), SubscriptionParser.parse(""))
     }
+
+    @Test
+    fun `parses url-safe base64 without padding`() {
+        val raw = "vless://uuid@example.com:443#S1\ntrojan://pass@t.example.com:443#S2\n"
+        val b64 = java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(raw.toByteArray(Charsets.UTF_8))
+        val links = SubscriptionParser.parse(b64)
+        assertEquals(2, links.size)
+    }
+
+    @Test
+    fun `strips byte order mark`() {
+        val body = "\uFEFF" + b64("vless://uuid@example.com:443#S1\n")
+        val links = SubscriptionParser.parse(body)
+        assertEquals(1, links.size)
+    }
+
+    @Test
+    fun `parses crlf separated body`() {
+        val body = "vless://uuid@example.com:443#S1\r\ntrojan://pass@t.example.com:443#S2\r\n"
+        val links = SubscriptionParser.parse(body)
+        assertEquals(2, links.size)
+    }
 }

@@ -71,8 +71,13 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun addSubscription(url: String, name: String) {
-        val trimmedUrl = url.trim()
-        if (!trimmedUrl.startsWith("http://") && !trimmedUrl.startsWith("https://")) {
+        val raw = url.trim().replace(Regex("\\s"), "")
+        val trimmedUrl = if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
+            "https://$raw"
+        } else {
+            raw
+        }
+        if (trimmedUrl.length < 12) {
             _message.value = getApplication<Application>().getString(R.string.invalid_link)
             return
         }
@@ -276,18 +281,34 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
     fun selectedProfile(): Profile? = ProfileStore.selectedProfile(getApplication())
 
     private fun fetchUrl(url: String): String {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        try {
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
-            conn.instanceFollowRedirects = true
-            conn.setRequestProperty("User-Agent", "XrayVPN/0.2.0")
-            val code = conn.responseCode
-            if (code !in 200..299) throw IOException("HTTP $code")
-            return conn.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            conn.disconnect()
+        var current = url
+        repeat(4) {
+            val conn = URL(current).openConnection() as HttpURLConnection
+            try {
+                conn.connectTimeout = 15000
+                conn.readTimeout = 15000
+                conn.instanceFollowRedirects = false
+                conn.setRequestProperty("User-Agent", "v2rayNG/1.9.16")
+                conn.setRequestProperty("Accept-Encoding", "gzip")
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val location = conn.getHeaderField("Location")
+                        ?: throw IOException("HTTP $code without Location")
+                    current = URL(URL(current), location.trim()).toString()
+                    return@repeat
+                }
+                if (code !in 200..299) throw IOException("HTTP $code")
+                val stream = if ("gzip".equals(conn.contentEncoding, ignoreCase = true)) {
+                    java.util.zip.GZIPInputStream(conn.inputStream)
+                } else {
+                    conn.inputStream
+                }
+                return stream.bufferedReader().use { it.readText() }
+            } finally {
+                conn.disconnect()
+            }
         }
+        throw IOException("too many redirects")
     }
 
     private fun hostOf(url: String): String = try {

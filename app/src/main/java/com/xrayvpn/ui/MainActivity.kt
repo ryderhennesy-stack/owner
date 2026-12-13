@@ -187,7 +187,11 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BelleColors.Background),
+            .background(
+                Brush.verticalGradient(
+                    listOf(BelleColors.BackgroundTop, BelleColors.BackgroundBottom),
+                ),
+            ),
     ) {
         Column(
             modifier = Modifier
@@ -268,30 +272,52 @@ private fun BelleHeader(
     pingEnabled: Boolean,
     onPingAll: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(BelleColors.Header)
-            .border(1.dp, BelleColors.PanelBorder)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(R.string.app_name),
+    Column {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp),
-            color = BelleColors.TextPrimary,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        IconButton(onClick = onPingAll, enabled = pingEnabled) {
-            Icon(
-                Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.ping_all),
-                tint = if (pingEnabled) BelleColors.Accent else BelleColors.DisabledText,
+                .fillMaxWidth()
+                .background(BelleColors.Header)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 10.dp)
+                    .size(12.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
+                        ),
+                        CircleShape,
+                    ),
             )
+            Text(
+                stringResource(R.string.app_name),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp),
+                color = BelleColors.TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            IconButton(onClick = onPingAll, enabled = pingEnabled) {
+                Icon(
+                    Icons.Filled.Refresh,
+                    contentDescription = stringResource(R.string.ping_all),
+                    tint = if (pingEnabled) BelleColors.Accent else BelleColors.DisabledText,
+                )
+            }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
+                    ),
+                ),
+        )
     }
 }
 
@@ -307,41 +333,40 @@ private fun BelleTabs(selected: Int, onSelect: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(BelleColors.TabBar)
-            .border(1.dp, BelleColors.PanelBorder),
+            .border(1.dp, BelleColors.PanelBorder, RoundedCornerShape(14.dp))
+            .padding(4.dp),
     ) {
         titles.forEachIndexed { index, title ->
             val isSelected = index == selected
-            Column(
+            Box(
                 modifier = Modifier
                     .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .then(
+                        if (isSelected) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
+                                ),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     title,
-                    color = if (isSelected) BelleColors.TextPrimary else BelleColors.TabInactive,
+                    color = if (isSelected) Color.White else BelleColors.TabInactive,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .fillMaxWidth(0.7f)
-                        .height(3.dp)
-                        .background(
-                            if (isSelected) {
-                                Brush.horizontalGradient(
-                                    listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
-                                )
-                            } else {
-                                Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                            },
-                            RoundedCornerShape(2.dp),
-                        ),
                 )
             }
         }
@@ -396,11 +421,11 @@ private fun HomeTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 20.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .padding(top = 16.dp)
+                .clip(RoundedCornerShape(14.dp))
                 .background(BelleColors.Panel)
-                .border(1.dp, BelleColors.PanelBorder, RoundedCornerShape(10.dp))
-                .padding(20.dp),
+                .border(1.dp, BelleColors.PanelBorder, RoundedCornerShape(14.dp))
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -728,7 +753,7 @@ private fun ConnectButton(
             .size(120.dp)
             .clip(CircleShape)
             .background(Brush.verticalGradient(listOf(top, bottom)))
-            .border(3.dp, rim, CircleShape)
+            .border(4.dp, rim, CircleShape)
             .clickable(onClick = if (connected) onDisconnect else onConnect),
         contentAlignment = Alignment.Center,
     ) {
@@ -937,8 +962,8 @@ private fun MetricChip(text: String, color: Color) {
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
-            .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .background(color.copy(alpha = 0.14f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }
 
@@ -989,17 +1014,36 @@ private fun BelleButton(
 ) {
     Box(
         modifier = modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (enabled) BelleColors.ButtonBg else BelleColors.Row)
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (enabled) {
+                    Brush.verticalGradient(listOf(Color(0xFF22304C), Color(0xFF182238)))
+                } else {
+                    Brush.verticalGradient(listOf(BelleColors.Row, BelleColors.Row))
+                },
+            )
             .border(
                 1.dp,
                 if (enabled) BelleColors.ButtonBorder else BelleColors.RowBorder,
-                RoundedCornerShape(8.dp),
+                RoundedCornerShape(10.dp),
             )
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        if (enabled) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(18.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.08f),
+                            1f to Color.Transparent,
+                        ),
+                    ),
+            )
+        }
         Text(
             text,
             color = if (enabled) BelleColors.TextPrimary else BelleColors.DisabledText,
@@ -1020,17 +1064,28 @@ private fun BelleAccentButton(
 ) {
     Box(
         modifier = modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(BelleColors.AccentTop, BelleColors.AccentBottom),
                 ),
             )
-            .border(1.dp, BelleColors.AccentBottom, RoundedCornerShape(8.dp))
+            .border(1.dp, BelleColors.AccentBottom, RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(20.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.25f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
         Text(
             text,
             color = Color.White,

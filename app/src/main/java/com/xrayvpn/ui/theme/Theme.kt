@@ -6,28 +6,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object BelleColors {
-    val Background = Color(0xFF0F0F0F)
-    val Header = Color(0xFF0A0A0A)
-    val TabBar = Color(0xFF161616)
-    val Panel = Color(0xFF1E1E1E)
-    val PanelBorder = Color(0xFF3A3A3A)
-    val Row = Color(0xFF191919)
-    val RowBorder = Color(0xFF2E2E2E)
-    val AccentTop = Color(0xFF2B8BD6)
-    val AccentBottom = Color(0xFF1465A8)
-    val Accent = Color(0xFF2489D8)
-    val GreenTop = Color(0xFF5FBE5F)
-    val GreenBottom = Color(0xFF2E7D32)
-    val RedTop = Color(0xFFE0665F)
-    val RedBottom = Color(0xFFA32C28)
-    val TextPrimary = Color(0xFFFAFAFA)
-    val TextSecondary = Color(0xFF9E9E9E)
-    val TabInactive = Color(0xFF8A8A8A)
-    val ChipOk = Color(0xFF8FE07F)
-    val ChipFail = Color(0xFFFFB3AB)
-    val DisabledText = Color(0xFF666666)
-    val ButtonBg = Color(0xFF262626)
-    val ButtonBorder = Color(0xFF454545)
+    val BackgroundTop = Color(0xFF0D1420)
+    val BackgroundBottom = Color(0xFF080C13)
+    val Header = Color(0xFF101A2A)
+    val TabBar = Color(0xFF101824)
+    val Panel = Color(0xFF151F2E)
+    val PanelBorder = Color(0xFF26344A)
+    val Row = Color(0xFF131C29)
+    val RowBorder = Color(0xFF243248)
+    val AccentTop = Color(0xFF35A7E8)
+    val AccentBottom = Color(0xFF1668B8)
+    val Accent = Color(0xFF2E9BE0)
+    val GreenTop = Color(0xFF43C978)
+    val GreenBottom = Color(0xFF1E9E52)
+    val RedTop = Color(0xFFEF6A63)
+    val RedBottom = Color(0xFFC03630)
+    val TextPrimary = Color(0xFFF2F6FA)
+    val TextSecondary = Color(0xFF8FA0B5)
+    val TabInactive = Color(0xFF6C7D93)
+    val ChipOk = Color(0xFF6FE0A0)
+    val ChipFail = Color(0xFFFF9E97)
+    val DisabledText = Color(0xFF55647A)
+    val ButtonBg = Color(0xFF1B2740)
+    val ButtonBorder = Color(0xFF31456B)
 }
 
 private val BelleScheme = darkColorScheme(
@@ -37,7 +38,7 @@ private val BelleScheme = darkColorScheme(
     onPrimaryContainer = Color.White,
     secondary = Color(0xFF4A7BA6),
     onSecondary = Color.White,
-    background = BelleColors.Background,
+    background = BelleColors.BackgroundBottom,
     onBackground = BelleColors.TextPrimary,
     surface = BelleColors.Panel,
     onSurface = BelleColors.TextPrimary,
