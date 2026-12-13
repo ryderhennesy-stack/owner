@@ -13,7 +13,12 @@ object XrayConfigBuilder {
     const val SOCKS_PORT = 10808
     private val json = Json { prettyPrint = false }
 
-    fun build(profile: Profile, tunEnabled: Boolean): String {
+    fun build(
+        profile: Profile,
+        tunEnabled: Boolean,
+        blockAds: Boolean = false,
+        bypassLan: Boolean = false,
+    ): String {
         val inbounds = buildJsonArray {
             if (tunEnabled) {
                 add(
@@ -74,12 +79,40 @@ object XrayConfigBuilder {
                 "routing",
                 buildJsonObject {
                     put("domainStrategy", "AsIs")
-                    put("rules", JsonArray(emptyList()))
+                    put("rules", buildRoutingRules(blockAds, bypassLan))
                 },
             )
         }
         return json.encodeToString(JsonObject.serializer(), config)
     }
+
+    private fun buildRoutingRules(blockAds: Boolean, bypassLan: Boolean): JsonArray =
+        buildJsonArray {
+            if (blockAds) {
+                add(
+                    buildJsonObject {
+                        put("type", "field")
+                        put("outboundTag", "block")
+                        put(
+                            "domain",
+                            JsonArray(listOf(JsonPrimitive("geosite:category-ads-all"))),
+                        )
+                    },
+                )
+            }
+            if (bypassLan) {
+                add(
+                    buildJsonObject {
+                        put("type", "field")
+                        put("outboundTag", "direct")
+                        put(
+                            "ip",
+                            JsonArray(listOf(JsonPrimitive("geoip:private"))),
+                        )
+                    },
+                )
+            }
+        }
 
     private fun buildOutbound(p: Profile) = buildJsonObject {
         put("tag", "proxy")

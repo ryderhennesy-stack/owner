@@ -9,6 +9,8 @@ import libv2ray.Libv2ray
 import java.util.concurrent.atomic.AtomicBoolean
 
 object CoreManager {
+    const val DELAY_FAILED = -1L
+
     private val envInitialized = AtomicBoolean(false)
 
     @Volatile
@@ -34,6 +36,12 @@ object CoreManager {
         Libv2ray.checkVersionX()
     } catch (_: Exception) {
         "unknown"
+    }
+
+    fun measureOutboundDelay(config: String, testUrl: String): Long = try {
+        Libv2ray.measureOutboundDelay(config, testUrl)
+    } catch (_: Exception) {
+        DELAY_FAILED
     }
 
     fun start(configJson: String, tunFd: Int, callback: CoreCallbackHandler): Boolean {

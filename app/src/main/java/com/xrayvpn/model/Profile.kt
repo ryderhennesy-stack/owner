@@ -27,6 +27,7 @@ data class Profile(
     val host: String? = null,
     val path: String? = null,
     val serviceName: String? = null,
+    val subscriptionId: String? = null,
 ) {
     val displayName: String
         get() = remark.ifBlank { "$address:$port" }

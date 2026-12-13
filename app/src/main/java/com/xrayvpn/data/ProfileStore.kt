@@ -8,9 +8,25 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 @Serializable
+data class Subscription(
+    val id: String,
+    val name: String,
+    val url: String,
+)
+
+@Serializable
+data class AppSettings(
+    val blockAds: Boolean = false,
+    val bypassLan: Boolean = false,
+    val ipv6: Boolean = false,
+)
+
+@Serializable
 data class StoreFile(
     val profiles: List<Profile> = emptyList(),
     val selectedId: String? = null,
+    val subscriptions: List<Subscription> = emptyList(),
+    val settings: AppSettings = AppSettings(),
 )
 
 object ProfileStore {
@@ -52,6 +68,33 @@ object ProfileStore {
     }
 
     @Synchronized
+    fun upsertSubscription(
+        context: Context,
+        subscription: Subscription,
+        profiles: List<Profile>,
+    ) {
+        val store = load(context)
+        val subscriptions = store.subscriptions.filter { it.id != subscription.id } + subscription
+        val kept = store.profiles.filter { it.subscriptionId != subscription.id }
+        save(context, store.copy(subscriptions = subscriptions, profiles = kept + profiles))
+    }
+
+    @Synchronized
+    fun removeSubscription(context: Context, id: String) {
+        val store = load(context)
+        save(
+            context,
+            store.copy(
+                subscriptions = store.subscriptions.filter { it.id != id },
+                profiles = store.profiles.filter { it.subscriptionId != id },
+                selectedId = store.selectedId?.takeIf { selected ->
+                    store.profiles.none { it.id == selected && it.subscriptionId == id }
+                },
+            ),
+        )
+    }
+
+    @Synchronized
     fun remove(context: Context, id: String) {
         val store = load(context)
         save(
@@ -67,6 +110,12 @@ object ProfileStore {
     fun select(context: Context, id: String?) {
         val store = load(context)
         save(context, store.copy(selectedId = id))
+    }
+
+    @Synchronized
+    fun updateSettings(context: Context, update: (AppSettings) -> AppSettings) {
+        val store = load(context)
+        save(context, store.copy(settings = update(store.settings)))
     }
 
     @Synchronized

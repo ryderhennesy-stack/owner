@@ -85,4 +85,45 @@ class XrayConfigBuilderTest {
         assertEquals("127.0.0.1", socks["listen"]!!.jsonPrimitive.content)
         assertEquals(XrayConfigBuilder.SOCKS_PORT, socks["port"]!!.jsonPrimitive.content.toInt())
     }
+
+    @Test
+    fun `block ads rule emitted when enabled`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false, blockAds = true),
+        ).jsonObject
+        val rules = config["routing"]!!.jsonObject["rules"]!!.jsonArray
+        assertTrue(
+            rules.any {
+                it.jsonObject["outboundTag"]!!.jsonPrimitive.content == "block" &&
+                    it.jsonObject["domain"]!!.jsonArray.any { d -> d.jsonPrimitive.content == "geosite:category-ads-all" }
+            },
+        )
+    }
+
+    @Test
+    fun `block ads rule absent when disabled`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false, blockAds = false),
+        ).jsonObject
+        val rules = config["routing"]!!.jsonObject["rules"]!!.jsonArray
+        assertTrue(
+            rules.none {
+                it.jsonObject["outboundTag"]!!.jsonPrimitive.content == "block"
+            },
+        )
+    }
+
+    @Test
+    fun `bypass lan rule emitted when enabled`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false, bypassLan = true),
+        ).jsonObject
+        val rules = config["routing"]!!.jsonObject["rules"]!!.jsonArray
+        assertTrue(
+            rules.any {
+                it.jsonObject["outboundTag"]!!.jsonPrimitive.content == "direct" &&
+                    it.jsonObject["ip"]!!.jsonArray.any { d -> d.jsonPrimitive.content == "geoip:private" }
+            },
+        )
+    }
 }

@@ -86,7 +86,7 @@ class XrayVpnService : VpnService() {
             VpnStateBus.set(VpnState.Connecting)
             currentProfile = profile
 
-            val fd = establishTun() ?: run {
+            val fd = establishTun(settings) ?: run {
                 VpnStateBus.set(VpnState.Error(getString(R.string.error_vpn_permission)))
                 stopSelf()
                 return
@@ -94,7 +94,13 @@ class XrayVpnService : VpnService() {
             tunInterface = fd
 
             CoreManager.initEnv(this)
-            val config = XrayConfigBuilder.build(profile, tunEnabled = true)
+            val settings = ProfileStore.load(this).settings
+            val config = XrayConfigBuilder.build(
+                profile,
+                tunEnabled = true,
+                blockAds = settings.blockAds,
+                bypassLan = settings.bypassLan,
+            )
             if (!CoreManager.start(config, fd.fd, callback)) {
                 VpnStateBus.set(VpnState.Error(getString(R.string.error_core_start)))
                 disconnect()
@@ -108,7 +114,7 @@ class XrayVpnService : VpnService() {
         }
     }
 
-    private fun establishTun(): ParcelFileDescriptor? {
+    private fun establishTun(settings: com.xrayvpn.data.AppSettings): ParcelFileDescriptor? {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(8500)
@@ -116,6 +122,10 @@ class XrayVpnService : VpnService() {
             .addRoute("0.0.0.0", 0)
             .addDnsServer("1.1.1.1")
             .addDnsServer("8.8.8.8")
+        if (settings.ipv6) {
+            builder.addAddress("fdfe:dcba:9876::1", 126)
+            builder.addRoute("::", 0)
+        }
         try {
             builder.addDisallowedApplication(packageName)
         } catch (_: Exception) {
