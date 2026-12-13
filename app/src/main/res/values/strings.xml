@@ -44,6 +44,7 @@
     <string name="ms_format">%1$d ms</string>
     <string name="servers">Servers</string>
     <string name="tab_home">Home</string>
+    <string name="tab_servers">Servers</string>
     <string name="tab_log">Log</string>
     <string name="log_empty">Log is empty. Connect to VPN, then refresh.</string>
     <string name="clear">Clear</string>

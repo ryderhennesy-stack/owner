@@ -44,6 +44,7 @@
     <string name="ms_format">%1$d мс</string>
     <string name="servers">Серверы</string>
     <string name="tab_home">Главная</string>
+    <string name="tab_servers">Серверы</string>
     <string name="tab_log">Журнал</string>
     <string name="log_empty">Журнал пуст. Подключитесь к VPN и обновите.</string>
     <string name="clear">Очистить</string>
