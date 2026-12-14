@@ -7,6 +7,10 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
+import com.xrayvpn.data.ProfileStore
+import com.xrayvpn.service.VpnState
+import com.xrayvpn.service.VpnStateBus
+import com.xrayvpn.service.XrayVpnService
 import go.Seq
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,12 +49,12 @@ class XrayApplication : Application() {
     private suspend fun maybeAutoConnect() {
         try {
             val settings = withContext(Dispatchers.IO) {
-                com.xrayvpn.data.ProfileStore.loadSettings(this@XrayApplication)
+                ProfileStore.loadSettings(this@XrayApplication)
             }
             if (!settings.autoConnectWifi) return
-            if (VpnStateBus.state.value !is com.xrayvpn.service.VpnState.Idle) return
+            if (VpnStateBus.state.value !is VpnState.Idle) return
             if (VpnService.prepare(this@XrayApplication) != null) return
-            com.xrayvpn.service.XrayVpnService.start(this@XrayApplication)
+            XrayVpnService.start(this@XrayApplication)
         } catch (_: Exception) {
         }
     }

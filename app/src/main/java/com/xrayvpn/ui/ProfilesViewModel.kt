@@ -247,7 +247,7 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
                 val pm = getApplication<Application>().packageManager
                 try {
                     pm.getInstalledApplications(0)
-                        .filter { it.launchable }
+                        .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
                         .mapNotNull { info ->
                             try {
                                 AppInfo(
