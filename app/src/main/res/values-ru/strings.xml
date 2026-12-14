@@ -82,4 +82,7 @@
     <string name="protocol_label">Протокол: %1$s</string>
     <string name="save">Сохранить</string>
     <string name="apps_count">Приложений выбрано: %1$d</string>
+    <string name="protected_status">Защищено</string>
+    <string name="unprotected_status">Не защищено</string>
+    <string name="tap_to_connect">Нажмите на круг, чтобы подключиться</string>
 </resources>

@@ -82,4 +82,7 @@
     <string name="protocol_label">Protocol: %1$s</string>
     <string name="save">Save</string>
     <string name="apps_count">%1$d apps selected</string>
+    <string name="protected_status">Protected</string>
+    <string name="unprotected_status">Not protected</string>
+    <string name="tap_to_connect">Tap the circle to connect</string>
 </resources>

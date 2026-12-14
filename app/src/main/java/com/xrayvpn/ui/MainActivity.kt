@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -389,56 +390,45 @@ private fun HomeTab(
     onGoLog: () -> Unit,
     onGoSettings: () -> Unit,
 ) {
-    val statusLine: String
-    val statusColor: Color
     var connected = false
-    when (vpnState) {
+    val stateColor = when (vpnState) {
         is VpnState.Connected -> {
-            statusLine = stringResource(R.string.connected_to, vpnState.remark)
-            statusColor = BelleColors.Green
             connected = true
+            BelleColors.Green
         }
-        VpnState.Connecting -> {
-            statusLine = stringResource(R.string.connecting)
-            statusColor = BelleColors.Warn
-        }
-        VpnState.Disconnecting -> {
-            statusLine = stringResource(R.string.disconnecting)
-            statusColor = BelleColors.Warn
-        }
-        is VpnState.Error -> {
-            statusLine = stringResource(R.string.error, vpnState.message)
-            statusColor = BelleColors.Red
-        }
-        VpnState.Idle -> {
-            statusLine = stringResource(R.string.disconnected)
-            statusColor = BelleColors.TextSecondary
-        }
+        VpnState.Connecting -> BelleColors.Warn
+        VpnState.Disconnecting -> BelleColors.Warn
+        is VpnState.Error -> BelleColors.Red
+        VpnState.Idle -> BelleColors.Accent
     }
     val bigText: String
     val subText: String
     var bigColor = BelleColors.TextPrimary
     when (vpnState) {
         is VpnState.Connected -> {
-            bigText = stringResource(R.string.connected_to, vpnState.remark)
-            subText = stringResource(R.string.connection_hint)
+            bigText = stringResource(R.string.protected_status)
+            subText = stringResource(R.string.connected_to, vpnState.remark)
+            bigColor = BelleColors.Green
         }
         is VpnState.Error -> {
-            bigText = stringResource(R.string.retry)
+            bigText = stringResource(R.string.unprotected_status)
             subText = vpnState.message
             bigColor = BelleColors.Red
         }
         VpnState.Connecting -> {
             bigText = stringResource(R.string.connecting)
             subText = stringResource(R.string.connection_hint)
+            bigColor = BelleColors.Warn
         }
         VpnState.Disconnecting -> {
             bigText = stringResource(R.string.disconnecting)
             subText = stringResource(R.string.connection_hint)
+            bigColor = BelleColors.Warn
         }
         VpnState.Idle -> {
-            bigText = stringResource(R.string.disconnected)
-            subText = stringResource(R.string.connection_hint)
+            bigText = stringResource(R.string.unprotected_status)
+            subText = stringResource(R.string.tap_to_connect)
+            bigColor = BelleColors.TextSecondary
         }
     }
     val selected = store.profiles.firstOrNull { it.id == (store.selectedId ?: store.profiles.firstOrNull()?.id) }
@@ -465,90 +455,93 @@ private fun HomeTab(
     ) {
         PageTitle(stringResource(R.string.page_connect))
 
-        Card(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(top = 8.dp, bottom = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .size(192.dp)
+                    .clip(CircleShape)
+                    .background(stateColor.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.system_vpn),
-                        color = BelleColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        statusLine,
-                        color = statusColor,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 3.dp),
-                    )
-                }
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = BelleColors.Accent,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
-                if (connected) {
-                    ActionPill(
-                        text = stringResource(R.string.disconnect),
-                        icon = Icons.Filled.Close,
-                        primary = false,
-                        enabled = true,
-                        onClick = onDisconnect,
-                    )
-                } else {
-                    ActionPill(
-                        text = if (vpnState is VpnState.Error) {
-                            stringResource(R.string.retry)
+                Box(
+                    modifier = Modifier
+                        .size(158.dp)
+                        .clip(CircleShape)
+                        .background(BelleColors.Card)
+                        .border(2.dp, stateColor.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(130.dp)
+                            .clip(CircleShape)
+                            .background(stateColor.copy(alpha = 0.16f))
+                            .border(2.dp, stateColor, CircleShape)
+                            .clickable {
+                                if (connected) onDisconnect() else onConnect()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (busy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(44.dp),
+                                strokeWidth = 3.dp,
+                                color = stateColor,
+                            )
                         } else {
-                            stringResource(R.string.connect)
-                        },
-                        icon = Icons.Filled.Refresh,
-                        primary = true,
-                        enabled = true,
-                        onClick = onConnect,
-                    )
+                            Icon(
+                                if (connected) Icons.Filled.Close else Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = stateColor,
+                                modifier = Modifier.size(52.dp),
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-        ) {
             Text(
                 bigText,
                 color = bigColor,
-                fontSize = 22.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 18.dp),
             )
             Text(
                 subText,
                 color = BelleColors.TextSecondary,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(top = 6.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp),
             )
-            if (vpnState is VpnState.Connected && connectedAt != null) {
-                Text(
-                    stringResource(R.string.uptime, formatElapsed(nowTick - connectedAt)),
-                    color = BelleColors.TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 14.dp),
+            ) {
+                if (vpnState is VpnState.Connected && connectedAt != null) {
+                    MetricChip(
+                        text = stringResource(R.string.uptime, formatElapsed(nowTick - connectedAt)),
+                        color = BelleColors.Accent,
+                    )
+                }
                 selected?.let {
-                    Text(
-                        stringResource(R.string.protocol_label, it.type.uppercase()),
+                    MetricChip(
+                        text = stringResource(R.string.protocol_label, it.type.uppercase()),
                         color = BelleColors.TextSecondary,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+                if (selectedDelay != null && selectedDelay > 0) {
+                    MetricChip(
+                        text = stringResource(R.string.ms_format, selectedDelay),
+                        color = BelleColors.ChipOk,
                     )
                 }
             }

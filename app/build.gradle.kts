@@ -18,8 +18,8 @@ android {
         applicationId = "com.xrayvpn"
         minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
