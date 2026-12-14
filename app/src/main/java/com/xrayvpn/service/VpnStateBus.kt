@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.asStateFlow
 sealed class VpnState {
     data object Idle : VpnState()
     data object Connecting : VpnState()
-    data class Connected(val remark: String) : VpnState()
+    data class Connected(
+        val remark: String,
+        val connectedAt: Long = System.currentTimeMillis(),
+    ) : VpnState()
     data class Error(val message: String) : VpnState()
     data object Disconnecting : VpnState()
 }

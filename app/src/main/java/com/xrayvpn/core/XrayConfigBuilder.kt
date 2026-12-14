@@ -21,6 +21,7 @@ object XrayConfigBuilder {
         ipv6: Boolean = false,
         socksPort: Int = SOCKS_PORT,
         logDir: String? = null,
+        customDns: String = "",
     ): String {
         val inbounds = buildJsonArray {
             if (tunEnabled) {
@@ -102,8 +103,12 @@ object XrayConfigBuilder {
                         JsonArray(
                             buildList {
                                 if (bypassLan) add(JsonPrimitive("localhost"))
-                                add(JsonPrimitive("1.1.1.1"))
-                                add(JsonPrimitive("8.8.8.8"))
+                                if (customDns.isNotBlank()) {
+                                    add(JsonPrimitive(customDns))
+                                } else {
+                                    add(JsonPrimitive("1.1.1.1"))
+                                    add(JsonPrimitive("8.8.8.8"))
+                                }
                             },
                         ),
                     )
@@ -348,4 +353,55 @@ object XrayConfigBuilder {
             alpn.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
                 .forEach { add(JsonPrimitive(it)) }
         }
+
+    fun buildKillSwitchConfig(): String {
+        val config = buildJsonObject {
+            put("log", buildJsonObject { put("loglevel", "warning") })
+            put(
+                "inbounds",
+                buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put("tag", "tun")
+                            put("protocol", "tun")
+                            put("port", 0)
+                            put("settings", buildJsonObject { put("mtu", 8500) })
+                        },
+                    )
+                },
+            )
+            put(
+                "outbounds",
+                buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put("tag", "block")
+                            put("protocol", "blackhole")
+                        },
+                    )
+                },
+            )
+            put(
+                "routing",
+                buildJsonObject {
+                    put(
+                        "rules",
+                        buildJsonArray {
+                            add(
+                                buildJsonObject {
+                                    put("type", "field")
+                                    put(
+                                        "inboundTag",
+                                        JsonArray(listOf(JsonPrimitive("tun"))),
+                                    )
+                                    put("outboundTag", "block")
+                                },
+                            )
+                        },
+                    )
+                },
+            )
+        }
+        return json.encodeToString(JsonObject.serializer(), config)
+    }
 }

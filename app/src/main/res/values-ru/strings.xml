@@ -62,4 +62,24 @@
     <string name="mbps_format">%1$s Мбит/с</string>
     <string name="done">Готово</string>
     <string name="core_version">Ядро Xray: %1$s</string>
+    <string name="security">Безопасность</string>
+    <string name="kill_switch">Kill Switch</string>
+    <string name="kill_switch_hint">Блокировать весь трафик при обрыве туннеля</string>
+    <string name="kill_switch_active">Kill Switch активен: трафик заблокирован, идёт переподключение…</string>
+    <string name="auto_wifi">Автоподключение к Wi-Fi</string>
+    <string name="auto_wifi_hint">Подключаться автоматически при появлении Wi-Fi</string>
+    <string name="split_tunneling">Раздельное туннелирование</string>
+    <string name="split_hint">Выберите, какие приложения идут через VPN</string>
+    <string name="split_off">Все приложения через VPN</string>
+    <string name="split_only">Только выбранные приложения</string>
+    <string name="split_except">Все, кроме выбранных</string>
+    <string name="search_apps">Поиск приложений</string>
+    <string name="dns_servers">DNS</string>
+    <string name="dns_hint">Свой DNS (например 1.1.1.1 или DoH URL)</string>
+    <string name="always_on">Always-On VPN</string>
+    <string name="always_on_hint">Включите в системных настройках для постоянной работы</string>
+    <string name="uptime">Время: %1$s</string>
+    <string name="protocol_label">Протокол: %1$s</string>
+    <string name="save">Сохранить</string>
+    <string name="apps_count">Приложений выбрано: %1$d</string>
 </resources>

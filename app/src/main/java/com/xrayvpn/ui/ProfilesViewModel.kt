@@ -27,9 +27,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
+data class AppInfo(val name: String, val pkg: String)
+
 class ProfilesViewModel(application: Application) : AndroidViewModel(application) {
     private val _store = MutableStateFlow(StoreFile())
     val store: StateFlow<StoreFile> = _store.asStateFlow()
+
+    private val _installedApps = MutableStateFlow<List<AppInfo>>(emptyList())
+    val installedApps: StateFlow<List<AppInfo>> = _installedApps.asStateFlow()
 
     private val _delays = MutableStateFlow<Map<String, Long>>(emptyMap())
     val delays: StateFlow<Map<String, Long>> = _delays.asStateFlow()
@@ -233,6 +238,32 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
     fun updateSettings(update: (AppSettings) -> AppSettings) {
         ProfileStore.updateSettings(getApplication(), update)
         reload()
+    }
+
+    fun loadInstalledApps() {
+        if (_installedApps.value.isNotEmpty()) return
+        viewModelScope.launch {
+            _installedApps.value = withContext(Dispatchers.IO) {
+                val pm = getApplication<Application>().packageManager
+                try {
+                    pm.getInstalledApplications(0)
+                        .filter { it.launchable }
+                        .mapNotNull { info ->
+                            try {
+                                AppInfo(
+                                    name = pm.getApplicationLabel(info).toString(),
+                                    pkg = info.packageName,
+                                )
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                        .sortedBy { it.name.lowercase() }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+        }
     }
 
     fun loadLogs() {

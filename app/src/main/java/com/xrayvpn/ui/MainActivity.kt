@@ -8,6 +8,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +64,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -79,6 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xrayvpn.R
 import com.xrayvpn.core.CoreManager
@@ -91,6 +94,7 @@ import com.xrayvpn.service.VpnStateBus
 import com.xrayvpn.service.XrayVpnService
 import com.xrayvpn.ui.theme.BelleColors
 import com.xrayvpn.ui.theme.XrayVpnTheme
+import android.provider.Settings as AndroidSettings
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,6 +141,7 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddLink by remember { mutableStateOf(false) }
     var showAddSubscription by remember { mutableStateOf(false) }
+    var showSplit by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -199,7 +204,12 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
                 .fillMaxSize()
                 .statusBarsPadding(),
         ) {
-            when (selectedTab) {
+            if (showSplit) {
+                SplitTunnelingScreen(
+                    viewModel = viewModel,
+                    onClose = { showSplit = false },
+                )
+            } else when (selectedTab) {
                 0 -> HomeTab(
                     vpnState = vpnState,
                     busy = busy,
@@ -228,7 +238,11 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
                     onAddSubscription = { showAddSubscription = true },
                 )
                 3 -> LogTab(viewModel = viewModel)
-                4 -> SettingsTab(viewModel = viewModel, onOpenLog = { selectedTab = 3 })
+                4 -> SettingsTab(
+                    viewModel = viewModel,
+                    onOpenLog = { selectedTab = 3 },
+                    onOpenSplit = { showSplit = true },
+                )
             }
         }
 
@@ -240,11 +254,13 @@ fun VpnScreen(viewModel: ProfilesViewModel = viewModel()) {
                 .padding(bottom = 84.dp),
         )
 
-        BottomNavBar(
-            selected = selectedTab,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            onSelect = { selectedTab = it },
-        )
+        if (!showSplit) {
+            BottomNavBar(
+                selected = selectedTab,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onSelect = { selectedTab = it },
+            )
+        }
     }
 
     if (showAddLink) {
@@ -428,6 +444,17 @@ private fun HomeTab(
     val selectedDelay = selected?.let { delays[it.id] }
     val selectedSpeed = selected?.let { speeds[it.id] }
 
+    var nowTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val connectedAt = (vpnState as? VpnState.Connected)?.connectedAt
+    if (connectedAt != null) {
+        LaunchedEffect(connectedAt) {
+            while (true) {
+                nowTick = System.currentTimeMillis()
+                delay(1000)
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -507,6 +534,23 @@ private fun HomeTab(
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 6.dp),
             )
+            if (vpnState is VpnState.Connected && connectedAt != null) {
+                Text(
+                    stringResource(R.string.uptime, formatElapsed(nowTick - connectedAt)),
+                    color = BelleColors.TextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                selected?.let {
+                    Text(
+                        stringResource(R.string.protocol_label, it.type.uppercase()),
+                        color = BelleColors.TextSecondary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+            }
         }
 
         SectionHeader(stringResource(R.string.connection_plan))
@@ -873,9 +917,15 @@ private fun SubscriptionsTab(
 }
 
 @Composable
-private fun SettingsTab(viewModel: ProfilesViewModel, onOpenLog: () -> Unit) {
+private fun SettingsTab(
+    viewModel: ProfilesViewModel,
+    onOpenLog: () -> Unit,
+    onOpenSplit: () -> Unit,
+) {
     val store by viewModel.store.collectAsState()
     val settings = store.settings
+    val context = LocalContext.current
+    var showDnsDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -917,6 +967,62 @@ private fun SettingsTab(viewModel: ProfilesViewModel, onOpenLog: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
 
+        SectionHeader(stringResource(R.string.security))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Column {
+                SettingRow(
+                    title = stringResource(R.string.kill_switch),
+                    subtitle = stringResource(R.string.kill_switch_hint),
+                    checked = settings.killSwitch,
+                    onChange = { value -> viewModel.updateSettings { it.copy(killSwitch = value) } },
+                )
+                DividerLine()
+                SettingRow(
+                    title = stringResource(R.string.auto_wifi),
+                    subtitle = stringResource(R.string.auto_wifi_hint),
+                    checked = settings.autoConnectWifi,
+                    onChange = { value -> viewModel.updateSettings { it.copy(autoConnectWifi = value) } },
+                )
+                DividerLine()
+                NavRow(
+                    icon = Icons.Filled.List,
+                    title = stringResource(R.string.split_tunneling),
+                    subtitle = when (settings.splitMode) {
+                        AppSettings.SPLIT_ONLY -> stringResource(R.string.split_only)
+                        AppSettings.SPLIT_EXCEPT -> stringResource(R.string.split_except)
+                        else -> stringResource(R.string.split_off)
+                    },
+                    onClick = onOpenSplit,
+                )
+                DividerLine()
+                NavRow(
+                    icon = Icons.Filled.Settings,
+                    title = stringResource(R.string.always_on),
+                    subtitle = stringResource(R.string.always_on_hint),
+                    onClick = {
+                        try {
+                            context.startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS))
+                        } catch (_: Exception) {
+                        }
+                    },
+                )
+                DividerLine()
+                NavRow(
+                    icon = Icons.Filled.Refresh,
+                    title = stringResource(R.string.dns_servers),
+                    subtitle = settings.customDns.ifBlank { stringResource(R.string.dns_hint) },
+                    onClick = { showDnsDialog = true },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -936,6 +1042,219 @@ private fun SettingsTab(viewModel: ProfilesViewModel, onOpenLog: () -> Unit) {
             color = BelleColors.TextMuted,
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 20.dp, top = 12.dp),
+        )
+    }
+
+    if (showDnsDialog) {
+        DnsDialog(
+            current = settings.customDns,
+            onDismiss = { showDnsDialog = false },
+            onSave = { value ->
+                viewModel.updateSettings { it.copy(customDns = value.trim()) }
+                showDnsDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun DnsDialog(
+    current: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var value by remember { mutableStateOf(current) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dns_servers)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.dns_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(value) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun SplitTunnelingScreen(
+    viewModel: ProfilesViewModel,
+    onClose: () -> Unit,
+) {
+    val store by viewModel.store.collectAsState()
+    val installedApps by viewModel.installedApps.collectAsState()
+    val settings = store.settings
+    var search by remember { mutableStateOf("") }
+
+    BackHandler(onBack = onClose)
+
+    LaunchedEffect(Unit) {
+        viewModel.loadInstalledApps()
+    }
+
+    fun toggleApp(pkg: String) {
+        val apps = settings.splitApps
+        val updated = if (pkg in apps) apps - pkg else apps + pkg
+        viewModel.updateSettings { it.copy(splitApps = updated) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(bottom = 12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = null,
+                    tint = BelleColors.TextPrimary,
+                )
+            }
+            Text(
+                stringResource(R.string.split_tunneling),
+                color = BelleColors.TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Column {
+                SplitModeRow(
+                    title = stringResource(R.string.split_off),
+                    selected = settings.splitMode == AppSettings.SPLIT_OFF,
+                    onClick = { viewModel.updateSettings { it.copy(splitMode = AppSettings.SPLIT_OFF) } },
+                )
+                DividerLine()
+                SplitModeRow(
+                    title = stringResource(R.string.split_only),
+                    selected = settings.splitMode == AppSettings.SPLIT_ONLY,
+                    onClick = { viewModel.updateSettings { it.copy(splitMode = AppSettings.SPLIT_ONLY) } },
+                )
+                DividerLine()
+                SplitModeRow(
+                    title = stringResource(R.string.split_except),
+                    selected = settings.splitMode == AppSettings.SPLIT_EXCEPT,
+                    onClick = { viewModel.updateSettings { it.copy(splitMode = AppSettings.SPLIT_EXCEPT) } },
+                )
+            }
+        }
+
+        Text(
+            stringResource(R.string.apps_count, settings.splitApps.size),
+            color = BelleColors.TextSecondary,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 4.dp),
+        )
+
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            label = { Text(stringResource(R.string.search_apps)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        )
+
+        val filtered = installedApps.filter {
+            search.isBlank() || it.name.contains(search, ignoreCase = true) ||
+                it.pkg.contains(search, ignoreCase = true)
+        }
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            items(filtered, key = { it.pkg }) { app ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { toggleApp(app.pkg) }
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        app.name,
+                        color = BelleColors.TextPrimary,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        app.pkg,
+                        color = BelleColors.TextMuted,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Checkbox(
+                        checked = app.pkg in settings.splitApps,
+                        onCheckedChange = { toggleApp(app.pkg) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplitModeRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(RoundedCornerShape(50))
+                .background(if (selected) BelleColors.Accent else BelleColors.Background)
+                .border(
+                    2.dp,
+                    if (selected) BelleColors.Accent else BelleColors.CardBorder,
+                    RoundedCornerShape(50),
+                ),
+        )
+        Text(
+            title,
+            color = BelleColors.TextPrimary,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(start = 12.dp),
         )
     }
 }
@@ -1148,6 +1467,14 @@ private fun ProfileRow(
         }
         ProfileMenu(selected, onPing, onSpeed, onShare, onDelete)
     }
+}
+
+private fun formatElapsed(ms: Long): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
 
 private fun formatMbps(bytesPerSecond: Long): String {

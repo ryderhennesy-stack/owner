@@ -62,4 +62,24 @@
     <string name="mbps_format">%1$s Mbps</string>
     <string name="done">Done</string>
     <string name="core_version">Xray core: %1$s</string>
+    <string name="security">Security</string>
+    <string name="kill_switch">Kill Switch</string>
+    <string name="kill_switch_hint">Block all traffic if the tunnel drops</string>
+    <string name="kill_switch_active">Kill switch active: traffic is blocked, reconnecting…</string>
+    <string name="auto_wifi">Auto-connect on Wi-Fi</string>
+    <string name="auto_wifi_hint">Connect automatically when Wi-Fi is available</string>
+    <string name="split_tunneling">Split tunneling</string>
+    <string name="split_hint">Choose which apps use the VPN</string>
+    <string name="split_off">All apps through VPN</string>
+    <string name="split_only">Only selected apps</string>
+    <string name="split_except">All except selected</string>
+    <string name="search_apps">Search apps</string>
+    <string name="dns_servers">DNS</string>
+    <string name="dns_hint">Custom DNS (e.g. 1.1.1.1 or DoH URL)</string>
+    <string name="always_on">Always-on VPN</string>
+    <string name="always_on_hint">Enable in system settings for guaranteed persistence</string>
+    <string name="uptime">Uptime: %1$s</string>
+    <string name="protocol_label">Protocol: %1$s</string>
+    <string name="save">Save</string>
+    <string name="apps_count">%1$d apps selected</string>
 </resources>

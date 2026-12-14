@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.xrayvpn.R
 import com.xrayvpn.core.CoreManager
 import com.xrayvpn.core.XrayConfigBuilder
+import com.xrayvpn.data.AppSettings
 import com.xrayvpn.data.ProfileStore
 import com.xrayvpn.model.Profile
 import com.xrayvpn.ui.MainActivity
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import libv2ray.CoreCallbackHandler
 import java.io.File
@@ -36,7 +38,16 @@ class XrayVpnService : VpnService() {
         }
 
         override fun shutdown(): Long {
-            VpnStateBus.set(VpnState.Idle)
+            val settings = try {
+                ProfileStore.load(this@XrayVpnService).settings
+            } catch (_: Exception) {
+                AppSettings()
+            }
+            if (!suppressKill && settings.killSwitch && tunInterface != null) {
+                engageKillSwitch()
+            } else if (!suppressKill) {
+                VpnStateBus.set(VpnState.Idle)
+            }
             return 0
         }
 
@@ -49,6 +60,15 @@ class XrayVpnService : VpnService() {
     @Volatile
     private var tunInterface: ParcelFileDescriptor? = null
 
+    @Volatile
+    private var userDisconnected = false
+
+    @Volatile
+    private var suppressKill = false
+
+    @Volatile
+    private var reconnectAttempts = 0
+
     override fun onCreate() {
         super.onCreate()
         createChannel()
@@ -57,6 +77,7 @@ class XrayVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_DISCONNECT -> {
+                userDisconnected = true
                 disconnect()
                 return START_NOT_STICKY
             }
@@ -69,6 +90,7 @@ class XrayVpnService : VpnService() {
     }
 
     override fun onRevoke() {
+        userDisconnected = true
         disconnect()
     }
 
@@ -78,7 +100,9 @@ class XrayVpnService : VpnService() {
     }
 
     private fun connect() {
+        userDisconnected = false
         try {
+            val settings = ProfileStore.load(this).settings
             val profile = ProfileStore.selectedProfile(this)
             if (profile == null) {
                 VpnStateBus.set(VpnState.Error(getString(R.string.error_no_server)))
@@ -88,7 +112,15 @@ class XrayVpnService : VpnService() {
             VpnStateBus.set(VpnState.Connecting)
             currentProfile = profile
 
-            val settings = ProfileStore.load(this).settings
+            suppressKill = true
+            CoreManager.stop()
+            suppressKill = false
+            try {
+                tunInterface?.close()
+            } catch (_: Exception) {
+            }
+            tunInterface = null
+
             val fd = establishTun(settings) ?: run {
                 VpnStateBus.set(VpnState.Error(getString(R.string.error_vpn_permission)))
                 stopSelf()
@@ -107,27 +139,70 @@ class XrayVpnService : VpnService() {
                 bypassLan = settings.bypassLan,
                 ipv6 = settings.ipv6,
                 logDir = logDir.absolutePath,
+                customDns = settings.customDns,
             )
             if (!CoreManager.start(config, fd.fd, callback)) {
-                val detail = CoreManager.lastError
-                VpnStateBus.set(
-                    VpnState.Error(
-                        if (detail.isBlank()) getString(R.string.error_core_start)
-                        else getString(R.string.error_core_start) + ": " + detail
-                    ),
-                )
-                disconnect()
+                handleCoreFailure(settings)
                 return
             }
+            reconnectAttempts = 0
             startVpnForeground(getString(R.string.notification_connected, profile.displayName))
             VpnStateBus.set(VpnState.Connected(profile.displayName))
         } catch (e: Exception) {
+            val settings = try {
+                ProfileStore.load(this).settings
+            } catch (_: Exception) {
+                AppSettings()
+            }
             VpnStateBus.set(VpnState.Error(e.message ?: e.javaClass.simpleName))
+            if (settings.killSwitch && tunInterface != null) {
+                engageKillSwitch()
+            } else {
+                disconnect()
+            }
+        }
+    }
+
+    private fun handleCoreFailure(settings: AppSettings) {
+        val detail = CoreManager.lastError
+        VpnStateBus.set(
+            VpnState.Error(
+                if (detail.isBlank()) getString(R.string.error_core_start)
+                else getString(R.string.error_core_start) + ": " + detail,
+            ),
+        )
+        if (settings.killSwitch && tunInterface != null) {
+            engageKillSwitch()
+        } else {
             disconnect()
         }
     }
 
-    private fun establishTun(settings: com.xrayvpn.data.AppSettings): ParcelFileDescriptor? {
+    private fun engageKillSwitch() {
+        val fd = tunInterface ?: run {
+            disconnect()
+            return
+        }
+        try {
+            if (!CoreManager.isRunning) {
+                suppressKill = true
+                CoreManager.start(XrayConfigBuilder.buildKillSwitchConfig(), fd.fd, callback)
+                suppressKill = false
+            }
+        } catch (_: Exception) {
+            suppressKill = false
+        }
+        VpnStateBus.set(VpnState.Error(getString(R.string.kill_switch_active)))
+        if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+            reconnectAttempts++
+            scope.launch {
+                delay(RECONNECT_DELAY_MS)
+                connect()
+            }
+        }
+    }
+
+    private fun establishTun(settings: AppSettings): ParcelFileDescriptor? {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(8500)
@@ -140,7 +215,19 @@ class XrayVpnService : VpnService() {
             builder.addRoute("::", 0)
         }
         try {
-            builder.addDisallowedApplication(packageName)
+            when (settings.splitMode) {
+                AppSettings.SPLIT_ONLY ->
+                    settings.splitApps.forEach { pkg ->
+                        runCatching { builder.addAllowedApplication(pkg) }
+                    }
+                AppSettings.SPLIT_EXCEPT -> {
+                    settings.splitApps.forEach { pkg ->
+                        runCatching { builder.addDisallowedApplication(pkg) }
+                    }
+                    builder.addDisallowedApplication(packageName)
+                }
+                else -> builder.addDisallowedApplication(packageName)
+            }
         } catch (_: Exception) {
         }
         return builder.establish()
@@ -149,7 +236,9 @@ class XrayVpnService : VpnService() {
     private fun disconnect() {
         val isError = VpnStateBus.state.value is VpnState.Error
         if (!isError) VpnStateBus.set(VpnState.Disconnecting)
+        suppressKill = true
         CoreManager.stop()
+        suppressKill = false
         try {
             tunInterface?.close()
         } catch (_: Exception) {
@@ -202,6 +291,8 @@ class XrayVpnService : VpnService() {
         const val ACTION_DISCONNECT = "com.xrayvpn.action.DISCONNECT"
         private const val CHANNEL_ID = "vpn"
         private const val NOTIFICATION_ID = 1
+        private const val MAX_RECONNECT_ATTEMPTS = 3
+        private const val RECONNECT_DELAY_MS = 3000L
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(

@@ -181,4 +181,49 @@ class XrayConfigBuilderTest {
             .first { it.jsonObject["protocol"]!!.jsonPrimitive.content == "socks" }.jsonObject
         assertEquals(10901, socks["port"]!!.jsonPrimitive.content.toInt())
     }
+
+    @Test
+    fun `custom dns replaces default servers`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(realityProfile, tunEnabled = false, customDns = "9.9.9.9"),
+        ).jsonObject
+        val servers = config["dns"]!!.jsonObject["servers"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("9.9.9.9"), servers)
+    }
+
+    @Test
+    fun `custom dns kept alongside localhost when bypass lan`() {
+        val config = Json.parseToJsonElement(
+            XrayConfigBuilder.build(
+                realityProfile,
+                tunEnabled = false,
+                bypassLan = true,
+                customDns = "https://dns.google/dns-query",
+            ),
+        ).jsonObject
+        val servers = config["dns"]!!.jsonObject["servers"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals("localhost", servers.first())
+        assertEquals("https://dns.google/dns-query", servers.last())
+    }
+
+    @Test
+    fun `kill switch config blocks all tun traffic`() {
+        val config = Json.parseToJsonElement(XrayConfigBuilder.buildKillSwitchConfig()).jsonObject
+        val outbounds = config["outbounds"]!!.jsonArray
+        assertTrue(
+            outbounds.any {
+                it.jsonObject["tag"]!!.jsonPrimitive.content == "block" &&
+                    it.jsonObject["protocol"]!!.jsonPrimitive.content == "blackhole"
+            },
+        )
+        val rules = config["routing"]!!.jsonObject["rules"]!!.jsonArray
+        assertTrue(
+            rules.any {
+                it.jsonObject["outboundTag"]!!.jsonPrimitive.content == "block" &&
+                    it.jsonObject["inboundTag"]!!.jsonArray.any { t -> t.jsonPrimitive.content == "tun" }
+            },
+        )
+        val inbounds = config["inbounds"]!!.jsonArray
+        assertEquals("tun", inbounds.first().jsonObject["protocol"]!!.jsonPrimitive.content)
+    }
 }

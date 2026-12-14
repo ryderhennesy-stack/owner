@@ -19,7 +19,18 @@ data class AppSettings(
     val blockAds: Boolean = false,
     val bypassLan: Boolean = false,
     val ipv6: Boolean = false,
-)
+    val killSwitch: Boolean = false,
+    val autoConnectWifi: Boolean = false,
+    val splitMode: String = SPLIT_OFF,
+    val splitApps: List<String> = emptyList(),
+    val customDns: String = "",
+) {
+    companion object {
+        const val SPLIT_OFF = "OFF"
+        const val SPLIT_ONLY = "ONLY"
+        const val SPLIT_EXCEPT = "EXCEPT"
+    }
+}
 
 @Serializable
 data class StoreFile(
@@ -44,6 +55,14 @@ object ProfileStore {
             StoreFile()
         }
     }
+
+    @Synchronized
+    fun loadSettings(context: Context): AppSettings =
+        try {
+            load(context).settings
+        } catch (_: Exception) {
+            AppSettings()
+        }
 
     @Synchronized
     fun save(context: Context, store: StoreFile) {
