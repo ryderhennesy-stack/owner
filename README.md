@@ -38,6 +38,19 @@ SDK: compileSdk 37.1, targetSdk 37, minSdk 29, JDK 21, AGP 9.5.3, Gradle 9.9.3.
 - `push` в `main` — сборка и выгрузка APK-артефактов
 - `push` тега `v*` или ручной запуск с `release_tag` — сборка и публикация GitHub Release с подписанными APK (keystore генерируется, если секреты не заданы)
 
+## System Info APK
+
+Отдельный модуль `systeminfo` — приложение для Android 17 (targetSdk 37) с информацией об устройстве, ОС, процессоре, памяти, хранилище, батарее и самом приложении. Интерфейс на Jetpack Compose, локализация EN/RU. VPN-модуль `app` не затрагивается.
+
+```sh
+./gradlew :systeminfo:testDebugUnitTest
+./gradlew :systeminfo:assembleDebug
+```
+
+APK: `systeminfo/build/outputs/apk/debug/SystemInfo_1.0.0_debug.apk`.
+
+CI `.github/workflows/system-info.yml` запускает тесты, собирает APK и загружает артефакт `system-info-apk`.
+
 ## Лицензия
 
 MIT

@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "XrayVPN"
-include(":app")
+include(":app", ":systeminfo")

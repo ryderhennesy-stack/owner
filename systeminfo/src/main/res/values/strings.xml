@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">System Info</string>
+    <string name="refresh">Refresh</string>
+    <string name="retry">Retry</string>
+    <string name="load_error">Could not read system information</string>
+    <string name="section_device">Device</string>
+    <string name="section_os">Operating system</string>
+    <string name="section_cpu">Processor</string>
+    <string name="section_memory">Memory</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_battery">Battery</string>
+    <string name="section_application">Application</string>
+    <string name="label_manufacturer">Manufacturer</string>
+    <string name="label_brand">Brand</string>
+    <string name="label_model">Model</string>
+    <string name="label_device">Device codename</string>
+    <string name="label_product">Product</string>
+    <string name="label_hardware">Hardware</string>
+    <string name="label_board">Board</string>
+    <string name="label_android">Android</string>
+    <string name="label_sdk">SDK</string>
+    <string name="label_security_patch">Security patch</string>
+    <string name="label_incremental">Build number</string>
+    <string name="label_base_os">Base OS</string>
+    <string name="label_preview_sdk">Preview SDK</string>
+    <string name="label_abis">Architectures</string>
+    <string name="label_cores">CPU cores</string>
+    <string name="label_total_ram">Total RAM</string>
+    <string name="label_available_ram">Available RAM</string>
+    <string name="label_low_memory">Low memory state</string>
+    <string name="label_memory_threshold">Low memory threshold</string>
+    <string name="label_internal_total">Internal storage</string>
+    <string name="label_internal_free">Free space</string>
+    <string name="label_battery_level">Battery level</string>
+    <string name="label_package">Package</string>
+    <string name="label_version">Version</string>
+    <string name="label_version_code">Version code</string>
+    <string name="label_target_sdk">Target SDK</string>
+    <string name="not_available">Not available</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="battery_percent">%1$d%%</string>
+</resources>
