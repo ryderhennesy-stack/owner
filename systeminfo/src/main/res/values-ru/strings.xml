@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Системная информация</string>
+    <string name="refresh">Обновить</string>
+    <string name="retry">Повторить</string>
+    <string name="load_error">Не удалось прочитать системную информацию</string>
+    <string name="section_device">Устройство</string>
+    <string name="section_os">Операционная система</string>
+    <string name="section_cpu">Процессор</string>
+    <string name="section_memory">Память</string>
+    <string name="section_storage">Хранилище</string>
+    <string name="section_battery">Батарея</string>
+    <string name="section_application">Приложение</string>
+    <string name="label_manufacturer">Производитель</string>
+    <string name="label_brand">Бренд</string>
+    <string name="label_model">Модель</string>
+    <string name="label_device">Кодовое имя устройства</string>
+    <string name="label_product">Продукт</string>
+    <string name="label_hardware">Аппаратная часть</string>
+    <string name="label_board">Плата</string>
+    <string name="label_android">Android</string>
+    <string name="label_sdk">SDK</string>
+    <string name="label_security_patch">Патч безопасности</string>
+    <string name="label_incremental">Номер сборки</string>
+    <string name="label_base_os">Базовая ОС</string>
+    <string name="label_preview_sdk">Предпросмотр SDK</string>
+    <string name="label_abis">Архитектуры</string>
+    <string name="label_cores">Ядра CPU</string>
+    <string name="label_total_ram">Всего ОЗУ</string>
+    <string name="label_available_ram">Доступно ОЗУ</string>
+    <string name="label_low_memory">Состояние нехватки памяти</string>
+    <string name="label_memory_threshold">Порог нехватки памяти</string>
+    <string name="label_internal_total">Внутреннее хранилище</string>
+    <string name="label_internal_free">Свободно</string>
+    <string name="label_battery_level">Заряд батареи</string>
+    <string name="label_package">Пакет</string>
+    <string name="label_version">Версия</string>
+    <string name="label_version_code">Код версии</string>
+    <string name="label_target_sdk">Целевой SDK</string>
+    <string name="not_available">Недоступно</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
+    <string name="battery_percent">%1$d%%</string>
+</resources>
